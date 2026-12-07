@@ -7,6 +7,7 @@ tags: [backlog]
 
 ## In progress
 
+
 ## To do
 
 - Findings from the global review after pre-release-fixes (not yet verified):
@@ -31,6 +32,7 @@ tags: [backlog]
 
 ## Done
 
+- slim-readme-tests: a short README that presents the app, deployment details in `docs/deploy.md`; fewer, denser unit tests
 - [storage-limits](docs/specs/storage-limits/): a server with storage cannot be filled: limits by IPv6 /64, a cap on the total, opt-in expiry
 - [mcd-show-types](docs/specs/mcd-show-types/): a switch showing the PostgreSQL types in the boxes of an MCD, in grey italics, also over MCP
 - json-blob-types: JSON and Blob Data types for the Attributes of an MCD, JSONB and BYTEA in PostgreSQL, also over MCP

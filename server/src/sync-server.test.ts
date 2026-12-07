@@ -265,22 +265,7 @@ describe('sync server', () => {
 	it('limits the connections of one address, whatever X-Forwarded-For claims', async () => {
 		const { server, logs } = await start({ maxConnectionsPerIp: 1 });
 		await connect(server, crypto.randomUUID(), 'share');
-		// A raw upgrade request, since Node's WebSocket and fetch cannot set these headers.
-		const upgrade = request({
-			port: server.port,
-			host: '127.0.0.1',
-			path: SYNC_PATH,
-			headers: {
-				Connection: 'Upgrade',
-				Upgrade: 'websocket',
-				'Sec-WebSocket-Version': '13',
-				'Sec-WebSocket-Key': randomBytes(16).toString('base64'),
-				'X-Forwarded-For': '203.0.113.7'
-			}
-		});
-		upgrade.on('error', () => undefined);
-		upgrade.end();
-		cleanups.push(() => upgrade.destroy());
+		void rawUpgrade(server, { 'X-Forwarded-For': '203.0.113.7' });
 		await vi.waitFor(() => expect(logs.join()).toContain('connection limit'));
 	});
 
