@@ -31,6 +31,7 @@ tags: [backlog]
 
 ## Done
 
+- readme-screenshot: a screenshot in the README, an MCD of the app's own data model
 - slim-readme-tests: a short README that presents the app, deployment details in `docs/deploy.md`; fewer, denser unit tests
 - [storage-limits](docs/specs/storage-limits/): a server with storage cannot be filled: limits by IPv6 /64, a cap on the total, opt-in expiry
 - [mcd-show-types](docs/specs/mcd-show-types/): a switch showing the PostgreSQL types in the boxes of an MCD, in grey italics, also over MCP

@@ -1,5 +1,5 @@
 {
-  "item": null,
-  "phase": null,
-  "quick": false
+  "item": "readme-screenshot",
+  "phase": "commit",
+  "quick": true
 }
