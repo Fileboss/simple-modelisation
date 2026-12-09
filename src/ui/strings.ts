@@ -18,8 +18,9 @@ export const strings = {
 		updated: 'Updated',
 		importProject: 'Import…',
 		importFailed: 'Import failed:',
-		importHint:
-			'Choose a project exported from Simple Modelisation (Export > Project (JSON)) and try again.',
+		/** Names the menu entry that makes an importable file: `menu` > `entry`. */
+		importHint: (menu: string, entry: string) =>
+			`Choose a project exported from Simple Modelisation (${menu} > ${entry}) and try again.`,
 		shared: 'Shared',
 		confirmRemove: 'Remove from my list? Others keep it.',
 		remove: 'Remove'

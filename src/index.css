@@ -46,6 +46,12 @@ a {
 	outline-offset: 2px;
 }
 
+/* Containers given the focus so that their keys work: no ring around a whole panel. */
+.drawer:focus-visible,
+.react-flow__nodesselection-rect:focus-visible {
+	outline: none;
+}
+
 /* Further out than the selection's outline, so that a selected node shows both. */
 .react-flow__node:focus-visible {
 	outline-offset: 6px;
