@@ -21,6 +21,7 @@ export function Avatars({ project }: { project: ProjectDocument }) {
 		<div className="avatars">
 			{isRenaming ? (
 				<EditableText
+					name="participant-name"
 					className="avatar-rename"
 					value={identity.name}
 					onChange={rename}

@@ -66,6 +66,9 @@ export function ChoiceGrid({ none, choices, recommended, current, onChoose }: Pr
 				<input
 					className="choice-search"
 					type="search"
+					name="choice-search"
+					autoComplete="off"
+					spellCheck={false}
 					placeholder={strings.choices.search}
 					aria-label={strings.choices.search}
 					value={query}

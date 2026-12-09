@@ -29,6 +29,7 @@ export function EntityNode({ id, data, selected }: NodeProps) {
 	return (
 		<div className={`${isUml ? 'uml-class' : 'entity'} ${selected ? 'selected' : ''}`}>
 			<EditableText
+				name="entity-name"
 				className="entity-name"
 				value={entity.name}
 				onChange={(name) => project.renameNode(diagramId, id, name)}
@@ -59,6 +60,7 @@ export function AssociationNode({ id, data, selected }: NodeProps) {
 					<path d="M22 2 L42 22 L22 42 L2 22 Z" />
 				</svg>
 				<EditableText
+					name="association-name"
 					className="uml-nary-name"
 					value={association.name}
 					onChange={(name) => project.renameNode(diagramId, id, name)}
@@ -93,6 +95,7 @@ export function AssociationNode({ id, data, selected }: NodeProps) {
 		return (
 			<div className={`uml-association ${selected ? 'selected' : ''}`}>
 				<EditableText
+					name="association-name"
 					className="uml-association-name"
 					value={association.name}
 					onChange={(name) => project.renameNode(diagramId, id, name)}
@@ -120,6 +123,7 @@ export function AssociationNode({ id, data, selected }: NodeProps) {
 	return (
 		<div className={`association ${selected ? 'selected' : ''}`}>
 			<EditableText
+				name="association-name"
 				className="association-name"
 				value={association.name}
 				onChange={(name) => project.renameNode(diagramId, id, name)}
@@ -149,6 +153,7 @@ function AttributeList({ nodeId, attributes, isUml }: AttributeListProps) {
 		<div className="attributes">
 			{attributes.map((attribute) => (
 				<EditableText
+					name="attribute-name"
 					key={attribute.id}
 					className={`attribute ${!isUml && attribute.identifier ? 'identifier' : ''} ${typed ? 'typed' : ''}`}
 					value={attribute.name}

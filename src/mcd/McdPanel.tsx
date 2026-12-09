@@ -32,6 +32,7 @@ import { foreignKeyOf } from '@simple-modelisation/model/sql/mld.ts';
 import { AreaPanel } from './AreaNode';
 import { HelpHeading } from '../ui/HelpHeading';
 import { AddLabel } from '../ui/AddLabel';
+import { fieldAttributes } from '../ui/fieldAttributes';
 import { strings } from '../ui/strings';
 import { umlMultiplicity, useNotation } from './notation';
 
@@ -47,6 +48,7 @@ export function McdPanel({ selection }: { selection: Selection }) {
 			<>
 				<h2>{isEntity ? strings.mcd.entity : strings.mcd.association}</h2>
 				<PanelField
+					name="entity-name"
 					label={strings.panel.name}
 					value={element.name}
 					onChange={(name) => project.renameNode(diagramId, element.id, name)}
@@ -118,6 +120,7 @@ function AttributesEditor({ element }: { element: EntityNode | AssociationNode }
 					<li key={attribute.id}>
 						<div className="attribute-row">
 							<PanelField
+								name="attribute-name"
 								value={attribute.name}
 								onChange={(name) =>
 									project.renameAttribute(diagramId, element.id, attribute.id, name)
@@ -222,6 +225,7 @@ function AttributeSql({ elementId, attribute }: { elementId: string; attribute: 
 				{isUsed && ' •'}
 			</summary>
 			<CheckedField
+				name="attribute-check"
 				label={strings.mcd.check}
 				value={attribute.check ?? ''}
 				placeholder={strings.mcd.checkPlaceholder}
@@ -244,6 +248,8 @@ function CheckedField(props: CheckedFieldProps) {
 }
 
 type CheckedFieldProps = {
+	/** The field's form name: `attribute-check`, `foreign-key-name`. */
+	name: string;
 	label: string;
 	value: string;
 	placeholder: string;
@@ -251,12 +257,13 @@ type CheckedFieldProps = {
 	onChange: (value: string) => void;
 };
 
-function CheckedInput({ label, value, placeholder, onChange }: CheckedFieldProps) {
+function CheckedInput({ name, label, value, placeholder, onChange }: CheckedFieldProps) {
 	const [problem, setProblem] = useState<string | null>(null);
 	return (
 		<label className="panel-field">
 			<span>{label}</span>
 			<input
+				{...fieldAttributes(name)}
 				defaultValue={value}
 				placeholder={placeholder}
 				aria-invalid={problem !== null}
@@ -380,6 +387,7 @@ function ForeignKeyField({ edge, label }: { edge: LegEdge | IsaEdge; label: stri
 	const { project, diagramId } = useCanvas();
 	return (
 		<CheckedField
+			name="foreign-key-name"
 			key={edge.id}
 			label={label}
 			value={edge.fkName ?? ''}

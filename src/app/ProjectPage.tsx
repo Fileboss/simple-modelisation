@@ -81,7 +81,11 @@ export function ProjectPage() {
 							<Link to="/">← {strings.project.backHome}</Link>
 							<h1>
 								{project ? (
-									<EditableText value={project.name()} onChange={(name) => project.rename(name)} />
+									<EditableText
+										name="project-name"
+										value={project.name()}
+										onChange={(name) => project.rename(name)}
+									/>
 								) : (
 									summary.name
 								)}
@@ -136,6 +140,7 @@ function CompactHeader(props: ActionsProps) {
 					<Link to="/">← {strings.project.backHome}</Link>
 					<div className="header-menu-name">
 						<EditableText
+							name="project-name"
 							value={project.name()}
 							onChange={(name) => project.rename(name)}
 							isEditing={renaming}
@@ -188,6 +193,7 @@ function DiagramPicker({ project }: { project: ProjectDocument }) {
 		return (
 			<div className="diagram-picker">
 				<EditableText
+					name="diagram-name"
 					value={open.name}
 					onChange={(name) => project.renameDiagram(open.id, name)}
 					isEditing
@@ -312,6 +318,8 @@ function ProjectActions({ project, projectId, status, onCopied, inMenu }: Action
 					<input
 						readOnly
 						autoFocus
+						name="share-link"
+						spellCheck={false}
 						value={shareLink(projectId)}
 						onFocus={(e) => e.currentTarget.select()}
 					/>
@@ -445,6 +453,7 @@ function ExportMenu({ project }: { project: ProjectDocument }) {
 					<label className="export-check" onClick={(e) => e.stopPropagation()}>
 						<input
 							type="checkbox"
+							name="include-legend"
 							checked={legend}
 							onChange={(e) => toggleLegend(e.target.checked)}
 						/>

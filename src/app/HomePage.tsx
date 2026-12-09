@@ -86,6 +86,7 @@ function ProjectRow({ project }: { project: ProjectSummary }) {
 		<li className="project-row">
 			{mode === 'rename' ? (
 				<EditableText
+					name="project-name"
 					className="project-name-input"
 					value={project.name}
 					onChange={(name) => {

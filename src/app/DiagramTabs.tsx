@@ -81,7 +81,11 @@ export function DiagramTabs({ project, diagrams, openId, onSelect, onDuplicate, 
 						}}
 					>
 						<DiagramKindBadge kind={d.kind} />
-						<EditableText value={d.name} onChange={(name) => project.renameDiagram(d.id, name)} />
+						<EditableText
+							name="diagram-name"
+							value={d.name}
+							onChange={(name) => project.renameDiagram(d.id, name)}
+						/>
 					</div>
 					{d.id === openId && (
 						<>
