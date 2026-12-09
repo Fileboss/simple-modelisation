@@ -12,6 +12,7 @@ import { copyText } from '../ui/clipboard';
 import { downloadBlob, downloadText } from '../ui/download';
 import { allDiagramsZip, fileName } from '../canvas/export-all';
 import { readIncludeLegend, saveIncludeLegend } from './legend-preference';
+import { AddLabel } from '../ui/AddLabel';
 import { strings } from '../ui/strings';
 import { useTransientNote } from '../ui/transient-note';
 import { useSmallScreen } from '../ui/media';
@@ -212,8 +213,12 @@ function DiagramPicker({ project }: { project: ProjectDocument }) {
 					</button>
 				))}
 				<hr />
-				<button onClick={() => add('system')}>{strings.project.addSystem}</button>
-				<button onClick={() => add('mcd')}>{strings.project.addMcd}</button>
+				<button onClick={() => add('system')}>
+					<AddLabel>{strings.project.addSystem}</AddLabel>
+				</button>
+				<button onClick={() => add('mcd')}>
+					<AddLabel>{strings.project.addMcd}</AddLabel>
+				</button>
 				{open && (
 					<>
 						<hr />

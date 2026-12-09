@@ -59,6 +59,8 @@ export function HomePage() {
 			{importError && (
 				<p className="error">
 					{strings.home.importFailed} {importError}
+					<br />
+					{strings.home.importHint}
 				</p>
 			)}
 			{projects.length === 0 ? (

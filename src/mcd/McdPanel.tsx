@@ -31,6 +31,7 @@ import { ConstraintError, MAX_COMMENT } from '@simple-modelisation/model/sql/con
 import { foreignKeyOf } from '@simple-modelisation/model/sql/mld.ts';
 import { AreaPanel } from './AreaNode';
 import { HelpHeading } from '../ui/HelpHeading';
+import { AddLabel } from '../ui/AddLabel';
 import { strings } from '../ui/strings';
 import { umlMultiplicity, useNotation } from './notation';
 
@@ -66,7 +67,7 @@ export function McdPanel({ selection }: { selection: Selection }) {
 							project.addAssociation(diagramId, element.id, element.id);
 						}}
 					>
-						{strings.mcd.addReflexive}
+						<AddLabel>{strings.mcd.addReflexive}</AddLabel>
 					</button>
 				) : (
 					<>
@@ -203,7 +204,7 @@ function AttributesEditor({ element }: { element: EntityNode | AssociationNode }
 					project.addAttribute(diagramId, element.id);
 				}}
 			>
-				{strings.mcd.addAttribute}
+				<AddLabel>{strings.mcd.addAttribute}</AddLabel>
 			</button>
 		</>
 	);
@@ -367,7 +368,7 @@ function UniqueGroups({ entity }: { entity: EntityNode }) {
 			</ul>
 			{!draft && (
 				<button className="panel-action" onClick={() => setDraft([])}>
-					{strings.mcd.addUniqueGroup}
+					<AddLabel>{strings.mcd.addUniqueGroup}</AddLabel>
 				</button>
 			)}
 		</>
@@ -554,7 +555,7 @@ function AddCif({ associationId }: { associationId: string }) {
 				project.addCif(diagramId, associationId);
 			}}
 		>
-			{strings.mcd.addCif}
+			<AddLabel>{strings.mcd.addCif}</AddLabel>
 		</button>
 	);
 }

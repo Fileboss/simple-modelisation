@@ -9,6 +9,7 @@ import {
 } from 'react';
 import type { Diagram, DiagramKind, ProjectDocument } from '@simple-modelisation/model/project.ts';
 import { EditableText } from '../canvas/EditableText';
+import { AddLabel } from '../ui/AddLabel';
 import { strings } from '../ui/strings';
 import { followDrag } from '../ui/follow-drag';
 import { dropIndex, shiftOf, withinRow, type TabBox } from './tab-order';
@@ -104,8 +105,12 @@ export function DiagramTabs({ project, diagrams, openId, onSelect, onDuplicate, 
 					)}
 				</div>
 			))}
-			<button onClick={() => onAdd('system')}>{strings.project.addSystem}</button>
-			<button onClick={() => onAdd('mcd')}>{strings.project.addMcd}</button>
+			<button onClick={() => onAdd('system')}>
+				<AddLabel>{strings.project.addSystem}</AddLabel>
+			</button>
+			<button onClick={() => onAdd('mcd')}>
+				<AddLabel>{strings.project.addMcd}</AddLabel>
+			</button>
 		</nav>
 	);
 }
