@@ -59,6 +59,18 @@ a {
 	outline-offset: -2px;
 }
 
+/*
+ * A tap on a control acts at once (no double-tap zoom to wait for), with a light accent
+ * flash. Inside the canvas, its own touch-action: none still applies.
+ */
+button,
+summary,
+a,
+.palette-item {
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: rgb(37 99 235 / 0.15);
+}
+
 /* Read out by screen readers, not shown. */
 .visually-hidden {
 	position: absolute;
