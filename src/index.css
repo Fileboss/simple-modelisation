@@ -2089,6 +2089,8 @@ span.attribute.typed.identifier {
 	flex: 1;
 	min-height: 0;
 	overflow-y: auto;
+	/* Scrolled to its end, it does not scroll or zoom the canvas behind. */
+	overscroll-behavior: contain;
 	padding-bottom: env(safe-area-inset-bottom);
 }
 
