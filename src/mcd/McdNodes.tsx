@@ -27,7 +27,10 @@ export function EntityNode({ id, data, selected }: NodeProps) {
 	const entity = data as EntityData;
 	const isUml = useNotation(diagramId) === 'uml';
 	return (
-		<div className={`${isUml ? 'uml-class' : 'entity'} ${selected ? 'selected' : ''}`}>
+		<div
+			className={`${isUml ? 'uml-class' : 'entity'} ${selected ? 'selected' : ''}`}
+			translate="no"
+		>
 			<EditableText
 				name="entity-name"
 				className="entity-name"
@@ -55,7 +58,7 @@ export function AssociationNode({ id, data, selected }: NodeProps) {
 	if (isUml && (data as NaryAssociation).umlNary) {
 		// The node is the diamond alone: Legs end on its box; name and class hang outside it.
 		return (
-			<div className={`uml-nary ${selected ? 'selected' : ''}`}>
+			<div className={`uml-nary ${selected ? 'selected' : ''}`} translate="no">
 				<svg className="uml-diamond" viewBox="0 0 44 44" aria-hidden="true">
 					<path d="M22 2 L42 22 L22 42 L2 22 Z" />
 				</svg>
@@ -93,7 +96,7 @@ export function AssociationNode({ id, data, selected }: NodeProps) {
 	}
 	if (isUml) {
 		return (
-			<div className={`uml-association ${selected ? 'selected' : ''}`}>
+			<div className={`uml-association ${selected ? 'selected' : ''}`} translate="no">
 				<EditableText
 					name="association-name"
 					className="uml-association-name"
@@ -121,7 +124,7 @@ export function AssociationNode({ id, data, selected }: NodeProps) {
 		);
 	}
 	return (
-		<div className={`association ${selected ? 'selected' : ''}`}>
+		<div className={`association ${selected ? 'selected' : ''}`} translate="no">
 			<EditableText
 				name="association-name"
 				className="association-name"

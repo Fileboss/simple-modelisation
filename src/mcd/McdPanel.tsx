@@ -420,7 +420,7 @@ function DataTypeField({ type, onChange }: { type: DataType; onChange: (type: Da
 		/>
 	);
 	return (
-		<span className="data-type">
+		<span className="data-type" translate="no">
 			<select
 				aria-label={strings.dataTypes.label}
 				value={type.kind}
