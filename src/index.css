@@ -59,6 +59,17 @@ a {
 	outline-offset: -2px;
 }
 
+/* Less motion when the system asks for it: moves and changes land at once. */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after {
+		transition-duration: 0s !important;
+		animation-duration: 0s !important;
+		animation-iteration-count: 1 !important;
+	}
+}
+
 /* Not the canvas's zoom buttons: React Flow's styles are in a CSS layer, under any rule here. */
 button:where(:not(.react-flow__controls-button)) {
 	font: inherit;

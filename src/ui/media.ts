@@ -34,3 +34,7 @@ export const useSmallScreen = () => useMediaQuery(SMALL_SCREEN);
 
 /** A touch screen, whatever its size: gestures made for a finger. */
 export const useCoarsePointer = () => useMediaQuery('(pointer: coarse)');
+
+/** The person asked their system for less motion: views jump instead of gliding. */
+export const prefersReducedMotion = () =>
+	typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
