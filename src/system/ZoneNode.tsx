@@ -39,6 +39,7 @@ export function ZoneNode({ id, data, selected }: NodeProps) {
 					</span>
 				)}
 				<EditableText
+					name="zone-name"
 					className="zone-name"
 					value={zone.name}
 					onChange={(name) => project.renameNode(diagramId, id, name)}

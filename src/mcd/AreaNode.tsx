@@ -48,6 +48,8 @@ export function AreaNode({ id, data, selected }: NodeProps) {
 			{(area.label || selected) && (
 				<div className={`area-grip area-label ${area.label ? '' : 'area-unnamed'}`}>
 					<EditableText
+						name="area-label"
+						prose
 						className="area-name"
 						value={area.label}
 						display={area.label || strings.area.unnamed}
@@ -85,6 +87,8 @@ export function AreaPanel({ area }: { area: AreaData }) {
 				<p>{strings.area.hint}</p>
 			</HelpHeading>
 			<PanelField
+				name="area-label"
+				prose
 				label={strings.area.label}
 				value={area.label}
 				allowBlank

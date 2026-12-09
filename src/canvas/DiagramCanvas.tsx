@@ -58,7 +58,7 @@ import { areasInOrder } from '@simple-modelisation/model/areas.ts';
 import { zoneContent, zoneParents } from '@simple-modelisation/model/zones.ts';
 import { strings } from '../ui/strings';
 import { useTransientNote } from '../ui/transient-note';
-import { useCoarsePointer, useSmallScreen } from '../ui/media';
+import { prefersReducedMotion, useCoarsePointer, useSmallScreen } from '../ui/media';
 import { Drawer } from '../ui/Drawer';
 import { downloadBlob } from '../ui/download';
 import { CanvasContext } from './canvas-context';
@@ -340,7 +340,7 @@ function Canvas({ project, diagram, kind }: Props) {
 	useEffect(() => {
 		if (!fitPending) return;
 		const frame = requestAnimationFrame(() => {
-			void fitView({ duration: 300, maxZoom: 1 });
+			void fitView({ duration: prefersReducedMotion() ? 0 : 300, maxZoom: 1 });
 			setFitPending(false);
 		});
 		return () => cancelAnimationFrame(frame);

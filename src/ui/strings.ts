@@ -5,10 +5,12 @@ import { ENGLISH_NAMES } from '@simple-modelisation/model/names.ts';
 export const strings = {
 	appName: 'Simple Modelisation',
 	loading: 'Loading…',
+	/** Read out before an add button's label, in place of its "+". */
+	add: 'Add',
 	home: {
 		title: 'Projects',
 		empty: 'No projects yet. Create one to start modeling.',
-		newProject: 'New project',
+		newProject: 'New Project',
 		rename: 'Rename',
 		delete: 'Delete',
 		confirmDelete: 'Delete for good?',
@@ -16,24 +18,27 @@ export const strings = {
 		updated: 'Updated',
 		importProject: 'Import…',
 		importFailed: 'Import failed:',
+		/** Names the menu entry that makes an importable file: `menu` > `entry`. */
+		importHint: (menu: string, entry: string) =>
+			`Choose a project exported from Simple Modelisation (${menu} > ${entry}) and try again.`,
 		shared: 'Shared',
 		confirmRemove: 'Remove from my list? Others keep it.',
 		remove: 'Remove'
 	},
 	project: {
-		backHome: 'All projects',
+		backHome: 'All Projects',
 		notFound: 'This project does not exist, or it was deleted.',
 		noDiagrams: 'No diagrams yet. Add a System design diagram or an MCD.',
-		addSystem: '+ System design',
-		addMcd: '+ MCD',
-		deleteDiagram: 'Delete diagram',
-		duplicateDiagram: 'Duplicate diagram',
+		addSystem: 'System Design',
+		addMcd: 'MCD',
+		deleteDiagram: 'Delete Diagram',
+		duplicateDiagram: 'Duplicate Diagram',
 		moveTabHint: 'Drag to reorder (Alt+Shift+← or →)',
 		unreadable: (count: number) =>
 			`${count} ${count === 1 ? 'entry' : 'entries'} of this Project could not be read (written by another version of the app?). The rest works as usual.`,
 		cannotShow: 'This Project could not be shown.',
 		reload: 'Reload',
-		renameDiagram: 'Rename diagram',
+		renameDiagram: 'Rename Diagram',
 		confirmDeleteDiagram: (name: string) => `Delete ${name}?`,
 		diagrams: 'Diagrams',
 		menu: 'Menu',
@@ -41,16 +46,16 @@ export const strings = {
 		export: 'Export',
 		exportProject: 'Project (JSON)',
 		exportImage: { png: 'Diagram as PNG', svg: 'Diagram as SVG' },
-		exportAll: 'All diagrams (SVG, .zip)',
-		includeLegend: 'Include legend',
+		exportAll: 'All Diagrams (SVG, .zip)',
+		includeLegend: 'Include Legend',
 		nothingToZip: 'Nothing to export: every Diagram is empty',
 		nothingToExport: 'Nothing to export: open a Diagram with something in it',
 		exportFailed: 'Image export failed',
 		undo: 'Undo',
 		redo: 'Redo',
 		share: 'Share',
-		copyLink: 'Copy link',
-		linkCopied: 'Link copied',
+		copyLink: 'Copy Link',
+		linkCopied: 'Link Copied',
 		status: {
 			local: 'Local',
 			synced: 'Synced',
@@ -60,7 +65,7 @@ export const strings = {
 			refused: 'Sharing refused by the server: changes stay on this device'
 		},
 		copyFailed: 'Copy this link:',
-		stopSharing: 'Stop sharing',
+		stopSharing: 'Stop Sharing',
 		confirmStopSharing:
 			'Stop sharing on this device? You keep a local copy; others keep the shared Project.',
 		stopSharingFailed: 'Could not make the local copy'
@@ -71,8 +76,8 @@ export const strings = {
 		copy: 'Copy',
 		cut: 'Cut',
 		delete: 'Delete',
-		paste: 'Paste here',
-		selectAll: 'Select all'
+		paste: 'Paste Here',
+		selectAll: 'Select All'
 	},
 	drawer: {
 		palette: 'Add',
@@ -122,7 +127,7 @@ export const strings = {
 	},
 	connection: {
 		moveLabel: 'Drag along the line',
-		automaticLabel: 'Place the label automatically',
+		automaticLabel: 'Place the Label Automatically',
 		moveEnd: 'Drag to another point, or to another Component',
 		ends: {
 			source: (component: string) => `Leaves ${component} from`,
@@ -177,8 +182,8 @@ export const strings = {
 		}
 	},
 	choices: {
-		showAll: (count: number) => `Show all (${count})`,
-		showLess: 'Show less',
+		showAll: (count: number) => `Show All (${count})`,
+		showLess: 'Show Less',
 		search: 'Search',
 		noMatch: 'Nothing matches.'
 	},
@@ -245,8 +250,8 @@ export const strings = {
 		palette: 'MCD',
 		notation: 'Notation',
 		notations: { merise: 'Merise', uml: 'UML' },
-		showTypes: 'PostgreSQL types',
-		tidyDirection: 'Tidy up',
+		showTypes: 'PostgreSQL Types',
+		tidyDirection: 'Tidy Up',
 		tidyDirections: { horizontal: 'Horizontal', vertical: 'Vertical' },
 		entity: 'Entity',
 		association: 'Association',
@@ -256,21 +261,21 @@ export const strings = {
 		panelHint: 'Select an Entity, an Association or a Leg to edit it.',
 		attributes: 'Attributes',
 		identifier: 'Part of the Identifier',
-		addAttribute: '+ Attribute',
-		removeAttribute: 'Remove attribute',
-		moveUp: 'Move up',
-		moveDown: 'Move down',
-		addReflexive: '+ Reflexive association',
+		addAttribute: 'Attribute',
+		removeAttribute: 'Remove Attribute',
+		moveUp: 'Move Up',
+		moveDown: 'Move Down',
+		addReflexive: 'Reflexive Association',
 		optional: 'Optional',
 		optionalHint: 'The column accepts NULL',
 		unique: 'Unique',
 		uniqueHint: 'No two rows have the same value (UNIQUE)',
-		uniqueGroups: 'Unique together',
-		addUniqueGroup: '+ Unique group',
+		uniqueGroups: 'Unique Together',
+		addUniqueGroup: 'Unique Group',
 		saveUniqueGroup: 'Add',
-		removeUniqueGroup: 'Remove unique group',
+		removeUniqueGroup: 'Remove Unique Group',
 		cancel: 'Cancel',
-		checkAndComment: 'Check, comment',
+		checkAndComment: 'Check, Comment',
 		check: 'Check (SQL)',
 		checkPlaceholder: 'price >= 0',
 		comment: 'Comment',
@@ -302,7 +307,7 @@ export const strings = {
 			up: 'Push up: one parent table with a type column'
 		},
 		cif: 'CIF',
-		addCif: '+ CIF',
+		addCif: 'CIF',
 		cifHint:
 			'The Entities on the determinant Legs fix the one on the determined Leg: the MLD leaves it out of the key.',
 		cifRoles: { determinant: 'Determinant', determined: 'Determined', none: 'Not involved' },

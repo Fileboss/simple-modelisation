@@ -37,6 +37,70 @@ a {
 	text-decoration: none;
 }
 
+/*
+ * The keyboard focus, everywhere, in the accent color. React Flow's styles are in a CSS
+ * layer and remove the outline from focused nodes and edges: any rule here wins over them.
+ */
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+/* Containers given the focus so that their keys work: no ring around a whole panel. */
+.drawer:focus-visible,
+.react-flow__nodesselection-rect:focus-visible {
+	outline: none;
+}
+
+/* Further out than the selection's outline, so that a selected node shows both. */
+.react-flow__node:focus-visible {
+	outline-offset: 6px;
+}
+
+.react-flow__edge:focus-visible {
+	outline-offset: 0;
+}
+
+.react-flow__controls-button:focus-visible {
+	outline-offset: -2px;
+}
+
+/*
+ * A tap on a control acts at once (no double-tap zoom to wait for), with a light accent
+ * flash. Inside the canvas, its own touch-action: none still applies.
+ */
+button,
+summary,
+a,
+.palette-item {
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: rgb(37 99 235 / 0.15);
+}
+
+/* Read out by screen readers, not shown. */
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* Less motion when the system asks for it: moves and changes land at once. */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after {
+		transition-duration: 0s !important;
+		animation-duration: 0s !important;
+		animation-iteration-count: 1 !important;
+	}
+}
+
 /* Not the canvas's zoom buttons: React Flow's styles are in a CSS layer, under any rule here. */
 button:where(:not(.react-flow__controls-button)) {
 	font: inherit;
@@ -562,6 +626,7 @@ select {
 }
 
 .react-flow__node:hover .handle,
+.handle:focus-visible,
 .react-flow__handle.connectingfrom {
 	opacity: 1;
 }
@@ -1690,8 +1755,14 @@ span.attribute.typed.identifier {
 	field-sizing: content;
 }
 
-.note-input:focus {
+/* The Note around the field shows the focus: the field fills it, without a border. */
+.note-input:focus-visible {
 	outline: none;
+}
+
+.note:focus-within {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
 }
 
 .note-panel-text {
@@ -2036,6 +2107,8 @@ span.attribute.typed.identifier {
 	flex: 1;
 	min-height: 0;
 	overflow-y: auto;
+	/* Scrolled to its end, it does not scroll or zoom the canvas behind. */
+	overscroll-behavior: contain;
 	padding-bottom: env(safe-area-inset-bottom);
 }
 
