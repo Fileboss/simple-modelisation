@@ -5,6 +5,7 @@ import {
 	cifLinks,
 	generalizations,
 	legLine,
+	readsPath,
 	shownType,
 	twinPositions,
 	TYPE_GAP,
@@ -19,12 +20,14 @@ import type {
 	DiagramNode,
 	InheritanceNode,
 	LegEdge,
-	Point
+	Point,
+	Route
 } from '../project.ts';
 import type { SvgNames } from './system.ts';
 import { nodeBox } from '../zones.ts';
 import { areaShape, bounds, escape, fit, FONT, noteShape, TEXT } from './shapes.ts';
 import { areasInOrder, withoutAreas } from '../areas.ts';
+import { viewColumns } from '../sql/views.ts';
 
 export type McdSvgOptions = {
 	notation: Notation;
@@ -42,6 +45,11 @@ const LINE = '#1d1b22';
 const ENTITY_HEADER = '#fdd77d';
 const ENTITY_BODY = '#ffff99';
 const ASSOCIATION = '#22e5f0';
+// A View: violet, dashed, its read links the same violet.
+const VIEW_HEADER = '#cfc6f2';
+const VIEW_BODY = '#ece8fb';
+const VIEW_LINE = '#5b4bb0';
+const UNKNOWN_COLUMN = '#b45309';
 const SHADOW = 4;
 const TYPE = '#555';
 // The canvas's text: names 15px bold over 2px padding, Attributes 13px, 1.3 line height.
@@ -140,6 +148,10 @@ function meriseDrawing(
 			extent.push(...legBoxes(through, label, `${leg.cardinality} R`));
 		} else if (edge.type === 'isa') {
 			lines.push(straightLine(source, target));
+		} else if (edge.type === 'reads') {
+			const points = (edge as Route).points;
+			lines.push(readsLine(source, target, defs, points));
+			extent.push(...pointBoxes(points));
 		}
 	}
 	for (const node of nodes) {
@@ -151,7 +163,7 @@ function meriseDrawing(
 		const from = boxes.get(link.cif);
 		const to = boxes.get(link.entity);
 		if (!from || !to) continue;
-		if (link.determined && defs.length === 0) defs.push(arrowMarker('cif-arrow', 8, false));
+		if (link.determined && !defs.includes(CIF_ARROW)) defs.push(CIF_ARROW);
 		lines.push(
 			straightLine(
 				from,
@@ -167,6 +179,7 @@ function meriseDrawing(
 		else if (node.type === 'entity') shapes.push(entityShape(node, box, types));
 		else if (node.type === 'association') shapes.push(associationShape(node, box, types));
 		else if (node.type === 'cif') shapes.push(cifShape(box));
+		else if (node.type === 'view') shapes.push(viewShape(node, box));
 		else if (node.type === 'inheritance')
 			shapes.push(inheritanceShape(node as InheritanceNode, box));
 	}
@@ -180,9 +193,27 @@ function straightLine(from: Box, to: Box, extra = ''): string {
 	return `<path d="M ${start.x},${start.y} L ${end.x},${end.y}" fill="none" stroke="${LINE}" stroke-width="1.2"${extra}/>`;
 }
 
+/**
+ * A View's link to what it reads: dashed, violet, an open arrow on what is
+ * read, along a Tidy up's route if it has one; adds its marker to `defs` once.
+ */
+function readsLine(view: Box, read: Box, defs: string[], points?: Point[]): string {
+	if (!defs.includes(READS_ARROW)) defs.push(READS_ARROW);
+	const { path } = readsPath(view, read, points);
+	return `<path d="${path}" fill="none" stroke="${VIEW_LINE}" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#reads-arrow)"/>`;
+}
+
+/** What a route's bends cover beyond its boxes, which the frame must hold. */
+const pointBoxes = (points: Point[] = []): Box[] =>
+	points.map((p) => ({ x: p.x - 6, y: p.y - 6, width: 12, height: 12 }));
+
+const READS_ARROW = `<marker id="reads-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M 0,0 L 10,5 L 0,10" fill="none" stroke="${VIEW_LINE}" stroke-width="1.6"/></marker>`;
+
 /** An arrowhead `size` wide, filled with the line's color or hollow (white, outlined). */
 const arrowMarker = (id: string, size: number, hollow: boolean) =>
 	`<marker id="${id}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="${size}" markerHeight="${size}"${hollow ? ' markerUnits="userSpaceOnUse"' : ''} orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${hollow ? '#fff' : LINE}"${hollow ? ` stroke="${LINE}"` : ''}/></marker>`;
+
+const CIF_ARROW = arrowMarker('cif-arrow', 8, false);
 
 const identifierStyle = (attribute: Attribute) =>
 	attribute.identifier ? ' font-weight="600" text-decoration="underline"' : '';
@@ -260,6 +291,35 @@ function associationShape(association: DiagramNode, box: Box, types: boolean): s
 		`<path d="M ${box.x + 0.5},${divider} L ${box.x + box.width - 0.5},${divider}" stroke="${LINE}"/>`,
 		nameText(String(association.name ?? ''), box, box.y + 1 + (HEADER - 1) / 2),
 		...associationLines(attributes, box, divider + 3, types)
+	].join('');
+}
+
+/** A View's columns, as scanned, in italics from `top`; one the scan cannot name is a `?` in orange. */
+function viewColumnLines(
+	view: DiagramNode,
+	x: number,
+	top: number,
+	room: number,
+	lineHeight: number
+) {
+	return viewColumns(String(view.sql ?? '')).map((column, i) => {
+		const color = column === '?' ? UNKNOWN_COLUMN : '#000';
+		return `<text x="${x}" y="${top + lineHeight * (i + 0.5)}" font-size="13" font-style="italic" fill="${color}" dy="0.35em"${fit(column, LINE_CHAR, room)}>${escape(column)}</text>`;
+	});
+}
+
+/** A View in Merise: a violet box with a dashed border, a tag on its top edge, its columns in italics. */
+function viewShape(view: DiagramNode, box: Box): string {
+	const tag = view.materialized === true ? 'MATERIALIZED VIEW' : 'VIEW';
+	const tagWidth = tag.length * 6.4 + 12;
+	return [
+		shadow(box).replace('fill-opacity="0.25"', 'fill-opacity="0.18"'),
+		`<rect x="${box.x + 0.5}" y="${box.y + 0.5}" width="${box.width - 1}" height="${box.height - 1}" fill="${VIEW_BODY}" stroke="${LINE}" stroke-dasharray="6 3"/>`,
+		`<rect x="${box.x + 0.5}" y="${box.y + 0.5}" width="${box.width - 1}" height="${HEADER}" fill="${VIEW_HEADER}" stroke="${LINE}" stroke-dasharray="6 3"/>`,
+		`<rect x="${box.x + 8}" y="${box.y - 7}" width="${tagWidth}" height="14" rx="7" fill="${VIEW_LINE}"/>`,
+		`<text x="${box.x + 8 + tagWidth / 2}" y="${box.y}" font-size="9.5" font-weight="700" fill="#fff" text-anchor="middle" dy="0.35em" letter-spacing="0.5">${tag}</text>`,
+		nameText(String(view.name ?? ''), box, box.y + 1 + (HEADER - 1) / 2 + 2),
+		...viewColumnLines(view, box.x + 7, box.y + HEADER + 3, box.width - 14, LINE_HEIGHT)
 	].join('');
 }
 
@@ -374,6 +434,15 @@ function umlDrawing(
 		labels.push(uml ? multiplicityShape(text, label) : cardinalityShape(leg, label));
 		extent.push(...legBoxes(through, label, text));
 	}
+	const readsDefs: string[] = [];
+	for (const edge of edges) {
+		if (edge.type !== 'reads') continue;
+		const source = boxes.get(edge.source);
+		const target = boxes.get(edge.target);
+		// Straight, as Legs are in UML: a route was laid out for Merise's boxes.
+		if (source && target) lines.push(readsLine(source, target, readsDefs));
+	}
+	for (const def of readsDefs) defs.add(def);
 	for (const generalization of generalizations(nodes, edges)) {
 		const child = boxes.get(generalization.child);
 		const parent = boxes.get(generalization.parent);
@@ -395,6 +464,7 @@ function umlDrawing(
 		const box = boxes.get(node.id)!;
 		if (node.type === 'note') shapes.push(noteShape(node, box));
 		else if (node.type === 'entity') shapes.push(classShape(node, box, names));
+		else if (node.type === 'view') shapes.push(umlViewShape(node, box));
 		else if (node.type === 'association') {
 			const uml = layout.associations.get(node.id);
 			const shape = uml?.nary
@@ -448,6 +518,31 @@ function classShape(entity: DiagramNode, box: Box, names: SvgNames): string {
 			divider + UML_BORDER / 2 + 4,
 			box.width - 19,
 			names
+		)
+	].join('');
+}
+
+/** «view» over a class's name, in UML. */
+const UML_STEREOTYPE = 16;
+
+/** A View as a UML class: «view» over its name, a dashed border, its columns in italics. */
+function umlViewShape(view: DiagramNode, box: Box): string {
+	const header = UML_HEADER + UML_STEREOTYPE;
+	const divider = box.y + UML_BORDER + header;
+	const inset = UML_BORDER / 2;
+	const name = String(view.name ?? '');
+	const stereotype = view.materialized === true ? '«materialized view»' : '«view»';
+	return [
+		`<rect x="${box.x + inset}" y="${box.y + inset}" width="${box.width - UML_BORDER}" height="${box.height - UML_BORDER}" fill="#f6f4fd" stroke="${LINE}" stroke-width="${UML_BORDER}" stroke-dasharray="6 3"/>`,
+		`<path d="M ${box.x},${divider} L ${box.x + box.width},${divider}" stroke="${LINE}" stroke-width="${UML_BORDER}" stroke-dasharray="6 3"/>`,
+		`<text x="${box.x + box.width / 2}" y="${box.y + UML_BORDER + 4 + 7}" font-size="11.5" font-style="italic" fill="${VIEW_LINE}" text-anchor="middle" dy="0.35em">${stereotype}</text>`,
+		`<text x="${box.x + box.width / 2}" y="${box.y + UML_BORDER + UML_STEREOTYPE + UML_HEADER / 2}" font-size="14" font-weight="700" fill="#000" text-anchor="middle" dy="0.35em"${fit(name, NAME_CHAR, box.width - 20)}>${escape(name)}</text>`,
+		...viewColumnLines(
+			view,
+			box.x + UML_BORDER + 8,
+			divider + UML_BORDER / 2 + 4,
+			box.width - 19,
+			UML_LINE
 		)
 	].join('');
 }

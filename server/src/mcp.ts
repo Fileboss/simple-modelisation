@@ -188,7 +188,7 @@ export function createMcpHandler(options: Options) {
 		);
 		tool(
 			'get_diagram',
-			'The elements of a Diagram with their ids: Components and Connections, or Entities, Attributes and Associations with their Cardinalities; its Notes, Zones or Areas.',
+			'The elements of a Diagram with their ids: Components and Connections, or Entities, Attributes and Associations with their Cardinalities, and Views with their query, scanned columns and what they read; its Notes, Zones or Areas.',
 			{ project: projectArgument, diagram: z.string().describe('Diagram id or exact name.') },
 			({ project, diagram }) => access.read(project, (p) => describeDiagram(p, diagram))
 		);

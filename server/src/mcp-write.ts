@@ -16,6 +16,7 @@ import {
 	MAX_AREA_LABEL,
 	NOTE_COLORS,
 	NOTE_WIDTHS,
+	READABLE_TYPES,
 	PROVIDERS,
 	RUNTIMES,
 	type Attribute,
@@ -46,6 +47,12 @@ import {
 	MAX_COMMENT
 } from '@simple-modelisation/model/sql/constraints.ts';
 import { SERVICE_FRAMEWORKS, SKIN_IDS, skinFits } from '@simple-modelisation/model/skins.ts';
+import {
+	cleanViewSql,
+	ENGLISH_VIEW_PROBLEMS,
+	MAX_VIEW_SQL,
+	viewSqlProblem
+} from '@simple-modelisation/model/sql/views.ts';
 import {
 	nodeBox,
 	overlaps,
@@ -1104,6 +1111,88 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 			})
 	);
 
+	const viewSql = z
+		.string()
+		.max(MAX_VIEW_SQL)
+		.describe(
+			'The PostgreSQL query, starting with SELECT or WITH, line breaks allowed, with the table names of get_mcd_sql (snake_case). No ";", SQL comment or "$" outside quotes. Name computed columns with AS: get_diagram reads the columns from it.'
+		);
+	const readsArgument = z
+		.array(z.string())
+		.max(100)
+		.describe(
+			'What the View reads: Entity, Association or other View ids or exact names, those whose tables its query names. get_mcd_sql warns when they disagree.'
+		);
+	/** Refuses a query the Project document would, before anything is written. */
+	const requireViewSql = (sql: string) => {
+		const problem = viewSqlProblem(cleanViewSql(sql));
+		if (problem) throw new ToolError(ENGLISH_VIEW_PROBLEMS[problem]);
+	};
+	/** The ids of what a View reads, from ids or exact names; never the View itself. */
+	const readIds = (p: ProjectDocument, diagramId: string, reads: string[], view?: string) => {
+		const readable = nodesOf(p, diagramId).filter(
+			(n) => READABLE_TYPES.includes(n.type) && n.id !== view
+		);
+		return reads.map((r) => pick(readable, r, 'Entity, Association or View').id);
+	};
+
+	tool(
+		'add_view',
+		'Adds a View to an MCD: a named PostgreSQL query over its tables, written in the script as CREATE VIEW (or CREATE MATERIALIZED VIEW) after the tables, drawn as a dashed box joined to what it reads. Placed next to the others.',
+		{
+			project: projectArgument,
+			diagram: diagramArgument,
+			name: name(),
+			sql: viewSql,
+			materialized: z.boolean().optional().describe('CREATE MATERIALIZED VIEW; default false.'),
+			comment: commentText.optional(),
+			reads: readsArgument.optional()
+		},
+		({ project, diagram, name, sql, materialized, comment, reads = [] }) =>
+			access.write(project, (p) => {
+				const d = pickDiagram(p, diagram, 'mcd');
+				requireViewSql(sql);
+				const targets = readIds(p, d.id, reads);
+				const { x, y } = freeSpot(nodesOf(p, d.id));
+				const id = p.addView(d.id, x, y, name, sql);
+				if (materialized) p.setViewMaterialized(d.id, id, true);
+				if (comment) p.setComment(d.id, id, comment);
+				if (targets.length > 0) p.setReads(d.id, id, targets);
+				return { id };
+			})
+	);
+
+	tool(
+		'set_view',
+		'Changes a View of an MCD: its name, query, materialized, Comment (null for none), and what it reads (the whole list, replacing it). Fields left out stay as they are.',
+		{
+			project: projectArgument,
+			diagram: diagramArgument,
+			view: z.string().describe('View id or exact name.'),
+			name: name().optional(),
+			sql: viewSql.optional(),
+			materialized: z.boolean().optional(),
+			comment: commentText.nullable().optional(),
+			reads: readsArgument.optional()
+		},
+		({ project, diagram, view, name, sql, materialized, comment, reads }) =>
+			access.write(project, (p) => {
+				if ([name, sql, materialized, comment, reads].every((v) => v === undefined)) {
+					throw new ToolError('Give a name, sql, materialized, comment or reads.');
+				}
+				const d = pickDiagram(p, diagram, 'mcd');
+				const target = pick(nodesOf(p, d.id, 'view'), view, 'view');
+				if (sql !== undefined) requireViewSql(sql);
+				const targets = reads && readIds(p, d.id, reads, target.id);
+				if (name !== undefined) p.renameNode(d.id, target.id, name);
+				if (sql !== undefined) p.setViewSql(d.id, target.id, sql);
+				if (materialized !== undefined) p.setViewMaterialized(d.id, target.id, materialized);
+				if (comment !== undefined) p.setComment(d.id, target.id, comment ?? '');
+				if (targets) p.setReads(d.id, target.id, targets);
+				return { id: target.id };
+			})
+	);
+
 	const legInput = z.object({ entity: z.string(), cardinality });
 	tool(
 		'add_association',
@@ -1322,7 +1411,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 
 	tool(
 		'rename_element',
-		'Renames a Diagram (without element) or one of its elements: Component, Zone, Entity or Association.',
+		'Renames a Diagram (without element) or one of its elements: Component, Zone, Entity, Association or View.',
 		{
 			project: projectArgument,
 			diagram: diagramArgument,
@@ -1342,7 +1431,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				// Only these have a name: a Note has text, an Area a label.
 				const target = pick(
 					nodesOf(p, d.id).filter((n) =>
-						['component', 'zone', 'entity', 'association'].includes(n.type)
+						['component', 'zone', 'entity', 'association', 'view'].includes(n.type)
 					),
 					element,
 					'element'
@@ -1421,7 +1510,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 		);
 	tool(
 		'move_elements',
-		"Moves elements of a Diagram (any kind: Components, Zones, Notes, Areas, Entities, Associations, CIFs, Inheritances) to a position (x, y: the top-left corner) or by an offset (dx, dy), all in one step. A Zone takes along what it holds. The routes of the moved elements' Connections or Legs are dropped, as when dragging. Use it to fix a layout after layout_diagram: get_diagram gives every element's place and size.",
+		"Moves elements of a Diagram (any kind: Components, Zones, Notes, Areas, Entities, Associations, Views, CIFs, Inheritances) to a position (x, y: the top-left corner) or by an offset (dx, dy), all in one step. A Zone takes along what it holds. The routes of the moved elements' Connections or Legs are dropped, as when dragging. Use it to fix a layout after layout_diagram: get_diagram gives every element's place and size.",
 		{
 			project: projectArgument,
 			diagram: diagramArgument,
@@ -1475,7 +1564,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 
 	tool(
 		'delete_elements',
-		'Deletes elements of a Diagram (by id or exact name); their Connections or Legs go with them. Deleting a Zone keeps what it holds.',
+		'Deletes elements of a Diagram (by id or exact name); their Connections, Legs or read links go with them. Deleting a Zone keeps what it holds.',
 		{
 			project: projectArgument,
 			diagram: diagramArgument,

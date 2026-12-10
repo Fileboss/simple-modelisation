@@ -2223,3 +2223,127 @@ span.attribute.typed.identifier {
 		border-radius: 50%;
 	}
 }
+
+/* MCD Views: violet, a dashed border, a tag on the top edge, columns in italics */
+
+.palette-view {
+	width: 22px;
+	height: 16px;
+	border: 1px dashed #1d1b22;
+	background: linear-gradient(#cfc6f2 40%, #ece8fb 40%);
+}
+
+.view {
+	position: relative;
+	min-width: 140px;
+	border: max(1px, var(--screen-px)) dashed #1d1b22;
+	background: #ece8fb;
+	color: #000;
+	font-size: 13px;
+	line-height: 1.3;
+	box-shadow: 4px 4px 0 rgb(0 0 0 / 0.18);
+}
+
+.view .view-name {
+	background: #cfc6f2;
+	border-bottom: max(1px, var(--screen-px)) dashed #1d1b22;
+	padding-top: 4px;
+}
+
+.view-tag {
+	position: absolute;
+	top: -8px;
+	left: 8px;
+	z-index: 1;
+	padding: 0 6px;
+	border-radius: 7px;
+	background: #5b4bb0;
+	color: #fff;
+	font-size: 9.5px;
+	font-weight: 700;
+	line-height: 14px;
+	letter-spacing: 0.5px;
+	pointer-events: none;
+}
+
+.view-columns .attribute,
+.uml-view .view-columns .attribute {
+	font-style: italic;
+}
+
+.view-columns .view-unknown {
+	color: #b45309;
+}
+
+.view.selected,
+.uml-view.selected {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.uml-view {
+	border-style: dashed;
+	background: #f6f4fd;
+}
+
+.uml-view .entity-name {
+	border-bottom-style: dashed;
+	padding-top: 0;
+}
+
+.view-stereotype {
+	display: block;
+	padding-top: 3px;
+	color: #5b4bb0;
+	font-size: 11.5px;
+	font-style: italic;
+	text-align: center;
+}
+
+.view-query {
+	font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+	font-size: 12px;
+	line-height: 1.45;
+	white-space: pre;
+	resize: vertical;
+}
+
+.view-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.view-chips code {
+	padding: 1px 6px;
+	border-radius: 4px;
+	background: var(--panel-muted, rgb(0 0 0 / 0.06));
+	font-size: 12px;
+}
+
+.view-chips .view-chip-unknown {
+	background: #fde7c4;
+	color: #7a4a00;
+}
+
+.view-reads {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.view-reads li {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 2px 0;
+}
+
+.mld-view {
+	font-style: italic;
+	color: #5b4bb0;
+}
+
+.view-hint-warning {
+	color: #b45309;
+}

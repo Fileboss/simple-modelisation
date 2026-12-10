@@ -10,6 +10,7 @@ import * as Y from 'yjs';
 import { cleanDataType, dataType, isDataType, type DataType } from './data-types.ts';
 import { COMPONENT_TYPE_IDS, isPerson, type ComponentType } from './component-types.ts';
 import { skinFits } from './skins.ts';
+import { cleanViewSql, MAX_VIEW_SQL, viewSqlProblem, ViewSqlError } from './sql/views.ts';
 
 export type DiagramKind = 'system' | 'mcd';
 
@@ -293,6 +294,30 @@ export type InheritanceNode = DiagramNode & {
  * names the foreign key it makes, by reference.
  */
 export type IsaEdge = DiagramEdge & { type: 'isa'; fkName?: string };
+
+/**
+ * A named SQL query over an MCD's tables (ADR 0012), its query PostgreSQL;
+ * `materialized` absent: a plain view. Its `reads` edges say what it reads.
+ */
+export type ViewNode = DiagramNode & {
+	type: 'view';
+	name: string;
+	sql: string;
+	materialized?: true;
+	comment?: string;
+};
+
+/** What a new View's query says until it is written. */
+export const NEW_VIEW_SQL = 'SELECT 1 AS one';
+
+/** The types of node a View can read: the tables an Entity or an Association makes, other Views. */
+export const READABLE_TYPES: readonly string[] = ['entity', 'association', 'view'];
+
+/**
+ * Joins a View (source) to an Entity, an Association or another View it reads
+ * (target), along a Tidy up's route if it has one.
+ */
+export type ReadsEdge = DiagramEdge & Route & { type: 'reads' };
 
 /** Where a new Inheritance sits from its parent's corner. */
 export const INHERITANCE_OFFSET = { x: 0, y: 120 };
@@ -644,7 +669,7 @@ export class ProjectDocument {
 		this.undoManager.stopCapturing();
 	}
 
-	/** Renames a Component, Zone, Entity or Association; a blank name is ignored. */
+	/** Renames a Component, Zone, Entity, Association or View; a blank name is ignored. */
 	renameNode(diagramId: string, nodeId: string, name: string): void {
 		if (name.trim()) this.nodeMap(diagramId).get(nodeId)?.set('name', name.trim());
 	}
@@ -1037,6 +1062,100 @@ export class ProjectDocument {
 
 	setAreaBox(diagramId: string, areaId: string, box: Box): void {
 		this.setBox(diagramId, areaId, 'area', box, AREA_MIN);
+	}
+
+	/** Adds a View at x, y; its query is refused (ViewSqlError) as `setViewSql` does. */
+	addView(
+		diagramId: string,
+		x: number,
+		y: number,
+		name: string = 'view',
+		sql: string = NEW_VIEW_SQL
+	): string {
+		if (this.requireDiagram(diagramId).get('kind') !== 'mcd') {
+			throw new Error('A View goes on an MCD');
+		}
+		const text = cleanViewSql(sql);
+		const problem = viewSqlProblem(text);
+		if (problem) throw new ViewSqlError(problem);
+		const view: ViewNode = {
+			id: crypto.randomUUID(),
+			type: 'view',
+			x: Math.round(x),
+			y: Math.round(y),
+			name: name.trim() || 'view',
+			sql: text
+		};
+		this.insertNode(diagramId, view);
+		return view.id;
+	}
+
+	/** Rewrites a View's query; throws a ViewSqlError saying why it is refused, keeping the old one. */
+	setViewSql(diagramId: string, viewId: string, sql: string): void {
+		const view = this.nodeMap(diagramId).get(viewId);
+		if (view?.get('type') !== 'view') return;
+		const text = cleanViewSql(sql);
+		const problem = viewSqlProblem(text);
+		if (problem) throw new ViewSqlError(problem);
+		if (view.get('sql') !== text) view.set('sql', text);
+	}
+
+	setViewMaterialized(diagramId: string, viewId: string, materialized: boolean): void {
+		const view = this.nodeMap(diagramId).get(viewId);
+		if (view?.get('type') !== 'view') return;
+		if (!materialized) view.delete('materialized');
+		else if (view.get('materialized') !== true) view.set('materialized', true);
+	}
+
+	/**
+	 * Links a View to an Entity, an Association or another View it reads; the
+	 * link's id, the existing one when they are already linked, or null when it
+	 * cannot be (not a View, the View itself, nothing a View reads).
+	 */
+	addRead(diagramId: string, viewId: string, targetId: string): string | null {
+		const nodes = this.nodeMap(diagramId);
+		if (viewId === targetId || nodes.get(viewId)?.get('type') !== 'view') return null;
+		if (!READABLE_TYPES.includes(nodes.get(targetId)?.get('type') as string)) return null;
+		for (const edge of this.edgeMap(diagramId).values()) {
+			if (
+				edge.get('type') === 'reads' &&
+				edge.get('source') === viewId &&
+				edge.get('target') === targetId
+			) {
+				return edge.get('id') as string;
+			}
+		}
+		const read: ReadsEdge = {
+			id: crypto.randomUUID(),
+			type: 'reads',
+			source: viewId,
+			target: targetId
+		};
+		this.insertEdge(diagramId, read);
+		return read.id;
+	}
+
+	/**
+	 * Makes a View read exactly `targetIds`, in one step: links kept, added or
+	 * removed. Throws, changing nothing, when one cannot be read.
+	 */
+	setReads(diagramId: string, viewId: string, targetIds: string[]): void {
+		const nodes = this.nodeMap(diagramId);
+		if (nodes.get(viewId)?.get('type') !== 'view') throw new Error('Only a View reads');
+		const wanted = new Set(targetIds);
+		for (const id of wanted) {
+			if (id === viewId || !READABLE_TYPES.includes(nodes.get(id)?.get('type') as string)) {
+				throw new Error('A View reads Entities, Associations and other Views');
+			}
+		}
+		const edges = this.edgeMap(diagramId);
+		this.doc.transact(() => {
+			for (const [id, edge] of edges) {
+				if (edge.get('type') !== 'reads' || edge.get('source') !== viewId) continue;
+				if (!wanted.delete(edge.get('target') as string)) edges.delete(id);
+			}
+			for (const id of wanted) this.addRead(diagramId, viewId, id);
+		});
 	}
 
 	addEntity(diagramId: string, x: number, y: number, name: string = 'Entity'): string {
@@ -1491,10 +1610,10 @@ export class ProjectDocument {
 		);
 	}
 
-	/** Sets an Entity's or an Association's Comment, or clears it with an empty one. */
+	/** Sets an Entity's, an Association's or a View's Comment, or clears it with an empty one. */
 	setComment(diagramId: string, nodeId: string, comment: string): void {
 		const node = this.nodeMap(diagramId).get(nodeId);
-		if (node?.get('type') !== 'entity' && node?.get('type') !== 'association') return;
+		if (!node || !COMMENTED_TYPES.includes(node.get('type') as string)) return;
 		const text = cleanComment(comment);
 		if (!text) node.delete('comment');
 		else if (node.get('comment') !== text) node.set('comment', text);
@@ -1788,6 +1907,9 @@ function uniqueGroups(groups: string[][], attributes: Attribute[]): string[][] {
 const canBeOptional = (a: Pick<Attribute, 'identifier' | 'type'>) =>
 	!a.identifier && a.type.kind !== 'serial';
 
+/** The nodes that take a Comment. */
+const COMMENTED_TYPES: readonly string[] = ['entity', 'association', 'view'];
+
 /** Node fields that take one of a list (on Components, Zones); a value this version does not know reads as unspecified. */
 const NODE_CHOICES: [string, readonly string[]][] = [
 	['hosting', HOSTINGS],
@@ -1816,7 +1938,7 @@ function withCompleteAttributes<T extends Record<string, unknown>>(node: T): Dia
 		: { ...node };
 	if ('comment' in read) {
 		const comment = isString(read.comment) ? cleanComment(read.comment) : '';
-		if (comment && attributes) read.comment = comment;
+		if (comment && COMMENTED_TYPES.includes(String(read.type))) read.comment = comment;
 		else delete read.comment;
 	}
 	if ('uniques' in read) {
@@ -1826,6 +1948,10 @@ function withCompleteAttributes<T extends Record<string, unknown>>(node: T): Dia
 				: [];
 		if (groups.length > 0) read.uniques = groups;
 		else delete read.uniques;
+	}
+	if (read.type === 'view') {
+		if (read.materialized !== true) delete read.materialized;
+		return read as DiagramNode;
 	}
 	if (read.type === 'area') {
 		read.label = areaLabel(String(read.label));
@@ -1963,6 +2089,7 @@ const NODE_FIELDS: Record<string, readonly string[]> = {
 	area: ['x', 'y', 'label', 'width', 'height', 'color'],
 	entity: ['x', 'y', 'name', 'attributes', 'comment', 'uniques'],
 	association: ['x', 'y', 'name', 'attributes', 'comment'],
+	view: ['x', 'y', 'name', 'sql', 'materialized', 'comment'],
 	cif: ['x', 'y', 'association', 'determinants', 'determined'],
 	inheritance: ['x', 'y', 'parent', 'constraint', 'translation']
 };
@@ -1978,7 +2105,8 @@ const EDGE_FIELDS: Record<string, readonly string[]> = {
 		'points'
 	],
 	leg: ['source', 'target', 'cardinality', 'relative', 'fkName', 'points'],
-	isa: ['source', 'target', 'fkName', 'points']
+	isa: ['source', 'target', 'fkName', 'points'],
+	reads: ['source', 'target', 'points']
 };
 
 /** An element with only its type's known fields (those it has). */
@@ -2152,6 +2280,10 @@ function isValidNode(node: DiagramNode | null, kind: DiagramKind): boolean {
 		);
 	}
 	if (!isString(node.name) || !node.name.trim()) return false;
+	// A View's query is read as written: one the scan refuses stays out of the script, with a warning.
+	if (node.type === 'view') {
+		return kind === 'mcd' && isString(node.sql) && node.sql.length <= MAX_VIEW_SQL * 2;
+	}
 	if (kind === 'system') {
 		if (node.type === 'zone') {
 			return isNumber(node.width) && node.width > 0 && isNumber(node.height) && node.height > 0;
@@ -2203,6 +2335,13 @@ function isValidEdge(
 	}
 	if (edge.type === 'isa') {
 		return nodeTypes.get(edge.source) === 'inheritance' && nodeTypes.get(edge.target) === 'entity';
+	}
+	if (edge.type === 'reads') {
+		return (
+			edge.source !== edge.target &&
+			nodeTypes.get(edge.source) === 'view' &&
+			READABLE_TYPES.includes(nodeTypes.get(edge.target) as string)
+		);
 	}
 	return (
 		edge.type === 'leg' &&
