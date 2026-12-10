@@ -31,6 +31,7 @@ tags: [backlog]
 
 ## Done
 
+- [mcd-views](docs/specs/mcd-views/): SQL Views drawn on an MCD, linked to what they read, in the script, the MLD, both Notations and over MCP
 - readme-screenshot: a screenshot in the README, an MCD of the app's own data model
 - slim-readme-tests: a short README that presents the app, deployment details in `docs/deploy.md`; fewer, denser unit tests
 - [storage-limits](docs/specs/storage-limits/): a server with storage cannot be filled: limits by IPv6 /64, a cap on the total, opt-in expiry

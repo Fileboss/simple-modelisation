@@ -79,7 +79,7 @@ export function checkProblem(text: string): ConstraintProblem | null {
 }
 
 /** Where the quote opened at `start` closes (a doubled quote is text), or -1. */
-function closingQuote(text: string, start: number): number {
+export function closingQuote(text: string, start: number): number {
 	const quote = text[start];
 	for (let i = start + 1; i < text.length; i++) {
 		if (text[i] !== quote) continue;

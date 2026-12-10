@@ -18,8 +18,11 @@ import {
 	type InheritanceTranslation,
 	type IsaEdge,
 	type EntityNode,
-	type LegEdge
+	type LegEdge,
+	type ViewNode
 } from '@simple-modelisation/model/project.ts';
+import { ViewSqlError } from '@simple-modelisation/model/sql/views.ts';
+import { useViewColumns } from './view-columns';
 import {
 	DATA_TYPE_KINDS,
 	dataType,
@@ -81,6 +84,7 @@ export function McdPanel({ selection }: { selection: Selection }) {
 		);
 	}
 
+	if (node?.type === 'view') return <ViewPanel view={node as ViewNode} />;
 	if (node?.type === 'area') return <AreaPanel key={node.id} area={node as AreaData} />;
 	if (node?.type === 'cif') return <CifEditor cif={node as CifNode} />;
 	if (node?.type === 'inheritance')
@@ -285,6 +289,132 @@ function CheckedInput({ name, label, value, placeholder, onChange }: CheckedFiel
 				<span role="alert" className="panel-problem">
 					{problem}
 				</span>
+			)}
+		</label>
+	);
+}
+
+/** A View: name, materialized, query (refused with its reason), columns read from it, links, Comment. */
+function ViewPanel({ view }: { view: ViewNode }) {
+	const { project, diagramId } = useCanvas();
+	const columns = useViewColumns(view.sql);
+	const unknown = columns.indexOf('?');
+	const nodes = project.nodes(diagramId);
+	const reads = project.edges(diagramId).filter((e) => e.type === 'reads' && e.source === view.id);
+	const nameOf = (id: string) => String(nodes.find((n) => n.id === id)?.name ?? id);
+	return (
+		<>
+			<h2>{strings.view.title}</h2>
+			<PanelField
+				label={strings.panel.name}
+				name="view-name"
+				value={view.name}
+				onChange={(name) => project.renameNode(diagramId, view.id, name)}
+			/>
+			<label className="panel-check" title={strings.view.materializedHint}>
+				<input
+					type="checkbox"
+					checked={view.materialized === true}
+					onChange={(e) => {
+						project.stopCapturing();
+						project.setViewMaterialized(diagramId, view.id, e.currentTarget.checked);
+					}}
+				/>
+				{strings.view.materialized}
+			</label>
+			<QueryField
+				key={view.id}
+				value={view.sql}
+				onChange={(sql) => project.setViewSql(diagramId, view.id, sql)}
+			/>
+			<h3>{strings.view.columns}</h3>
+			{columns.length === 0 ? (
+				<p className="panel-hint">{strings.view.noColumns}</p>
+			) : (
+				<div className="view-chips">
+					{columns.map((column, index) => (
+						<code key={index} className={column === '?' ? 'view-chip-unknown' : undefined}>
+							{column}
+						</code>
+					))}
+				</div>
+			)}
+			{unknown !== -1 && (
+				<p className="panel-hint view-hint-warning">{strings.view.unknownColumn(unknown + 1)}</p>
+			)}
+			<h3>{strings.view.reads}</h3>
+			{reads.length === 0 ? (
+				<p className="panel-hint">{strings.view.noReads}</p>
+			) : (
+				<ul className="view-reads">
+					{reads.map((read) => (
+						<li key={read.id}>
+							<span>{nameOf(read.target)}</span>
+							<button
+								aria-label={strings.view.removeRead(nameOf(read.target))}
+								onClick={() => {
+									project.stopCapturing();
+									project.deleteElements(diagramId, [], [read.id]);
+								}}
+							>
+								×
+							</button>
+						</li>
+					))}
+				</ul>
+			)}
+			<CommentField
+				key={`comment-${view.id}`}
+				value={view.comment ?? ''}
+				onChange={(comment) => project.setComment(diagramId, view.id, comment)}
+			/>
+		</>
+	);
+}
+
+/**
+ * A View's query: saved when leaving it; a refused one stays in the field, with
+ * its reason. A change made elsewhere (a peer, an agent, an undo) shows once the
+ * field is left, never over what is being typed.
+ */
+function QueryField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+	const [problem, setProblem] = useState<string | null>(null);
+	const [draft, setDraft] = useState(value);
+	const [shown, setShown] = useState(value);
+	const [isEditing, setEditing] = useState(false);
+	// Adjusted while rendering, as React advises for state that follows a prop.
+	if (!isEditing && problem === null && shown !== value) {
+		setShown(value);
+		setDraft(value);
+	}
+	return (
+		<label className="panel-field">
+			<span>{strings.view.query}</span>
+			<textarea
+				className="view-query"
+				rows={6}
+				{...fieldAttributes('view-query')}
+				value={draft}
+				aria-invalid={problem !== null}
+				onFocus={() => setEditing(true)}
+				onChange={(e) => setDraft(e.currentTarget.value)}
+				onBlur={() => {
+					setEditing(false);
+					try {
+						if (draft.trim() !== value) onChange(draft);
+						setProblem(null);
+					} catch (error) {
+						if (!(error instanceof ViewSqlError)) throw error;
+						setProblem(strings.view.problems[error.problem]);
+					}
+				}}
+			/>
+			{problem ? (
+				<span role="alert" className="panel-problem">
+					{problem}
+				</span>
+			) : (
+				<span className="panel-hint">{strings.view.queryHint}</span>
 			)}
 		</label>
 	);

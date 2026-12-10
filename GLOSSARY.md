@@ -174,6 +174,10 @@ _Avoid_: Generalisation (the UML Notation's word for it), subtype, is-a
 A light colored rectangle behind an MCD, with an optional label, to point at a part of it; it holds nothing, and neither Tidy up nor the MLD knows it.
 _Avoid_: Zone (which holds the Components inside it), group, frame
 
+**View**:
+A named SQL query over an MCD's tables, drawn beside the Entities it reads and written into the script as a view; optionally materialized. Its query is PostgreSQL, like a Check.
+_Avoid_: Query, derived table, Diagram (a Diagram is never a View)
+
 **MLD**:
 The relational model derived from an MCD: its tables, their columns, primary keys and foreign keys, written in Looping's textual notation.
 _Avoid_: Schema, physical model, ERD

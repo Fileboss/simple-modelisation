@@ -102,13 +102,13 @@ export function SqlPanel({ diagram, embedded }: { diagram: Diagram; embedded?: b
 							))}
 						</ul>
 					)}
-					{mld.tables.length === 0 ? (
+					{mld.tables.length === 0 && mld.views.length === 0 ? (
 						<p className="panel-hint">{strings.sql.empty}</p>
 					) : tab === 'mld' ? (
 						<pre className="sql-output" translate="no">
 							{/* Two tables can share a name (a warning), so lines are keyed by position. */}
 							{lines.map((line, index) => (
-								<div key={index}>
+								<div key={index} className={line.view ? 'mld-view' : undefined}>
 									{line.table} = (
 									{line.parts.map((part, index) => (
 										<span key={index}>

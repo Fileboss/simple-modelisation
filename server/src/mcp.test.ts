@@ -1679,3 +1679,116 @@ describe('MCP and a Connection from a Component to itself', () => {
 		expect(await read()).toMatchObject({ from: 'A', to: 'B', from_anchor: 'top' });
 	});
 });
+
+describe('MCP Views', () => {
+	const at = (id: string) => ({ project: id, diagram: 'Data' });
+	const views = async (client: Client, id: string) =>
+		(await call(client, 'get_diagram', at(id))).views;
+
+	it('adds a View reading Entities, changes it, writes it in the SQL and deletes it', async () => {
+		const { client, id } = await setup();
+		await call(client, 'add_entity', { ...at(id), name: 'Customer' });
+		await call(client, 'add_entity', { ...at(id), name: 'Order' });
+		const added = await call(client, 'add_view', {
+			...at(id),
+			name: 'customer_names',
+			sql: 'SELECT id, upper(id::text) AS label\nFROM customer',
+			reads: ['Customer'],
+			comment: 'All of them'
+		});
+		const [view] = await views(client, id);
+		expect(view).toMatchObject({
+			id: added.id,
+			name: 'customer_names',
+			materialized: false,
+			comment: 'All of them',
+			columns: ['id', 'label'],
+			reads: [{ name: 'Customer' }]
+		});
+		const sql = await call(client, 'get_mcd_sql', at(id));
+		expect(sql.sql).toContain(
+			'CREATE VIEW customer_names AS\nSELECT id, upper(id::text) AS label\nFROM customer;'
+		);
+		expect(sql.mld).toContain('customer_names = (customer);');
+		expect(sql.warnings).toEqual([]);
+
+		await call(client, 'set_view', {
+			...at(id),
+			view: 'customer_names',
+			name: 'orders_view',
+			sql: 'SELECT * FROM "order"',
+			materialized: true,
+			comment: null,
+			reads: ['Order']
+		});
+		expect((await views(client, id))[0]).toMatchObject({
+			name: 'orders_view',
+			materialized: true,
+			comment: null,
+			columns: ['*'],
+			reads: [{ name: 'Order' }]
+		});
+		expect((await call(client, 'get_mcd_sql', at(id))).sql).toContain(
+			'CREATE MATERIALIZED VIEW orders_view AS'
+		);
+		const svg = await client.callTool({ name: 'export_diagram', arguments: at(id) });
+		expect(JSON.stringify(svg)).toContain('MATERIALIZED VIEW');
+
+		await call(client, 'rename_element', { ...at(id), element: 'orders_view', name: 'v' });
+		await call(client, 'layout_diagram', at(id));
+		await call(client, 'move_elements', { ...at(id), moves: [{ element: 'v', x: 5, y: 6 }] });
+		expect((await views(client, id))[0]).toMatchObject({ name: 'v', x: 5, y: 6 });
+		await call(client, 'delete_elements', { ...at(id), elements: ['Order'] });
+		expect((await views(client, id))[0].reads).toEqual([]);
+		await call(client, 'delete_elements', { ...at(id), elements: ['v'] });
+		expect(await views(client, id)).toEqual([]);
+	});
+
+	it('refuses a query that could escape, what a View cannot read, and a call changing nothing', async () => {
+		const { client, id } = await setup();
+		const refused = async (tool: string, args: object) =>
+			(await call(client, tool, { ...at(id), ...args })).error;
+		await call(client, 'add_entity', { ...at(id), name: 'Customer' });
+		await call(client, 'add_note', { ...at(id), text: 'hello' });
+		expect(await refused('add_view', { name: 'v', sql: 'SELECT 1; DROP TABLE customer' })).toBe(
+			'A View’s query cannot hold ";" outside quotes: it would end the view.'
+		);
+		expect(await refused('add_view', { name: 'v', sql: 'DELETE FROM customer' })).toBe(
+			'A View starts with SELECT or WITH.'
+		);
+		expect(await refused('add_view', { name: 'v', sql: 'SELECT 1', reads: ['Nope'] })).toMatch(
+			/^No Entity, Association or View "Nope"/
+		);
+		expect(await refused('add_view', { name: 'v', sql: 'SELECT 1', diagram: 'Architecture' })).toBe(
+			'"Architecture" is not an MCD.'
+		);
+		expect(await views(client, id)).toEqual([]);
+
+		await call(client, 'add_view', { ...at(id), name: 'v', sql: 'SELECT 1 AS one' });
+		expect(await refused('set_view', { view: 'v' })).toMatch(/^Give a name, sql/);
+		expect(await refused('set_view', { view: 'v', reads: ['v'] })).toMatch(/^No Entity/);
+		expect(await refused('set_view', { view: 'v', sql: 'SELECT 1 -- x', name: 'w' })).toBe(
+			'A View’s query cannot hold an SQL comment.'
+		);
+		expect((await views(client, id))[0]).toMatchObject({ name: 'v', sql: 'SELECT 1 AS one' });
+		expect(await refused('set_view', { view: 'Customer', name: 'x' })).toMatch(/^No view/);
+	});
+
+	it('adds a View and its links in a batch', async () => {
+		const { client, id } = await setup();
+		const result = await call(client, 'batch', {
+			project: id,
+			operations: [
+				{ tool: 'add_entity', args: { diagram: 'Data', name: 'Customer' } },
+				{
+					tool: 'add_view',
+					args: { diagram: 'Data', name: 'v', sql: 'SELECT * FROM customer', reads: [{ $ref: 1 }] }
+				}
+			]
+		});
+		expect(result.error).toBeUndefined();
+		expect((await views(client, id))[0].reads).toEqual([
+			{ id: result.results[0].id, name: 'Customer' }
+		]);
+	});
+});

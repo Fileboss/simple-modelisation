@@ -1,5 +1,6 @@
 import { ENGLISH_PROBLEMS } from '@simple-modelisation/model/sql/constraints.ts';
 import { ENGLISH_NAMES } from '@simple-modelisation/model/names.ts';
+import { ENGLISH_VIEW_PROBLEMS } from '@simple-modelisation/model/sql/views.ts';
 
 // Every UI string, in one place so a French translation can be added later.
 export const strings = {
@@ -168,6 +169,22 @@ export const strings = {
 		},
 		hint: 'Drag it by its label or its border. It holds nothing, and Tidy up leaves it where it is.'
 	},
+	view: {
+		title: 'View',
+		newName: 'new_view',
+		materialized: 'Materialized',
+		materializedHint: 'CREATE MATERIALIZED VIEW: its rows are stored, refreshed with REFRESH',
+		query: 'Query (PostgreSQL)',
+		queryHint:
+			'A SELECT or WITH over the tables of the MLD, named as there (snake_case). Written as CREATE VIEW after the tables.',
+		columns: 'Columns',
+		noColumns: 'None read yet',
+		unknownColumn: (index: number) => `Column ${index} has no name: add AS name.`,
+		reads: 'Reads',
+		noReads: 'Nothing yet: drag from a dot of the View to an Entity, an Association or a View.',
+		removeRead: (name: string) => `Stop reading ${name}`,
+		problems: ENGLISH_VIEW_PROBLEMS
+	},
 	note: {
 		title: 'Note',
 		text: 'Text',
@@ -257,8 +274,8 @@ export const strings = {
 		association: 'Association',
 		leg: 'Leg',
 		paletteHint:
-			'Drag an Entity onto the canvas. Drag from a dot of an Entity to another Entity to create an Association, or to another dot of the same Entity for a reflexive one. Drag between an Association and an Entity to add a Leg: three Legs or more make an N-ary Association. Click a Cardinality to change it.',
-		panelHint: 'Select an Entity, an Association or a Leg to edit it.',
+			'Drag an Entity onto the canvas. Drag from a dot of an Entity to another Entity to create an Association, or to another dot of the same Entity for a reflexive one. Drag between an Association and an Entity to add a Leg: three Legs or more make an N-ary Association. Click a Cardinality to change it. Drag a View onto the canvas, then from one of its dots to each Entity, Association or View it reads.',
+		panelHint: 'Select an Entity, an Association, a View or a Leg to edit it.',
 		attributes: 'Attributes',
 		identifier: 'Part of the Identifier',
 		addAttribute: 'Attribute',
