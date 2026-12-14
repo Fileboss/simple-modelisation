@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Build the app, then run one Node server that serves it and syncs Shared Projects (ADR 0003).
 # The base is pinned by digest; Dependabot proposes the updates.
-FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS base
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS base
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY server/package.json server/
@@ -19,7 +19,7 @@ RUN pnpm build
 FROM base AS deps
 RUN pnpm install --prod --frozen-lockfile --filter "@simple-modelisation/server..."
 
-FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 # The runtime needs Node only: no package manager to run, nor to patch.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
 		/usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
