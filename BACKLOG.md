@@ -11,8 +11,8 @@ tags: [backlog]
 
 - Findings from the global review after pre-release-fixes (not yet verified):
   - A peer's edit makes a node or Zone being dragged jump back to its stored position (`src/canvas/DiagramCanvas.tsx` `keepSelection`)
-  - Browser tabs are not coordinated: one Local project in two tabs diverges until reload; a project deleted in one tab comes back empty from another
 
+- Tab sync cost with many tabs: each tab resends other tabs' edits to the server and stores them in IndexedDB again; the join handshake is quadratic; a touch racing a delete in another tab brings the Project back empty
 - Model cleanups: edges() without reading every node again, pasteable once per paste, one bounding-box helper
 - MCP bookkeeping: reads that store the document again, MCP loads outside the sync's document count, one shared size check for MCP writes and the sync
 - Numbered steps on Connections (1, 2, 3), to read a journey through the system
@@ -31,6 +31,7 @@ tags: [backlog]
 
 ## Done
 
+- [cross-tab-sync](docs/specs/cross-tab-sync/): browser tabs pass their edits to each other, for the Project list and open Projects
 - [mcd-views](docs/specs/mcd-views/): SQL Views drawn on an MCD, linked to what they read, in the script, the MLD, both Notations and over MCP
 - readme-screenshot: a screenshot in the README, an MCD of the app's own data model
 - slim-readme-tests: a short README that presents the app, deployment details in `docs/deploy.md`; fewer, denser unit tests
