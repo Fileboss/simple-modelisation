@@ -64,6 +64,10 @@ export function McdPalette() {
 				<span className="palette-entity" />
 				{strings.mcd.entity}
 			</PaletteItem>
+			<PaletteItem item="view">
+				<span className="palette-view" aria-hidden="true" />
+				{strings.view.title}
+			</PaletteItem>
 			<PaletteItem item={NOTE_ITEM}>
 				<span className="palette-note" aria-hidden="true" />
 				{strings.note.title}

@@ -10,7 +10,6 @@ tags: [backlog]
 ## To do
 
 - Findings from the global review after pre-release-fixes (not yet verified):
-  - Server storage can be filled: creation limit per exact IP (not per IPv6 /64), no global size or document cap, no expiry (`server/src/sync-server.ts`, `document-store.ts`)
   - A peer's edit makes a node or Zone being dragged jump back to its stored position (`src/canvas/DiagramCanvas.tsx` `keepSelection`)
 
 - Tab sync cost with many tabs: each tab resends other tabs' edits to the server and stores them in IndexedDB again; the join handshake is quadratic; a touch racing a delete in another tab brings the Project back empty
@@ -33,6 +32,10 @@ tags: [backlog]
 ## Done
 
 - [cross-tab-sync](docs/specs/cross-tab-sync/): browser tabs pass their edits to each other, for the Project list and open Projects
+- [mcd-views](docs/specs/mcd-views/): SQL Views drawn on an MCD, linked to what they read, in the script, the MLD, both Notations and over MCP
+- readme-screenshot: a screenshot in the README, an MCD of the app's own data model
+- slim-readme-tests: a short README that presents the app, deployment details in `docs/deploy.md`; fewer, denser unit tests
+- [storage-limits](docs/specs/storage-limits/): a server with storage cannot be filled: limits by IPv6 /64, a cap on the total, opt-in expiry
 - [mcd-show-types](docs/specs/mcd-show-types/): a switch showing the PostgreSQL types in the boxes of an MCD, in grey italics, also over MCP
 - json-blob-types: JSON and Blob Data types for the Attributes of an MCD, JSONB and BYTEA in PostgreSQL, also over MCP
 - [connection-anchors](docs/specs/connection-anchors/): the ends of a Connection moved between 12 Anchors per Component, or to another Component, in the app, the images and over MCP

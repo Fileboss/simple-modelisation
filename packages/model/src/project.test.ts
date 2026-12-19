@@ -188,16 +188,6 @@ describe('MCD', () => {
 		expect(legsOf(project, diagram)).toHaveLength(3);
 	});
 
-	it('leaves a binary Association when a Leg of a ternary is deleted', () => {
-		const { project, diagram, customer, order } = setup();
-		const product = project.addEntity(diagram, 200, 300, 'Product');
-		const lists = project.addAssociation(diagram, customer, order, 'lists');
-		const leg = project.addLeg(diagram, lists, product);
-		project.deleteElements(diagram, [], [leg]);
-		expect(project.nodes(diagram).some((n) => n.id === lists)).toBe(true);
-		expect(legsOf(project, diagram).map((l) => l.target)).toEqual([customer, order]);
-	});
-
 	it('keeps the Legs of an N-ary Association through a file round trip', () => {
 		const { project, diagram, customer, order } = setup();
 		const lists = project.addAssociation(diagram, customer, order, 'lists');
@@ -794,65 +784,105 @@ describe('Attribute Data types', () => {
 	});
 });
 
-describe('Hosting', () => {
-	it('sets, changes and clears where a Component runs, ignoring unknown values', () => {
+describe('Component and Connection fields', () => {
+	// Each one is set, changed and cleared, an unknown value ignored; kept by a file, an unknown one read as unspecified.
+	const fields = [
+		{ field: 'hosting', type: 'database', values: ['docker', 'managed'], unknown: 'mainframe' },
+		{
+			field: 'provider',
+			type: 'database',
+			values: ['ovhcloud', 'aws', 'self-hosted'],
+			unknown: 'my-garage'
+		},
+		{ field: 'diskKind', type: 'disk', values: ['ssd', 'usb'], unknown: 'floppy', only: true },
+		{ field: 'runtime', type: 'service', values: ['bun', 'rust'], unknown: 'cobol', only: true }
+	] as const;
+	const setters = {
+		hosting: 'setHosting',
+		provider: 'setProvider',
+		diskKind: 'setDiskKind',
+		runtime: 'setRuntime'
+	} as const;
+	const make = (type: (typeof fields)[number]['type']) => {
 		const project = new ProjectDocument();
 		const d = project.addDiagram('system');
-		const db = project.addComponent(d, 'database', 'DB', 0, 0);
-		const hosting = () => project.nodes(d)[0].hosting;
-		expect(hosting()).toBeUndefined();
-		project.setHosting(d, db, 'docker');
-		expect(hosting()).toBe('docker');
-		project.setHosting(d, db, 'managed');
-		expect(hosting()).toBe('managed');
-		project.setHosting(d, db, 'mainframe' as never);
-		expect(hosting()).toBe('managed');
-		project.setHosting(d, db, null);
-		expect(hosting()).toBeUndefined();
-	});
+		const id = project.addComponent(d, type, 'Box', 0, 0);
+		const other = project.addComponent(
+			d,
+			type === 'database' ? 'cache' : 'database',
+			'Other',
+			300,
+			0
+		);
+		return { project, d, id, other };
+	};
 
-	it('keeps the Hosting through export and import, and reads an unknown one as unspecified', () => {
-		const project = new ProjectDocument();
-		const d = project.addDiagram('system');
-		project.setHosting(d, project.addComponent(d, 'cache', 'Cache', 0, 0), 'kubernetes');
-		const file = JSON.parse(JSON.stringify(project.toFile()));
-		expect(ProjectDocument.fromFile(file).nodes(d)[0].hosting).toBe('kubernetes');
-		file.diagrams[0].nodes[0].hosting = 'mainframe';
-		expect(ProjectDocument.fromFile(file).nodes(d)[0].hosting).toBeUndefined();
-	});
-});
-
-describe('Provider', () => {
-	it('sets, changes and clears whose infrastructure a Component runs on, ignoring unknown values', () => {
-		const project = new ProjectDocument();
-		const d = project.addDiagram('system');
-		const db = project.addComponent(d, 'database', 'DB', 0, 0);
-		const provider = () => project.nodes(d)[0].provider;
-		expect(provider()).toBeUndefined();
-		project.setProvider(d, db, 'ovhcloud');
-		expect(provider()).toBe('ovhcloud');
-		project.setProvider(d, db, 'aws');
-		expect(provider()).toBe('aws');
-		project.setProvider(d, db, 'self-hosted');
-		expect(provider()).toBe('self-hosted');
-		project.setProvider(d, db, 'my-garage' as never);
-		expect(provider()).toBe('self-hosted');
-		project.setProvider(d, db, null);
-		expect(provider()).toBeUndefined();
-	});
-
-	it('keeps the Provider through export and import, and reads an unknown one as unspecified', () => {
-		const project = new ProjectDocument();
-		const d = project.addDiagram('system');
-		project.setProvider(d, project.addComponent(d, 'cache', 'Cache', 0, 0), 'hetzner');
-		const file = JSON.parse(JSON.stringify(project.toFile()));
-		expect(ProjectDocument.fromFile(file).nodes(d)[0].provider).toBe('hetzner');
-		file.diagrams[0].nodes[0].provider = 'my-garage';
-		expect(ProjectDocument.fromFile(file).nodes(d)[0].provider).toBeUndefined();
-		for (const unknown of [42, null]) {
-			file.diagrams[0].nodes[0].provider = unknown;
-			expect(ProjectDocument.fromFile(file).nodes(d)[0].provider).toBeUndefined();
+	it.each(fields)('$field is set, changed and cleared, an unknown value ignored', (f) => {
+		const { project, d, id, other } = make(f.type);
+		const set = (node: string, value: string | null) =>
+			(project[setters[f.field]] as (d: string, id: string, v: unknown) => void).call(
+				project,
+				d,
+				node,
+				value
+			);
+		const read = (node = id) => project.nodes(d).find((n) => n.id === node)![f.field];
+		expect(read()).toBeUndefined();
+		for (const value of f.values) {
+			set(id, value);
+			expect(read()).toBe(value);
 		}
+		set(id, f.unknown);
+		expect(read()).toBe(f.values.at(-1));
+		if ('only' in f) {
+			set(other, f.values[0]);
+			expect(read(other)).toBeUndefined();
+		}
+		set(id, null);
+		expect(read()).toBeUndefined();
+	});
+
+	it.each(fields)('$field is kept by a file, an unknown one read as unspecified', (f) => {
+		const { project, d, id } = make(f.type);
+		(project[setters[f.field]] as (d: string, id: string, v: unknown) => void).call(
+			project,
+			d,
+			id,
+			f.values[1]
+		);
+		const file = JSON.parse(JSON.stringify(project.toFile()));
+		const imported = () => ProjectDocument.fromFile(file).nodes(d)[0][f.field];
+		expect(imported()).toBe(f.values[1]);
+		for (const unknown of [f.unknown, 42, null]) {
+			file.diagrams[0].nodes[0][f.field] = unknown;
+			expect(imported()).toBeUndefined();
+		}
+		if ('only' in f) {
+			// Off its type, it is left out.
+			file.diagrams[0].nodes[0].componentType = 'cache';
+			file.diagrams[0].nodes[0][f.field] = f.values[0];
+			expect(imported()).toBeUndefined();
+		}
+	});
+
+	it("sets, changes and clears what a Connection's data does, kept by a file", () => {
+		const project = new ProjectDocument();
+		const d = project.addDiagram('system');
+		const app = project.addComponent(d, 'service', 'App', 0, 0);
+		const db = project.addComponent(d, 'database', 'DB', 300, 0);
+		const c = project.addConnection(d, app, db)!;
+		const flow = () => project.edges(d)[0].flow;
+		expect(flow()).toBeUndefined();
+		project.setConnectionFlow(d, c, 'read');
+		project.setConnectionFlow(d, c, 'delete' as never);
+		expect(flow()).toBe('read');
+		project.setConnectionFlow(d, c, 'write');
+		const file = JSON.parse(JSON.stringify(project.toFile()));
+		expect(ProjectDocument.fromFile(file).edges(d)[0].flow).toBe('write');
+		file.diagrams[0].edges[0].flow = 'stream';
+		expect(ProjectDocument.fromFile(file).edges(d)[0].flow).toBeUndefined();
+		project.setConnectionFlow(d, c, null);
+		expect(flow()).toBeUndefined();
 	});
 });
 
@@ -956,73 +986,6 @@ describe('Zones', () => {
 	});
 });
 
-describe('Disk kind', () => {
-	it('sets, changes and clears what a Disk is, only on Disks', () => {
-		const project = new ProjectDocument();
-		const d = project.addDiagram('system');
-		const disk = project.addComponent(d, 'disk', 'SSD 2 To', 0, 0);
-		const api = project.addComponent(d, 'service', 'API', 300, 0);
-		const node = (id: string) => project.nodes(d).find((n) => n.id === id)!;
-		project.setDiskKind(d, disk, 'ssd');
-		expect(node(disk).diskKind).toBe('ssd');
-		project.setDiskKind(d, disk, 'floppy' as never);
-		expect(node(disk).diskKind).toBe('ssd');
-		project.setDiskKind(d, api, 'hdd');
-		expect(node(api).diskKind).toBeUndefined();
-		project.setDiskKind(d, disk, null);
-		expect(node(disk).diskKind).toBeUndefined();
-	});
-
-	it('imports Disks, reading an unknown Disk kind as unspecified', () => {
-		const project = new ProjectDocument();
-		const d = project.addDiagram('system');
-		project.setDiskKind(d, project.addComponent(d, 'disk', 'USB 12 To', 0, 0), 'usb');
-		const file = JSON.parse(JSON.stringify(project.toFile()));
-		expect(ProjectDocument.fromFile(file).nodes(d)[0]).toMatchObject({
-			componentType: 'disk',
-			diskKind: 'usb'
-		});
-		file.diagrams[0].nodes[0].diskKind = 'floppy';
-		expect(ProjectDocument.fromFile(file).nodes(d)[0].diskKind).toBeUndefined();
-		// Only a Disk has a kind.
-		file.diagrams[0].nodes[0].componentType = 'cache';
-		file.diagrams[0].nodes[0].diskKind = 'ssd';
-		expect(ProjectDocument.fromFile(file).nodes(d)[0].diskKind).toBeUndefined();
-	});
-});
-
-describe('Flow', () => {
-	it("sets, changes and clears what a Connection's data does", () => {
-		const project = new ProjectDocument();
-		const d = project.addDiagram('system');
-		const app = project.addComponent(d, 'service', 'App', 0, 0);
-		const db = project.addComponent(d, 'database', 'DB', 300, 0);
-		const c = project.addConnection(d, app, db)!;
-		const flow = () => project.edges(d)[0].flow;
-		expect(flow()).toBeUndefined();
-		project.setConnectionFlow(d, c, 'read');
-		expect(flow()).toBe('read');
-		project.setConnectionFlow(d, c, 'delete' as never);
-		expect(flow()).toBe('read');
-		project.setConnectionFlow(d, c, 'read-write');
-		expect(flow()).toBe('read-write');
-		project.setConnectionFlow(d, c, null);
-		expect(flow()).toBeUndefined();
-	});
-
-	it('keeps a Flow through a file, reading an unknown one as unspecified', () => {
-		const project = new ProjectDocument();
-		const d = project.addDiagram('system');
-		const app = project.addComponent(d, 'service', 'App', 0, 0);
-		const db = project.addComponent(d, 'database', 'DB', 300, 0);
-		project.setConnectionFlow(d, project.addConnection(d, app, db)!, 'write');
-		const file = JSON.parse(JSON.stringify(project.toFile()));
-		expect(ProjectDocument.fromFile(file).edges(d)[0].flow).toBe('write');
-		file.diagrams[0].edges[0].flow = 'stream';
-		expect(ProjectDocument.fromFile(file).edges(d)[0].flow).toBeUndefined();
-	});
-});
-
 describe('Note', () => {
 	it('writes, rewrites and recolors a Note, in either kind of Diagram', () => {
 		const project = new ProjectDocument();
@@ -1099,22 +1062,6 @@ describe('Person', () => {
 });
 
 describe('Runtime', () => {
-	it('sets, changes and clears what runs a Service, only on Services', () => {
-		const project = new ProjectDocument();
-		const d = project.addDiagram('system');
-		const api = project.addComponent(d, 'service', 'API', 0, 0);
-		const db = project.addComponent(d, 'database', 'DB', 300, 0);
-		const node = (id: string) => project.nodes(d).find((n) => n.id === id)!;
-		project.setRuntime(d, api, 'bun');
-		expect(node(api).runtime).toBe('bun');
-		project.setRuntime(d, api, 'cobol' as never);
-		expect(node(api).runtime).toBe('bun');
-		project.setRuntime(d, db, 'nodejs');
-		expect(node(db).runtime).toBeUndefined();
-		project.setRuntime(d, api, null);
-		expect(node(api).runtime).toBeUndefined();
-	});
-
 	it('goes when the Component is no longer a Service, Skin kept where it fits', () => {
 		const project = new ProjectDocument();
 		const d = project.addDiagram('system');
@@ -1159,19 +1106,6 @@ describe('Runtime', () => {
 			[null, undefined],
 			[null, undefined]
 		]);
-	});
-
-	it('imports Runtimes, reading an unknown one or one off a Service as unspecified', () => {
-		const project = new ProjectDocument();
-		const d = project.addDiagram('system');
-		project.setRuntime(d, project.addComponent(d, 'service', 'API', 0, 0), 'rust');
-		const file = JSON.parse(JSON.stringify(project.toFile()));
-		expect(ProjectDocument.fromFile(file).nodes(d)[0].runtime).toBe('rust');
-		file.diagrams[0].nodes[0].runtime = 'cobol';
-		expect(ProjectDocument.fromFile(file).nodes(d)[0].runtime).toBeUndefined();
-		file.diagrams[0].nodes[0].componentType = 'cache';
-		file.diagrams[0].nodes[0].runtime = 'go';
-		expect(ProjectDocument.fromFile(file).nodes(d)[0].runtime).toBeUndefined();
 	});
 });
 

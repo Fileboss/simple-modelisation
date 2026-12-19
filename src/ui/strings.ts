@@ -1,14 +1,17 @@
 import { ENGLISH_PROBLEMS } from '@simple-modelisation/model/sql/constraints.ts';
 import { ENGLISH_NAMES } from '@simple-modelisation/model/names.ts';
+import { ENGLISH_VIEW_PROBLEMS } from '@simple-modelisation/model/sql/views.ts';
 
 // Every UI string, in one place so a French translation can be added later.
 export const strings = {
 	appName: 'Simple Modelisation',
 	loading: 'Loading…',
+	/** Read out before an add button's label, in place of its "+". */
+	add: 'Add',
 	home: {
 		title: 'Projects',
 		empty: 'No projects yet. Create one to start modeling.',
-		newProject: 'New project',
+		newProject: 'New Project',
 		rename: 'Rename',
 		delete: 'Delete',
 		confirmDelete: 'Delete for good?',
@@ -16,25 +19,28 @@ export const strings = {
 		updated: 'Updated',
 		importProject: 'Import…',
 		importFailed: 'Import failed:',
+		/** Names the menu entry that makes an importable file: `menu` > `entry`. */
+		importHint: (menu: string, entry: string) =>
+			`Choose a project exported from Simple Modelisation (${menu} > ${entry}) and try again.`,
 		shared: 'Shared',
 		confirmRemove: 'Remove from my list? Others keep it.',
 		remove: 'Remove'
 	},
 	project: {
-		backHome: 'All projects',
+		backHome: 'All Projects',
 		notFound: 'This project does not exist, or it was deleted.',
 		deletedElsewhere: 'This project was deleted in another tab.',
 		noDiagrams: 'No diagrams yet. Add a System design diagram or an MCD.',
-		addSystem: '+ System design',
-		addMcd: '+ MCD',
-		deleteDiagram: 'Delete diagram',
-		duplicateDiagram: 'Duplicate diagram',
+		addSystem: 'System Design',
+		addMcd: 'MCD',
+		deleteDiagram: 'Delete Diagram',
+		duplicateDiagram: 'Duplicate Diagram',
 		moveTabHint: 'Drag to reorder (Alt+Shift+← or →)',
 		unreadable: (count: number) =>
 			`${count} ${count === 1 ? 'entry' : 'entries'} of this Project could not be read (written by another version of the app?). The rest works as usual.`,
 		cannotShow: 'This Project could not be shown.',
 		reload: 'Reload',
-		renameDiagram: 'Rename diagram',
+		renameDiagram: 'Rename Diagram',
 		confirmDeleteDiagram: (name: string) => `Delete ${name}?`,
 		diagrams: 'Diagrams',
 		menu: 'Menu',
@@ -42,16 +48,16 @@ export const strings = {
 		export: 'Export',
 		exportProject: 'Project (JSON)',
 		exportImage: { png: 'Diagram as PNG', svg: 'Diagram as SVG' },
-		exportAll: 'All diagrams (SVG, .zip)',
-		includeLegend: 'Include legend',
+		exportAll: 'All Diagrams (SVG, .zip)',
+		includeLegend: 'Include Legend',
 		nothingToZip: 'Nothing to export: every Diagram is empty',
 		nothingToExport: 'Nothing to export: open a Diagram with something in it',
 		exportFailed: 'Image export failed',
 		undo: 'Undo',
 		redo: 'Redo',
 		share: 'Share',
-		copyLink: 'Copy link',
-		linkCopied: 'Link copied',
+		copyLink: 'Copy Link',
+		linkCopied: 'Link Copied',
 		status: {
 			local: 'Local',
 			synced: 'Synced',
@@ -61,7 +67,7 @@ export const strings = {
 			refused: 'Sharing refused by the server: changes stay on this device'
 		},
 		copyFailed: 'Copy this link:',
-		stopSharing: 'Stop sharing',
+		stopSharing: 'Stop Sharing',
 		confirmStopSharing:
 			'Stop sharing on this device? You keep a local copy; others keep the shared Project.',
 		stopSharingFailed: 'Could not make the local copy'
@@ -72,8 +78,8 @@ export const strings = {
 		copy: 'Copy',
 		cut: 'Cut',
 		delete: 'Delete',
-		paste: 'Paste here',
-		selectAll: 'Select all'
+		paste: 'Paste Here',
+		selectAll: 'Select All'
 	},
 	drawer: {
 		palette: 'Add',
@@ -123,7 +129,7 @@ export const strings = {
 	},
 	connection: {
 		moveLabel: 'Drag along the line',
-		automaticLabel: 'Place the label automatically',
+		automaticLabel: 'Place the Label Automatically',
 		moveEnd: 'Drag to another point, or to another Component',
 		ends: {
 			source: (component: string) => `Leaves ${component} from`,
@@ -164,6 +170,22 @@ export const strings = {
 		},
 		hint: 'Drag it by its label or its border. It holds nothing, and Tidy up leaves it where it is.'
 	},
+	view: {
+		title: 'View',
+		newName: 'new_view',
+		materialized: 'Materialized',
+		materializedHint: 'CREATE MATERIALIZED VIEW: its rows are stored, refreshed with REFRESH',
+		query: 'Query (PostgreSQL)',
+		queryHint:
+			'A SELECT or WITH over the tables of the MLD, named as there (snake_case). Written as CREATE VIEW after the tables.',
+		columns: 'Columns',
+		noColumns: 'None read yet',
+		unknownColumn: (index: number) => `Column ${index} has no name: add AS name.`,
+		reads: 'Reads',
+		noReads: 'Nothing yet: drag from a dot of the View to an Entity, an Association or a View.',
+		removeRead: (name: string) => `Stop reading ${name}`,
+		problems: ENGLISH_VIEW_PROBLEMS
+	},
 	note: {
 		title: 'Note',
 		text: 'Text',
@@ -178,8 +200,8 @@ export const strings = {
 		}
 	},
 	choices: {
-		showAll: (count: number) => `Show all (${count})`,
-		showLess: 'Show less',
+		showAll: (count: number) => `Show All (${count})`,
+		showLess: 'Show Less',
 		search: 'Search',
 		noMatch: 'Nothing matches.'
 	},
@@ -246,32 +268,32 @@ export const strings = {
 		palette: 'MCD',
 		notation: 'Notation',
 		notations: { merise: 'Merise', uml: 'UML' },
-		showTypes: 'PostgreSQL types',
-		tidyDirection: 'Tidy up',
+		showTypes: 'PostgreSQL Types',
+		tidyDirection: 'Tidy Up',
 		tidyDirections: { horizontal: 'Horizontal', vertical: 'Vertical' },
 		entity: 'Entity',
 		association: 'Association',
 		leg: 'Leg',
 		paletteHint:
-			'Drag an Entity onto the canvas. Drag from a dot of an Entity to another Entity to create an Association, or to another dot of the same Entity for a reflexive one. Drag between an Association and an Entity to add a Leg: three Legs or more make an N-ary Association. Click a Cardinality to change it.',
-		panelHint: 'Select an Entity, an Association or a Leg to edit it.',
+			'Drag an Entity onto the canvas. Drag from a dot of an Entity to another Entity to create an Association, or to another dot of the same Entity for a reflexive one. Drag between an Association and an Entity to add a Leg: three Legs or more make an N-ary Association. Click a Cardinality to change it. Drag a View onto the canvas, then from one of its dots to each Entity, Association or View it reads.',
+		panelHint: 'Select an Entity, an Association, a View or a Leg to edit it.',
 		attributes: 'Attributes',
 		identifier: 'Part of the Identifier',
-		addAttribute: '+ Attribute',
-		removeAttribute: 'Remove attribute',
-		moveUp: 'Move up',
-		moveDown: 'Move down',
-		addReflexive: '+ Reflexive association',
+		addAttribute: 'Attribute',
+		removeAttribute: 'Remove Attribute',
+		moveUp: 'Move Up',
+		moveDown: 'Move Down',
+		addReflexive: 'Reflexive Association',
 		optional: 'Optional',
 		optionalHint: 'The column accepts NULL',
 		unique: 'Unique',
 		uniqueHint: 'No two rows have the same value (UNIQUE)',
-		uniqueGroups: 'Unique together',
-		addUniqueGroup: '+ Unique group',
+		uniqueGroups: 'Unique Together',
+		addUniqueGroup: 'Unique Group',
 		saveUniqueGroup: 'Add',
-		removeUniqueGroup: 'Remove unique group',
+		removeUniqueGroup: 'Remove Unique Group',
 		cancel: 'Cancel',
-		checkAndComment: 'Check, comment',
+		checkAndComment: 'Check, Comment',
 		check: 'Check (SQL)',
 		checkPlaceholder: 'price >= 0',
 		comment: 'Comment',
@@ -303,7 +325,7 @@ export const strings = {
 			up: 'Push up: one parent table with a type column'
 		},
 		cif: 'CIF',
-		addCif: '+ CIF',
+		addCif: 'CIF',
 		cifHint:
 			'The Entities on the determinant Legs fix the one on the determined Leg: the MLD leaves it out of the key.',
 		cifRoles: { determinant: 'Determinant', determined: 'Determined', none: 'Not involved' },

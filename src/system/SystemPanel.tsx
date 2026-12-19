@@ -45,6 +45,7 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 			<>
 				<h2>{info.label}</h2>
 				<PanelField
+					name="component-name"
 					label={strings.panel.name}
 					value={component.name}
 					onChange={(name) => project.renameNode(diagramId, component.id, name)}
@@ -161,6 +162,7 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 					<p>{strings.system.zoneHint}</p>
 				</HelpHeading>
 				<PanelField
+					name="zone-name"
 					label={strings.panel.name}
 					value={zone.name}
 					onChange={(name) => project.renameNode(diagramId, zone.id, name)}
@@ -184,6 +186,7 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 			<>
 				<h2>{strings.system.connection}</h2>
 				<PanelField
+					name="connection-label"
 					label={strings.panel.label}
 					value={connection.label}
 					placeholder="HTTP, gRPC…"

@@ -1,5 +1,6 @@
 import { dataType, type DataType } from '../data-types.ts';
 import { MAX_NAME, namesColumn } from './constraints.ts';
+import { ENGLISH_VIEW_PROBLEMS, namesInQuery, viewSqlProblem } from './views.ts';
 import type {
 	AssociationNode,
 	Attribute,
@@ -10,7 +11,8 @@ import type {
 	DiagramEdge,
 	DiagramNode,
 	EntityNode,
-	LegEdge
+	LegEdge,
+	ViewNode
 } from '../project.ts';
 
 export type Column = {
@@ -46,11 +48,21 @@ export type Table = {
 	comment?: string;
 };
 
+/** A View as the script creates it: its name, what it reads (tables and Views), its query. */
+export type MldView = {
+	name: string;
+	reads: string[];
+	sql: string;
+	materialized: boolean;
+	comment?: string;
+};
+
 /**
- * The relational model of an MCD: its tables, referenced ones first, what is
- * wrong with it, and what the tables do not enforce (notes).
+ * The relational model of an MCD: its tables, referenced ones first, its
+ * Views after the ones they read, what is wrong with it, and what the tables
+ * do not enforce (notes).
  */
-export type Mld = { tables: Table[]; warnings: string[]; notes: string[] };
+export type Mld = { tables: Table[]; views: MldView[]; warnings: string[]; notes: string[] };
 
 const maxIsOne = (cardinality: Cardinality) => cardinality.endsWith(',1');
 
@@ -174,6 +186,8 @@ export function deriveMld(nodes: DiagramNode[], edges: DiagramEdge[]): Mld {
 
 	const cifs = nodes.filter((n): n is CifNode => n.type === 'cif');
 	const associationTables: Table[] = [];
+	// The table each Association makes, when it makes one.
+	const associationTableOf = new Map<string, Table>();
 	for (const association of associations) {
 		if (handled.has(association.id)) continue;
 		const own = legs.filter((l) => l.source === association.id);
@@ -214,7 +228,9 @@ export function deriveMld(nodes: DiagramNode[], edges: DiagramEdge[]): Mld {
 					`Association "${association.name}" joins ${own.length} Entities with a max of 1 on ${entityNames.get(leg.target)}: add a CIF to take it out of the key.`
 				);
 			}
-			associationTables.push(associationTable(association, own, target, warnings, determined));
+			const table = associationTable(association, own, target, warnings, determined);
+			associationTables.push(table);
+			associationTableOf.set(association.id, table);
 			continue;
 		}
 		if (itsCifs.length > 0) {
@@ -238,7 +254,9 @@ export function deriveMld(nodes: DiagramNode[], edges: DiagramEdge[]): Mld {
 			if (both) table.unique.push(columns);
 			addAttributes(table, association.attributes ?? [], optional, warnings);
 		} else {
-			associationTables.push(associationTable(association, own, target, warnings));
+			const table = associationTable(association, own, target, warnings);
+			associationTables.push(table);
+			associationTableOf.set(association.id, table);
 		}
 	}
 
@@ -251,7 +269,127 @@ export function deriveMld(nodes: DiagramNode[], edges: DiagramEdge[]): Mld {
 		nameForeignKeys(table, warnings);
 		table.unique = distinctUniques(table);
 	}
-	return { tables: ordered, warnings, notes };
+	const tableOf = (id: string) =>
+		pushedDown.has(id) ? undefined : (tables.get(id) ?? associationTableOf.get(id));
+	const views = deriveViews(nodes, edges, ordered, tableOf, warnings);
+	return { tables: ordered, views, warnings, notes };
+}
+
+/**
+ * The Views the script can create, after those they read (ADR 0012). Left
+ * out, with a warning: a query the scan refuses, a name taken, a read that
+ * makes no table, a View reading one left out, a cycle. Warned about only: a
+ * table or View of the MCD the query names without a link, a link the query
+ * does not name.
+ */
+function deriveViews(
+	nodes: DiagramNode[],
+	edges: DiagramEdge[],
+	tables: Table[],
+	tableOf: (id: string) => Table | undefined,
+	warnings: string[]
+): MldView[] {
+	const views = nodes.filter((n): n is ViewNode => n.type === 'view');
+	if (views.length === 0) return [];
+	const byId = new Map(nodes.map((n) => [n.id, n]));
+	const tableNames = new Set(tables.map((t) => t.name));
+	const nameOf = new Map(views.map((v) => [v.id, snakeCase(v.name)]));
+	const counts = new Map<string, number>();
+	for (const name of nameOf.values()) counts.set(name, (counts.get(name) ?? 0) + 1);
+	const known = new Set([...tableNames, ...nameOf.values()]);
+
+	type Candidate = { view: ViewNode; name: string; reads: string[]; viewReads: string[] };
+	const candidates = new Map<string, Candidate>();
+	for (const view of views) {
+		const name = nameOf.get(view.id)!;
+		const label = `View "${view.name}"`;
+		if (tableNames.has(name)) {
+			warnings.push(`${label} is left out: a table is named ${name}.`);
+			continue;
+		}
+		if (counts.get(name)! > 1) {
+			warnings.push(`${label} is left out: two Views are named ${name}.`);
+			continue;
+		}
+		const problem = viewSqlProblem(view.sql);
+		if (problem) {
+			warnings.push(`${label} is left out: ${ENGLISH_VIEW_PROBLEMS[problem]}`);
+			continue;
+		}
+		const reads: string[] = [];
+		const viewReads: string[] = [];
+		let missing = false;
+		const targets = new Set(
+			edges.filter((e) => e.type === 'reads' && e.source === view.id).map((e) => e.target)
+		);
+		for (const target of targets) {
+			const node = byId.get(target);
+			if (!node) continue;
+			if (node.type === 'view') {
+				reads.push(nameOf.get(target)!);
+				viewReads.push(target);
+				continue;
+			}
+			const table = tableOf(target);
+			if (!table) {
+				const kind = node.type === 'entity' ? 'Entity' : 'Association';
+				warnings.push(
+					`${label} is left out: it reads ${kind} "${node.name}", which makes no table.`
+				);
+				missing = true;
+			} else if (!reads.includes(table.name)) reads.push(table.name);
+		}
+		if (missing) continue;
+		const named = namesInQuery(view.sql);
+		for (const read of reads) {
+			if (!named.has(read)) warnings.push(`${label} reads ${read}, which its query does not name.`);
+		}
+		for (const other of [...known].sort()) {
+			if (other !== name && named.has(other) && !reads.includes(other)) {
+				warnings.push(`${label} names ${other}, which it is not linked to.`);
+			}
+		}
+		candidates.set(view.id, { view, name, reads, viewReads });
+	}
+
+	// Those reading a View left out go too, until none does.
+	for (let dropped = true; dropped;) {
+		dropped = false;
+		for (const [id, candidate] of candidates) {
+			const gone = candidate.viewReads.find((read) => !candidates.has(read));
+			if (gone === undefined) continue;
+			warnings.push(
+				`View "${candidate.view.name}" is left out: it reads ${nameOf.get(gone)}, which is left out.`
+			);
+			candidates.delete(id);
+			dropped = true;
+		}
+	}
+
+	const ordered: MldView[] = [];
+	const placed = new Set<string>();
+	let left = [...candidates.values()];
+	while (left.length > 0) {
+		const ready = left.filter((c) => c.viewReads.every((read) => placed.has(read)));
+		if (ready.length === 0) {
+			warnings.push(
+				`Views ${left.map((c) => c.name).join(', ')} are left out: they read each other in a cycle.`
+			);
+			break;
+		}
+		for (const { view, name, reads } of ready) {
+			placed.add(view.id);
+			ordered.push({
+				name,
+				reads,
+				sql: view.sql,
+				materialized: view.materialized === true,
+				...(view.comment && { comment: view.comment })
+			});
+		}
+		left = left.filter((c) => !ready.includes(c));
+	}
+	return ordered;
 }
 
 /**

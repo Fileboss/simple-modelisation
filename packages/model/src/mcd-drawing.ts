@@ -275,6 +275,23 @@ export function twinPositions(edges: DiagramEdge[]): Map<string, TwinPosition> {
 	return positions;
 }
 
+/**
+ * A View's link to what it reads, in either Notation: along a Tidy up's route
+ * if it has one, else straight, border to border.
+ */
+export function readsPath(
+	view: Box,
+	read: Box,
+	points?: Point[]
+): { path: string; through: Point[] } {
+	if (points && points.length > 0) {
+		return { path: routedPath(drawnRoute(view, points, read)), through: points };
+	}
+	const start = borderPoint(view, center(read));
+	const end = borderPoint(read, center(view));
+	return { path: `M ${start.x},${start.y} L ${end.x},${end.y}`, through: [] };
+}
+
 /** Gap between Legs joining the same Association and Entity (a reflexive Association has two). */
 const SPREAD = 40;
 

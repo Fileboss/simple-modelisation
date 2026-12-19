@@ -1,4 +1,10 @@
+import { fieldAttributes } from '../ui/fieldAttributes';
+
 type Props = {
+	/** The field's form name, after what it holds: `entity-name`, `connection-label`. */
+	name: string;
+	/** Text written as prose (an Area's label): the spell check stays on. */
+	prose?: boolean;
 	label?: string;
 	value: string;
 	onChange: (value: string) => void;
@@ -8,9 +14,18 @@ type Props = {
 };
 
 /** A text field of the properties panel, saved on Enter or when leaving it, only when changed. */
-export function PanelField({ label, value, onChange, placeholder, allowBlank = false }: Props) {
+export function PanelField({
+	name,
+	prose = false,
+	label,
+	value,
+	onChange,
+	placeholder,
+	allowBlank = false
+}: Props) {
 	const input = (
 		<input
+			{...fieldAttributes(name, prose)}
 			key={value}
 			defaultValue={value}
 			placeholder={placeholder}

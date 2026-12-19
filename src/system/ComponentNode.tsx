@@ -39,6 +39,7 @@ function PersonNode({ id, data, selected }: NodeProps) {
 				<LineGlyph path={role?.glyph ?? info.glyph} color="#fff" size={26} />
 			</span>
 			<EditableText
+				name="component-name"
 				className="component-name"
 				value={person.name}
 				onChange={(name) => project.renameNode(diagramId, id, name)}
@@ -95,6 +96,7 @@ function SoftwareNode({ id, data, selected }: NodeProps) {
 			)}
 			<div className="component-text">
 				<EditableText
+					name="component-name"
 					className="component-name"
 					value={component.name}
 					onChange={(name) => project.renameNode(diagramId, id, name)}

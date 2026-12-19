@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>MCD Views mockup</title>
+		<style>
+			body {
+				margin: 0;
+			}
+			.wrap {
+				display: flex;
+				flex-direction: column;
+				gap: 22px;
+			}
+			h3 {
+				margin: 0 0 8px;
+				font-size: 13px;
+				text-transform: uppercase;
+				letter-spacing: 0.06em;
+				color: var(--muted-foreground, #888);
+			}
+			.canvas {
+				background: #fff;
+				border-radius: var(--radius, 8px);
+				padding: 8px;
+				overflow-x: auto;
+				background-image: radial-gradient(#d9d9d9 1px, transparent 1px);
+				background-size: 16px 16px;
+			}
+			.canvas svg {
+				display: block;
+				max-width: 100%;
+				height: auto;
+				font-family:
+					system-ui,
+					-apple-system,
+					sans-serif;
+			}
+			.note {
+				font-size: 12.5px;
+				color: var(--muted-foreground, #888);
+				margin: 6px 2px 0;
+			}
+			.row {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 14px;
+			}
+			@media (max-width: 640px) {
+				.row {
+					grid-template-columns: 1fr;
+				}
+			}
+			.panel {
+				background: var(--card);
+				border: 1px solid var(--border);
+				border-radius: var(--radius, 8px);
+				padding: 16px;
+				font-size: 13px;
+				display: flex;
+				flex-direction: column;
+				gap: 10px;
+			}
+			.panel .title {
+				font-weight: 600;
+				font-size: 14px;
+				display: flex;
+				align-items: center;
+				gap: 8px;
+			}
+			.pill {
+				font-size: 10px;
+				font-weight: 700;
+				letter-spacing: 0.05em;
+				padding: 1px 6px;
+				border-radius: 9px;
+				background: #5b4bb0;
+				color: #fff;
+			}
+			label {
+				display: block;
+				font-size: 11.5px;
+				color: var(--muted-foreground, #888);
+				margin-bottom: 3px;
+			}
+			.field {
+				border: 1px solid var(--border);
+				border-radius: 6px;
+				padding: 6px 8px;
+				background: var(--background);
+			}
+			.sql {
+				font-family: var(--font-mono, ui-monospace, monospace);
+				font-size: 12px;
+				white-space: pre;
+				line-height: 1.45;
+				overflow-x: auto;
+			}
+			.sql .kw {
+				color: var(--chart-1, #6d5ce8);
+				font-weight: 600;
+			}
+			.error {
+				color: var(--destructive, #d33);
+				font-size: 12px;
+				margin-top: 4px;
+			}
+			.toggle {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+			}
+			.switch {
+				width: 30px;
+				height: 17px;
+				border-radius: 9px;
+				background: var(--primary, #555);
+				position: relative;
+			}
+			.switch::after {
+				content: '';
+				position: absolute;
+				right: 2px;
+				top: 2px;
+				width: 13px;
+				height: 13px;
+				border-radius: 50%;
+				background: #fff;
+			}
+			.reads ul {
+				list-style: none;
+				margin: 0;
+				padding: 0;
+			}
+			.reads li {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				padding: 3px 0;
+			}
+			.x {
+				color: var(--muted-foreground, #888);
+			}
+			.chips {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 5px;
+			}
+			.chip {
+				font-family: var(--font-mono, monospace);
+				font-size: 11.5px;
+				padding: 1px 7px;
+				border-radius: 5px;
+				background: var(--secondary);
+			}
+			.chip.q {
+				background: var(--warning-surface, #fde7c4);
+				color: var(--warning-foreground, #7a4a00);
+			}
+			.hint {
+				font-size: 12px;
+				color: var(--warning, #b45309);
+				margin-top: 4px;
+			}
+			.out {
+				background: var(--code-background, var(--card));
+				border-radius: var(--radius, 8px);
+				padding: 14px 16px;
+			}
+			.out pre {
+				margin: 0;
+				font-family: var(--font-mono, monospace);
+				font-size: 12px;
+				line-height: 1.5;
+				white-space: pre-wrap;
+			}
+			.mld-view {
+				font-style: italic;
+				color: var(--chart-1, #6d5ce8);
+			}
+			.warn {
+				color: var(--warning, #b45309);
+			}
+			.dim {
+				color: var(--muted-foreground, #888);
+			}
+		</style>
+	</head>
+	<body>
+		<div class="wrap">
+			<section>
+				<h3>1 · Canvas, Merise Notation</h3>
+				<div class="canvas">
+					<svg viewBox="0 0 600 490" width="600" height="490">
+						<defs>
+							<marker
+								id="open"
+								viewBox="0 0 10 10"
+								refX="10"
+								refY="5"
+								markerWidth="9"
+								markerHeight="9"
+								orient="auto-start-reverse"
+							>
+								<path d="M 0,0 L 10,5 L 0,10" fill="none" stroke="#5b4bb0" stroke-width="1.6" />
+							</marker>
+						</defs>
+						<g stroke="#1d1b22" stroke-width="1.2" fill="none">
+							<path d="M 170,62 L 240,62" />
+							<path d="M 340,62 L 410,62" />
+							<path d="M 485,104 L 485,150" />
+							<path d="M 485,200 L 485,250" />
+						</g>
+						<g font-size="12" fill="#1d1b22" text-anchor="middle">
+							<rect x="183" y="47" width="28" height="15" rx="3" fill="#fff" />
+							<text x="197" y="55" dy="0.35em">0,n</text>
+							<rect x="369" y="47" width="28" height="15" rx="3" fill="#fff" />
+							<text x="383" y="55" dy="0.35em">1,1</text>
+							<rect x="491" y="118" width="28" height="15" rx="3" fill="#fff" />
+							<text x="505" y="126" dy="0.35em">1,n</text>
+							<rect x="491" y="218" width="28" height="15" rx="3" fill="#fff" />
+							<text x="505" y="226" dy="0.35em">0,n</text>
+						</g>
+						<g
+							stroke="#5b4bb0"
+							stroke-width="1.3"
+							stroke-dasharray="5 4"
+							fill="none"
+							marker-end="url(#open)"
+						>
+							<path d="M 95,200 L 95,106" />
+							<path d="M 250,212 L 408,96" />
+							<path d="M 250,250 L 433,178" />
+							<path d="M 145,378 L 145,303" />
+						</g>
+						<g>
+							<rect x="24" y="24" width="150" height="84" fill="#000" fill-opacity=".25" />
+							<rect x="20.5" y="20.5" width="149" height="83" fill="#ffff99" stroke="#1d1b22" />
+							<rect x="20.5" y="20.5" width="149" height="24.5" fill="#fdd77d" stroke="#1d1b22" />
+							<text x="95" y="33" font-size="15" font-weight="700" text-anchor="middle" dy="0.35em">
+								Customer
+							</text>
+							<g font-size="13">
+								<text x="28" y="56" dy="0.35em" font-weight="600" text-decoration="underline">
+									id_customer
+								</text>
+								<text x="28" y="73" dy="0.35em">name</text>
+								<text x="28" y="90" dy="0.35em">email</text>
+							</g>
+						</g>
+						<g>
+							<rect x="414" y="24" width="150" height="84" fill="#000" fill-opacity=".25" />
+							<rect x="410.5" y="20.5" width="149" height="83" fill="#ffff99" stroke="#1d1b22" />
+							<rect x="410.5" y="20.5" width="149" height="24.5" fill="#fdd77d" stroke="#1d1b22" />
+							<text
+								x="485"
+								y="33"
+								font-size="15"
+								font-weight="700"
+								text-anchor="middle"
+								dy="0.35em"
+							>
+								Order
+							</text>
+							<g font-size="13">
+								<text x="418" y="56" dy="0.35em" font-weight="600" text-decoration="underline">
+									id_order
+								</text>
+								<text x="418" y="73" dy="0.35em">ordered_at</text>
+								<text x="418" y="90" dy="0.35em">status</text>
+							</g>
+						</g>
+						<g>
+							<rect x="414" y="254" width="150" height="84" fill="#000" fill-opacity=".25" />
+							<rect x="410.5" y="250.5" width="149" height="83" fill="#ffff99" stroke="#1d1b22" />
+							<rect x="410.5" y="250.5" width="149" height="24.5" fill="#fdd77d" stroke="#1d1b22" />
+							<text
+								x="485"
+								y="263"
+								font-size="15"
+								font-weight="700"
+								text-anchor="middle"
+								dy="0.35em"
+							>
+								Product
+							</text>
+							<g font-size="13">
+								<text x="418" y="286" dy="0.35em" font-weight="600" text-decoration="underline">
+									id_product
+								</text>
+								<text x="418" y="303" dy="0.35em">label</text>
+								<text x="418" y="320" dy="0.35em">price</text>
+							</g>
+						</g>
+						<g>
+							<rect x="244" y="46" width="100" height="40" rx="20" fill="#000" fill-opacity=".25" />
+							<rect
+								x="240.5"
+								y="42.5"
+								width="99"
+								height="39"
+								rx="20"
+								fill="#22e5f0"
+								stroke="#1d1b22"
+							/>
+							<text
+								x="290"
+								y="62"
+								font-size="15"
+								font-weight="700"
+								text-anchor="middle"
+								dy="0.35em"
+							>
+								places
+							</text>
+						</g>
+						<g>
+							<rect
+								x="439"
+								y="154"
+								width="100"
+								height="50"
+								rx="25"
+								fill="#000"
+								fill-opacity=".25"
+							/>
+							<rect
+								x="435.5"
+								y="150.5"
+								width="99"
+								height="49"
+								rx="25"
+								fill="#22e5f0"
+								stroke="#1d1b22"
+							/>
+							<path d="M 435.5,174 L 534.5,174" stroke="#1d1b22" />
+							<text
+								x="485"
+								y="162"
+								font-size="15"
+								font-weight="700"
+								text-anchor="middle"
+								dy="0.35em"
+							>
+								contains
+							</text>
+							<text x="485" y="187" font-size="13" text-anchor="middle" dy="0.35em">quantity</text>
+						</g>
+						<g>
+							<rect x="44" y="204" width="210" height="101" fill="#000" fill-opacity=".18" />
+							<rect
+								x="40.5"
+								y="200.5"
+								width="209"
+								height="100"
+								fill="#ece8fb"
+								stroke="#1d1b22"
+								stroke-dasharray="6 3"
+							/>
+							<rect
+								x="40.5"
+								y="200.5"
+								width="209"
+								height="24.5"
+								fill="#cfc6f2"
+								stroke="#1d1b22"
+								stroke-dasharray="6 3"
+							/>
+							<rect x="48" y="193" width="36" height="14" rx="7" fill="#5b4bb0" />
+							<text
+								x="66"
+								y="200"
+								font-size="9.5"
+								font-weight="700"
+								fill="#fff"
+								text-anchor="middle"
+								dy="0.35em"
+								letter-spacing=".5"
+							>
+								VIEW
+							</text>
+							<text
+								x="145"
+								y="213"
+								font-size="15"
+								font-weight="700"
+								text-anchor="middle"
+								dy="0.35em"
+							>
+								order_summary
+							</text>
+							<g font-size="13" font-style="italic">
+								<text x="48" y="236" dy="0.35em">id_order</text>
+								<text x="48" y="253" dy="0.35em">customer_name</text>
+								<text x="48" y="270" dy="0.35em">total</text>
+								<text x="48" y="287" dy="0.35em">item_count</text>
+							</g>
+						</g>
+						<g>
+							<rect x="44" y="384" width="210" height="84" fill="#000" fill-opacity=".18" />
+							<rect
+								x="40.5"
+								y="380.5"
+								width="209"
+								height="83"
+								fill="#ece8fb"
+								stroke="#1d1b22"
+								stroke-dasharray="6 3"
+							/>
+							<rect
+								x="40.5"
+								y="380.5"
+								width="209"
+								height="24.5"
+								fill="#cfc6f2"
+								stroke="#1d1b22"
+								stroke-dasharray="6 3"
+							/>
+							<rect x="48" y="373" width="118" height="14" rx="7" fill="#5b4bb0" />
+							<text
+								x="107"
+								y="380"
+								font-size="9.5"
+								font-weight="700"
+								fill="#fff"
+								text-anchor="middle"
+								dy="0.35em"
+								letter-spacing=".5"
+							>
+								MATERIALIZED VIEW
+							</text>
+							<text
+								x="145"
+								y="393"
+								font-size="15"
+								font-weight="700"
+								text-anchor="middle"
+								dy="0.35em"
+							>
+								monthly_sales
+							</text>
+							<g font-size="13" font-style="italic">
+								<text x="48" y="416" dy="0.35em">month</text>
+								<text x="48" y="433" dy="0.35em">revenue</text>
+								<text x="48" y="450" dy="0.35em" fill="#b45309">?</text>
+							</g>
+						</g>
+					</svg>
+				</div>
+				<p class="note">
+					Views: violet, dashed border, a VIEW tag on the top edge; columns in italics (scanned, no
+					types). Read links: violet, dashed, open arrow towards what is read.
+					<code>monthly_sales</code> reads another View and has a column the scan cannot name
+					(<code>?</code>).
+				</p>
+			</section>
+
+			<section>
+				<h3>2 · Same model, UML Notation</h3>
+				<div class="canvas">
+					<svg viewBox="0 0 600 300" width="600" height="300">
+						<defs>
+							<marker
+								id="open2"
+								viewBox="0 0 10 10"
+								refX="10"
+								refY="5"
+								markerWidth="9"
+								markerHeight="9"
+								orient="auto-start-reverse"
+							>
+								<path d="M 0,0 L 10,5 L 0,10" fill="none" stroke="#5b4bb0" stroke-width="1.6" />
+							</marker>
+						</defs>
+						<g stroke="#1d1b22" stroke-width="1.2"><path d="M 200,60 L 390,60" /></g>
+						<g font-size="12" fill="#1d1b22">
+							<text x="207" y="52">1</text>
+							<text x="360" y="52">0..*</text>
+							<text x="295" y="74" text-anchor="middle" font-style="italic">places</text>
+						</g>
+						<g
+							stroke="#5b4bb0"
+							stroke-width="1.3"
+							stroke-dasharray="5 4"
+							fill="none"
+							marker-end="url(#open2)"
+						>
+							<path d="M 110,190 L 110,112" />
+							<path d="M 220,200 L 400,108" />
+						</g>
+						<g>
+							<rect x="20.5" y="20.5" width="179" height="90" fill="#fff" stroke="#1d1b22" />
+							<text
+								x="110"
+								y="36"
+								font-size="14"
+								font-weight="700"
+								text-anchor="middle"
+								dy="0.35em"
+							>
+								Customer
+							</text>
+							<path d="M 20.5,52 L 199.5,52" stroke="#1d1b22" />
+							<g font-size="12.5">
+								<text x="28" y="66" dy="0.35em" text-decoration="underline">
+									id_customer : Integer
+								</text>
+								<text x="28" y="83" dy="0.35em">name : Text</text>
+								<text x="28" y="100" dy="0.35em">email : Text</text>
+							</g>
+						</g>
+						<g>
+							<rect x="390.5" y="20.5" width="179" height="90" fill="#fff" stroke="#1d1b22" />
+							<text
+								x="480"
+								y="36"
+								font-size="14"
+								font-weight="700"
+								text-anchor="middle"
+								dy="0.35em"
+							>
+								Order
+							</text>
+							<path d="M 390.5,52 L 569.5,52" stroke="#1d1b22" />
+							<g font-size="12.5">
+								<text x="398" y="66" dy="0.35em" text-decoration="underline">
+									id_order : Integer
+								</text>
+								<text x="398" y="83" dy="0.35em">ordered_at : Date</text>
+								<text x="398" y="100" dy="0.35em">status : Text</text>
+							</g>
+						</g>
+						<g>
+							<rect
+								x="20.5"
+								y="190.5"
+								width="199"
+								height="100"
+								fill="#f6f4fd"
+								stroke="#1d1b22"
+								stroke-dasharray="6 3"
+							/>
+							<text
+								x="120"
+								y="203"
+								font-size="11.5"
+								font-style="italic"
+								fill="#5b4bb0"
+								text-anchor="middle"
+								dy="0.35em"
+							>
+								«view»
+							</text>
+							<text
+								x="120"
+								y="219"
+								font-size="14"
+								font-weight="700"
+								text-anchor="middle"
+								dy="0.35em"
+							>
+								order_summary
+							</text>
+							<path d="M 20.5,232 L 219.5,232" stroke="#1d1b22" stroke-dasharray="6 3" />
+							<g font-size="12.5" font-style="italic">
+								<text x="28" y="245" dy="0.35em">id_order</text>
+								<text x="28" y="261" dy="0.35em">customer_name</text>
+								<text x="28" y="277" dy="0.35em">total, item_count…</text>
+							</g>
+						</g>
+					</svg>
+				</div>
+				<p class="note">
+					UML: a class with the <code>«view»</code> stereotype and a dashed border; the reads are
+					UML dependency arrows.
+				</p>
+			</section>
+
+			<section class="row">
+				<div>
+					<h3>3 · Panel, View selected</h3>
+					<div class="panel">
+						<div class="title"><span class="pill">VIEW</span> monthly_sales</div>
+						<div>
+							<label>Name</label>
+							<div class="field">monthly_sales</div>
+						</div>
+						<div class="toggle">
+							<div class="switch"></div>
+							Materialized
+						</div>
+						<div>
+							<label>Query (PostgreSQL)</label>
+							<div class="field sql">
+								<span class="kw">SELECT</span> date_trunc('month', o.ordered_at)
+								<span class="kw">AS</span> month, sum(s.total) <span class="kw">AS</span> revenue,
+								count(*) <span class="kw">FROM</span> order_summary s
+								<span class="kw">JOIN</span> "order" o <span class="kw">USING</span> (id_order)
+								<span class="kw">GROUP BY</span> 1
+							</div>
+						</div>
+						<div>
+							<label>Columns</label>
+							<div class="chips">
+								<span class="chip">month</span><span class="chip">revenue</span
+								><span class="chip q">?</span>
+							</div>
+							<div class="hint">Column 3 has no name: add <code>AS name</code>.</div>
+						</div>
+						<div class="reads">
+							<label>Reads</label>
+							<ul>
+								<li>
+									<span>order_summary <span class="dim">(View)</span></span
+									><span class="x">✕</span>
+								</li>
+							</ul>
+							<div class="hint">
+								Names <code>order</code>, a table it does not read: draw a link to Order.
+							</div>
+						</div>
+						<div>
+							<label>Comment</label>
+							<div class="field dim">Revenue per month, refreshed nightly.</div>
+						</div>
+					</div>
+				</div>
+				<div>
+					<h3>4 · A refused query</h3>
+					<div class="panel">
+						<div>
+							<label>Query (PostgreSQL)</label>
+							<div class="field sql">
+								<span class="kw">SELECT</span> * <span class="kw">FROM</span> customer;
+								<span class="kw">DROP TABLE</span> customer
+							</div>
+							<div class="error">Refused: “;” would end the view. The previous query is kept.</div>
+						</div>
+						<div>
+							<label>Query (PostgreSQL)</label>
+							<div class="field sql"><span class="kw">DELETE FROM</span> customer</div>
+							<div class="error">Refused: a View starts with SELECT or WITH.</div>
+						</div>
+					</div>
+					<h3 style="margin-top: 14px">MCP</h3>
+					<div class="out">
+						<pre><span class="dim">add_view</span>({ name: "order_summary",
+  sql: "SELECT …",
+  reads: ["Customer","Order","contains"] })
+<span class="dim">get_diagram →</span> views: [{ id, name,
+  materialized, reads: [...],
+  columns: ["id_order", …] }]</pre>
+					</div>
+				</div>
+			</section>
+
+			<section>
+				<h3>5 · Under the MCD: MLD</h3>
+				<div class="out">
+					<pre>Customer = (<u>id_customer</u>, name, email)
+Order = (<u>id_order</u>, ordered_at, status, #id_customer)
+Product = (<u>id_product</u>, label, price)
+contains = (<u>#id_order, #id_product</u>, quantity)
+<span class="mld-view">order_summary = (customer, order, contains)</span>
+<span class="mld-view">monthly_sales = (order_summary)</span>
+
+<span class="warn">⚠ monthly_sales names order, a table it is not linked to.</span></pre>
+				</div>
+			</section>
+
+			<section>
+				<h3>6 · Under the MCD: PostgreSQL script (end)</h3>
+				<div class="out">
+					<pre><span class="dim">-- … tables, foreign keys, COMMENT ON the tables …</span>
+
+CREATE VIEW order_summary AS
+SELECT o.id_order, c.name AS customer_name,
+       sum(p.price * ct.quantity) AS total, count(*) AS item_count
+FROM "order" o
+JOIN customer c USING (id_customer)
+JOIN contains ct USING (id_order)
+JOIN product p USING (id_product)
+GROUP BY o.id_order, c.name;
+
+CREATE MATERIALIZED VIEW monthly_sales AS
+SELECT date_trunc('month', o.ordered_at) AS month, …
+GROUP BY 1;
+
+COMMENT ON MATERIALIZED VIEW monthly_sales IS 'Revenue per month, refreshed nightly.';</pre>
+				</div>
+				<p class="note">
+					Views come after every table, in dependency order (order_summary before monthly_sales,
+					which reads it).
+				</p>
+			</section>
+		</div>
+	</body>
+</html>

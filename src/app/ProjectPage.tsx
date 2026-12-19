@@ -12,6 +12,7 @@ import { copyText } from '../ui/clipboard';
 import { downloadBlob, downloadText } from '../ui/download';
 import { allDiagramsZip, fileName } from '../canvas/export-all';
 import { readIncludeLegend, saveIncludeLegend } from './legend-preference';
+import { AddLabel } from '../ui/AddLabel';
 import { strings } from '../ui/strings';
 import { useTransientNote } from '../ui/transient-note';
 import { useSmallScreen } from '../ui/media';
@@ -98,7 +99,11 @@ export function ProjectPage() {
 							<Link to="/">← {strings.project.backHome}</Link>
 							<h1>
 								{project ? (
-									<EditableText value={project.name()} onChange={(name) => project.rename(name)} />
+									<EditableText
+										name="project-name"
+										value={project.name()}
+										onChange={(name) => project.rename(name)}
+									/>
 								) : (
 									summary.name
 								)}
@@ -153,6 +158,7 @@ function CompactHeader(props: ActionsProps) {
 					<Link to="/">← {strings.project.backHome}</Link>
 					<div className="header-menu-name">
 						<EditableText
+							name="project-name"
 							value={project.name()}
 							onChange={(name) => project.rename(name)}
 							isEditing={renaming}
@@ -205,6 +211,7 @@ function DiagramPicker({ project }: { project: ProjectDocument }) {
 		return (
 			<div className="diagram-picker">
 				<EditableText
+					name="diagram-name"
 					value={open.name}
 					onChange={(name) => project.renameDiagram(open.id, name)}
 					isEditing
@@ -230,8 +237,12 @@ function DiagramPicker({ project }: { project: ProjectDocument }) {
 					</button>
 				))}
 				<hr />
-				<button onClick={() => add('system')}>{strings.project.addSystem}</button>
-				<button onClick={() => add('mcd')}>{strings.project.addMcd}</button>
+				<button onClick={() => add('system')}>
+					<AddLabel>{strings.project.addSystem}</AddLabel>
+				</button>
+				<button onClick={() => add('mcd')}>
+					<AddLabel>{strings.project.addMcd}</AddLabel>
+				</button>
 				{open && (
 					<>
 						<hr />
@@ -325,6 +336,8 @@ function ProjectActions({ project, projectId, status, onCopied, inMenu }: Action
 					<input
 						readOnly
 						autoFocus
+						name="share-link"
+						spellCheck={false}
 						value={shareLink(projectId)}
 						onFocus={(e) => e.currentTarget.select()}
 					/>
@@ -458,6 +471,7 @@ function ExportMenu({ project }: { project: ProjectDocument }) {
 					<label className="export-check" onClick={(e) => e.stopPropagation()}>
 						<input
 							type="checkbox"
+							name="include-legend"
 							checked={legend}
 							onChange={(e) => toggleLegend(e.target.checked)}
 						/>
