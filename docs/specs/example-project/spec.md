@@ -30,7 +30,7 @@ With `EXAMPLE_PROJECT=on`, each browser receives once its own copy of an Example
 
 "Example: Festival ticketing", in English, the System design diagram first.
 
-- **System design**: festival-goers and organizers on the web, gate staff scanning on Android; a Zone at Scaleway with Traefik, a Next.js shop, one NestJS API, PostgreSQL, Redis (places held while paying), RabbitMQ, a Python worker making the PDF tickets, Object storage; Stripe, which confirms payments back, and an email service outside.
+- **System design**: festival-goers and organizers on the web, gate staff scanning on Android; a Zone at Scaleway with Traefik, a Next.js shop, one NestJS API, PostgreSQL, Redis (places held while paying), RabbitMQ, a Python worker making the PDF tickets, Object storage; outside, Stripe, paid from the browser and confirming back, and an email service.
 - **MCD**: Festival, Stage (relative to its Festival), Time slot and Artist, joined by a ternary Association with a CIF; Ticket type, Order and its Order lines (relative to it, keeping the price when ordered), Payment; a Ticket per place once the Order is paid, scanned at each entry; Account, either Customer or Staff (XT); a View of sales per Ticket type.
 - Understandable first: an advanced feature is there only where the domain calls for it.
 
