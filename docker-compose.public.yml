@@ -11,6 +11,7 @@ services:
     environment:
       STORAGE: none
       MAX_DOCUMENTS: '80'
+      EXAMPLE_PROJECT: 'on'
       TRUST_PROXY: 'true'
     # Nothing writable but a small /tmp, no capability, no privilege escalation.
     read_only: true

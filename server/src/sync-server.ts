@@ -6,7 +6,14 @@ import * as Y from 'yjs';
 import { DocumentStore } from './document-store.ts';
 import { addressGroup } from './address-group.ts';
 import { createMcpHandler, MCP_PATH } from './mcp.ts';
-import { DOCUMENT_TOO_LARGE, REFUSAL, SYNC_PATH, type SyncIntent } from './protocol.ts';
+import {
+	CONFIG_PATH,
+	DOCUMENT_TOO_LARGE,
+	REFUSAL,
+	SYNC_PATH,
+	type ServerConfig,
+	type SyncIntent
+} from './protocol.ts';
 import { SECURITY_HEADERS, serveStatic } from './static-files.ts';
 
 export type SyncServerOptions = {
@@ -22,6 +29,8 @@ export type SyncServerOptions = {
 	mcp?: boolean;
 	/** Documents held in memory at once; past it, a new one is refused. */
 	maxDocuments?: number;
+	/** Tells the app to give each browser its own copy of the Example project. */
+	exampleProject?: boolean;
 	/** The built app to serve; without it, only the sync endpoint answers. */
 	staticDir?: string;
 	maxDocumentBytes?: number;
@@ -68,6 +77,7 @@ export async function startSyncServer(options: SyncServerOptions): Promise<SyncS
 		dataDir,
 		mcp: mcpOn = storage === 'sqlite',
 		maxDocuments = 500,
+		exampleProject = false,
 		staticDir,
 		maxDocumentBytes = 5 * 1024 * 1024,
 		maxConnectionsPerIp = 50,
@@ -166,11 +176,15 @@ export async function startSyncServer(options: SyncServerOptions): Promise<SyncS
 			// Every response of this origin, errors and MCP included.
 			for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.setHeader(name, value);
 			const pathname = new URL(request.url ?? '/', 'http://local').pathname;
-			if (pathname === HEALTH_PATH) {
+			const answer = (type: string, body: string) => {
 				if (request.method === 'GET' || request.method === 'HEAD') {
-					response.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok');
+					response.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' }).end(body);
 				} else response.writeHead(405, { Allow: 'GET, HEAD' }).end();
 				throw null;
+			};
+			if (pathname === HEALTH_PATH) answer('text/plain', 'ok');
+			if (pathname === CONFIG_PATH) {
+				answer('application/json', JSON.stringify({ exampleProject } satisfies ServerConfig));
 			}
 			const isMcp = pathname === MCP_PATH;
 			if (!isMcp && !staticDir) return;

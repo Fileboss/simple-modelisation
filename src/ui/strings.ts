@@ -12,6 +12,8 @@ export const strings = {
 		title: 'Projects',
 		empty: 'No projects yet. Create one to start modeling.',
 		newProject: 'New Project',
+		addExample: 'Add the Example Project',
+		exampleFailed: 'The example could not be added:',
 		rename: 'Rename',
 		delete: 'Delete',
 		confirmDelete: 'Delete for good?',

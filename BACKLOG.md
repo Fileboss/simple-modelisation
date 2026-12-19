@@ -9,6 +9,7 @@ tags: [backlog]
 
 ## To do
 
+- A Project deleted just before the page reloads or closes (within milliseconds) comes back in the list: it is written in the background (`src/storage/persistence.ts` `openRegistry`)
 - Tab sync cost with many tabs: each tab resends other tabs' edits to the server and stores them in IndexedDB again; the join handshake is quadratic; a touch racing a delete in another tab brings the Project back empty
 - Model cleanups: edges() without reading every node again, pasteable once per paste, one bounding-box helper
 - MCP bookkeeping: reads that store the document again, MCP loads outside the sync's document count, one shared size check for MCP writes and the sync
@@ -28,6 +29,7 @@ tags: [backlog]
 
 ## Done
 
+- [example-project](docs/specs/example-project/): `EXAMPLE_PROJECT=on` gives each browser its own example Project, a festival's ticketing in both kinds of Diagram
 - peer-drag-jump: a node dragged or resized here keeps its place and size through a peer's edit, until the drop saves it
 - [cross-tab-sync](docs/specs/cross-tab-sync/): browser tabs pass their edits to each other, for the Project list and open Projects
 - [mcd-views](docs/specs/mcd-views/): SQL Views drawn on an MCD, linked to what they read, in the script, the MLD, both Notations and over MCP

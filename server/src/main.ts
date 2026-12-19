@@ -16,6 +16,8 @@ const {
 	MAX_STORAGE_MB = '1024',
 	// Days after which a stored document nobody opened is deleted; never when unset.
 	EXPIRY_DAYS,
+	// Give each browser its own copy of the Example project: off by default.
+	EXAMPLE_PROJECT,
 	STATIC_DIR,
 	// Set to true only behind a reverse proxy that sets X-Forwarded-For.
 	TRUST_PROXY
@@ -26,6 +28,10 @@ if (STORAGE !== 'sqlite' && STORAGE !== 'none') {
 }
 if (MCP !== undefined && MCP !== 'on' && MCP !== 'off') {
 	throw new Error(`MCP must be on or off, not ${MCP}`);
+}
+// An empty value (`EXAMPLE_PROJECT=` in a compose file) is unset.
+if (EXAMPLE_PROJECT && EXAMPLE_PROJECT !== 'on' && EXAMPLE_PROJECT !== 'off') {
+	throw new Error(`EXAMPLE_PROJECT must be on or off, not ${EXAMPLE_PROJECT}`);
 }
 const positive = (name: string, value: string) => {
 	const number = Number(value);
@@ -49,6 +55,7 @@ const server = await startSyncServer({
 	maxDocumentsPerIp,
 	maxStorageBytes,
 	expiryDays,
+	exampleProject: EXAMPLE_PROJECT === 'on',
 	staticDir: STATIC_DIR,
 	trustProxy: TRUST_PROXY === 'true'
 });

@@ -32,6 +32,18 @@ export async function openRegistry(): Promise<{ registry: ProjectRegistry; close
 	return { registry: new ProjectRegistry(doc), close };
 }
 
+/**
+ * Whether the stored Project list holds a Project just added to the open one: it is
+ * written in the background, and a full quota goes unsaid. A read opened after the
+ * write is ordered after it by IndexedDB.
+ */
+export async function isStoredInList(id: string): Promise<boolean> {
+	const { registry, close } = await openRegistry();
+	const listed = registry.get(id) !== undefined;
+	close();
+	return listed;
+}
+
 /** Loads a Project's document from the browser and keeps it saved until `close`. */
 export function openProjectDoc(id: string): Promise<{ doc: Y.Doc; close: () => void }> {
 	return openStored(projectDbName(id));
