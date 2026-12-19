@@ -1,2 +1,4 @@
 .sdlc/
 pnpm-lock.yaml
+# As the app exports it, so it can be replaced by a new export.
+src/app/example-project.json

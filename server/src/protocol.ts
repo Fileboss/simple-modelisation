@@ -3,6 +3,13 @@
 /** The path the sync WebSocket listens on, beside the app. */
 export const SYNC_PATH = '/sync';
 
+/** Where the app asks what this deployment turns on (a ServerConfig). */
+export const CONFIG_PATH = '/config.json';
+export type ServerConfig = {
+	/** Give each browser its own copy of the Example project. */
+	exampleProject: boolean;
+};
+
 /**
  * What a client declares when it connects, as its token: `share` may create
  * the document, `join` only opens one that exists.

@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { EditableText } from '../canvas/EditableText';
 import { ProjectDocument } from '@simple-modelisation/model/project.ts';
 import type { ProjectSummary } from '../document/registry';
 import { renameStoredProject, saveProjectDoc } from '../storage/persistence';
 import { strings } from '../ui/strings';
+import { addExample, offerExample } from './example-project';
 import { forgetProject } from './project-storage';
 import { useProjects, useRegistry } from './registry-context';
 
@@ -20,6 +21,7 @@ export function HomePage() {
 	const navigate = useNavigate();
 	const fileInput = useRef<HTMLInputElement>(null);
 	const [importError, setImportError] = useState<string | null>(null);
+	const exampleOffered = useExampleOffered();
 
 	const create = () => {
 		const project = registry.create();
@@ -70,7 +72,10 @@ export function HomePage() {
 				</p>
 			)}
 			{projects.length === 0 ? (
-				<p className="status">{strings.home.empty}</p>
+				<div className="status">
+					<p>{strings.home.empty}</p>
+					{exampleOffered && <ExampleButton />}
+				</div>
 			) : (
 				<ul className="project-list">
 					{projects.map((project) => (
@@ -79,6 +84,54 @@ export function HomePage() {
 				</ul>
 			)}
 		</main>
+	);
+}
+
+/** Whether the Example project is offered here, once a browser new to it has received it. */
+function useExampleOffered(): boolean {
+	const registry = useRegistry();
+	const [offered, setOffered] = useState(false);
+	useEffect(() => {
+		let left = false;
+		void offerExample(registry).then((result) => {
+			if (!left) setOffered(result);
+		});
+		return () => {
+			left = true;
+		};
+	}, [registry]);
+	return offered;
+}
+
+/** Adds the Example project again, and opens it. */
+function ExampleButton() {
+	const registry = useRegistry();
+	const navigate = useNavigate();
+	const [adding, setAdding] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+
+	const add = async () => {
+		setAdding(true);
+		setError(null);
+		try {
+			void navigate(`/p/${await addExample(registry)}`);
+		} catch (error) {
+			setError(error instanceof Error ? error.message : String(error));
+			setAdding(false);
+		}
+	};
+
+	return (
+		<>
+			<button disabled={adding} onClick={() => void add()}>
+				{strings.home.addExample}
+			</button>
+			{error && (
+				<p className="error" role="alert">
+					{strings.home.exampleFailed} {error}
+				</p>
+			)}
+		</>
 	);
 }
 

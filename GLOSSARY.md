@@ -22,6 +22,10 @@ _Avoid_: Public project, online project
 A Project that exists only in this browser; nothing of it leaves the device.
 _Avoid_: Private project, offline project
 
+**Example project**:
+A Local Project a server can give once to each browser, to show both kinds of Diagram; from then on it is the Participant's own, like any other.
+_Avoid_: Demo, template, sample
+
 **Share link**:
 The URL that opens a Shared Project; holding it is what grants edit access.
 _Avoid_: Invite, public URL

@@ -7,7 +7,13 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import { DocumentStore } from './document-store.ts';
-import { DOCUMENT_TOO_LARGE, REFUSAL, SYNC_PATH, type SyncIntent } from './protocol.ts';
+import {
+	CONFIG_PATH,
+	DOCUMENT_TOO_LARGE,
+	REFUSAL,
+	SYNC_PATH,
+	type SyncIntent
+} from './protocol.ts';
 import {
 	HEALTH_PATH,
 	startSyncServer,
@@ -531,6 +537,18 @@ describe('hardening', () => {
 		const post = await fetch(health, { method: 'POST' });
 		expect(post.status).toBe(405);
 		expect(post.headers.get('allow')).toBe('GET, HEAD');
+	});
+
+	it('tells the app whether to give the Example project, off unless asked', async () => {
+		const off = await start({ storage: 'none' });
+		const on = await start({ exampleProject: true });
+		const config = ({ port }: SyncServer) => `http://127.0.0.1:${port}${CONFIG_PATH}`;
+		expect(await (await fetch(config(off.server))).json()).toEqual({ exampleProject: false });
+		const response = await fetch(config(on.server));
+		expect(response.headers.get('content-type')).toBe('application/json');
+		expect(response.headers.get('cache-control')).toBe('no-cache');
+		expect(await response.json()).toEqual({ exampleProject: true });
+		expect((await fetch(config(on.server), { method: 'POST' })).status).toBe(405);
 	});
 
 	it('trusts X-Forwarded-Host for the Origin check only behind a trusted proxy', async () => {

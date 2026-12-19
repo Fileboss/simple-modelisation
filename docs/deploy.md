@@ -18,6 +18,7 @@ One Docker image serves the app, the sync of Shared Projects and the MCP endpoin
 | `MAX_DOCUMENTS_PER_IP` | `20`                             | Shared Projects one address may have open at once; a team behind one address shares it, so raise it for a private server.                                                                                                     |
 | `MAX_STORAGE_MB`       | `1024`                           | The stored Shared Projects' total size (`sqlite` storage); past it, a new share is refused for good. Projects already stored keep working and growing, each up to 5 MB.                                                       |
 | `EXPIRY_DAYS`          | unset                            | Deletes a stored Shared Project nobody has opened (a Participant or an agent) for that many days, checked at start and hourly; never when unset. Anyone who still has it in their browser shares it again on their next open. |
+| `EXAMPLE_PROJECT`      | `off`                            | `on` gives each browser, once, its own copy of an example Project (a festival's ticketing: a System design diagram and an MCD). It is an ordinary Local Project: changing or deleting it affects nobody else.                 |
 | `TRUST_PROXY`          | unset                            | Set to `true` only behind a reverse proxy that sets `X-Forwarded-For`, so the per-address limits see real addresses. Only when the proxy alone can reach the port: a client connecting directly would pick its own address.   |
 
 The image runs as an unprivileged user, carries no package manager, and reports its health to Docker from `GET /health` (`200 ok`), which a proxy or an uptime check can use too.
@@ -25,7 +26,7 @@ The image runs as an unprivileged user, carries no package manager, and reports 
 Two examples:
 
 - `docker-compose.yml`: Shared Projects stored in a volume, MCP on.
-- `docker-compose.public.yml`: a public relay, nothing stored, MCP off; read-only, no capabilities, memory and processes bounded; its port is open to the host only, for the reverse proxy in front of it.
+- `docker-compose.public.yml`: a public relay, nothing stored, MCP off, the example Project on; read-only, no capabilities, memory and processes bounded; its port is open to the host only, for the reverse proxy in front of it.
 
 With `TRUST_PROXY=true`, nothing but the proxy may reach the server: `docker-compose.public.yml` publishes its port on `127.0.0.1`, for a proxy on the host. A proxy in a container instead shares a network with the app's container alone, and the app publishes no port.
 
