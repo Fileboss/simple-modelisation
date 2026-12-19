@@ -247,35 +247,47 @@ select {
 	font-size: 0.85rem;
 }
 
+/* The Diagrams' tabs: a tinted bar, whose open tab joins what is below it. */
+.tab-bar {
+	display: flex;
+	align-items: flex-end;
+	padding: 7px 12px 0;
+	background: #efedf3;
+	/* Its bottom line, drawn inside: the open tab covers it. */
+	box-shadow: inset 0 -1px var(--border);
+}
+
 .tabs {
 	display: flex;
-	align-items: center;
-	gap: 4px;
-	padding: 6px 16px 0;
-	border-bottom: 1px solid var(--border);
-	background: var(--surface);
+	gap: 2px;
+	min-width: 0;
 	/* More tabs than fit scroll in their row, not the page with them. */
 	overflow: auto hidden;
 	scrollbar-width: thin;
 }
 
-.tabs > button {
-	margin-bottom: 6px;
-	color: var(--muted);
-	flex: none;
-}
-
 .tab {
+	/* The room of the "⋯" button, kept in every tab: opening one moves none. */
+	--tab-more: 26px;
+	position: relative;
 	display: flex;
 	align-items: center;
+	height: 36px;
 	border: 1px solid transparent;
 	border-bottom: none;
-	border-radius: 6px 6px 0 0;
+	border-radius: 8px 8px 0 0;
+	color: var(--muted);
+	cursor: pointer;
 	flex: none;
 	/* Dragged along its row; a long press does not select its name. */
 	-webkit-user-select: none;
 	user-select: none;
 	-webkit-touch-callout: none;
+}
+
+.tab:not(.tab-open):hover {
+	background: #e3e0ea;
+	color: var(--text);
 }
 
 /* Safari would not let one type in a field that inherits it. */
@@ -292,54 +304,143 @@ select {
 	position: relative;
 	z-index: 1;
 	border-color: var(--border);
-	background: var(--bg);
+	background: var(--surface);
 	box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
 	cursor: grabbing;
 	transition: none;
 }
 
+/* The kind's color along its top: the Components' blue, the Entities' yellow, darker. */
 .tab-open {
 	border-color: var(--border);
-	background: var(--bg);
-	margin-bottom: -1px;
+	background: var(--surface);
+	box-shadow: inset 0 2px var(--tab-kind);
+	color: var(--text);
+	font-weight: 600;
 }
 
-.tab button {
-	border: none;
-	background: none;
+.tab-system {
+	--tab-kind: var(--accent);
+}
+
+.tab-mcd {
+	--tab-kind: #d99a00;
 }
 
 .tab-name {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	padding: 6px 10px;
+	gap: 8px;
+	height: 100%;
+	padding: 0 calc(var(--tab-more) + 9px) 0 12px;
+	border-radius: 8px 8px 0 0;
+	white-space: nowrap;
 }
 
-.tab-kind {
-	font-size: 0.7rem;
-	font-weight: 700;
-	padding: 0 4px;
-	border-radius: 3px;
+/* The row would cut a ring drawn outside. */
+.tab-name:focus-visible,
+.tab-more:focus-visible,
+.tabs-add:focus-visible {
+	outline-offset: -2px;
 }
 
-.tab-kind-system {
-	background: #dbeafe;
-	color: #1e40af;
+/* As wide as its name in bold, open or not. */
+.tab-label {
+	display: inline-grid;
 }
 
-.tab-kind-mcd {
-	background: #fef08a;
-	color: #854d0e;
+.tab-label::after {
+	content: attr(data-name);
+	height: 0;
+	overflow: hidden;
+	visibility: hidden;
+	font-weight: 600;
 }
 
-.tab-action {
+.diagram-kind {
+	flex: none;
+}
+
+.tab-more,
+.tabs-add {
+	border-color: transparent;
+	background: none;
 	color: var(--muted);
 }
 
-.tab-input {
-	width: 160px;
-	margin-bottom: 6px;
+.tab-more {
+	position: absolute;
+	right: 5px;
+	top: calc(50% - var(--tab-more) / 2);
+	width: var(--tab-more);
+	height: var(--tab-more);
+	padding: 0;
+	line-height: 1;
+}
+
+.tab-more:hover,
+.tabs-add:hover {
+	border-color: transparent;
+	background: rgb(29 27 34 / 0.07);
+	color: var(--text);
+}
+
+/* After the tabs, outside the row they scroll in: always in sight. */
+.tabs-add {
+	flex: none;
+	margin: 0 0 2px 6px;
+	white-space: nowrap;
+}
+
+/* A menu over the page, under its button (PopoverMenu). */
+.popover-menu {
+	position: fixed;
+	inset: auto;
+	margin: 0;
+	min-width: 190px;
+	max-width: calc(100vw - 16px);
+	padding: 5px;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--surface);
+	box-shadow: 0 8px 24px rgb(29 27 34 / 0.15);
+	color: var(--text);
+	font-weight: 400;
+	cursor: default;
+}
+
+.popover-menu:popover-open {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+
+.popover-menu > button {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	padding: 6px 9px;
+	border: none;
+	text-align: left;
+}
+
+.popover-menu > button:hover {
+	background: var(--bg);
+}
+
+.popover-menu .confirm-inline {
+	padding: 4px 4px 4px 9px;
+}
+
+.menu-danger {
+	color: var(--danger);
+}
+
+.confirm-name {
+	overflow: hidden;
+	max-width: 260px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .canvas {
@@ -1898,7 +1999,7 @@ span.attribute.typed.identifier {
 	min-width: 0;
 }
 
-.diagram-picker summary .tab-name {
+.diagram-picker .tab-name {
 	min-width: 0;
 	padding: 0;
 }
@@ -1936,6 +2037,11 @@ span.attribute.typed.identifier {
 	display: flex;
 	align-items: center;
 	padding: 0 8px;
+}
+
+.header-menu-options > button,
+.diagram-picker summary {
+	gap: 6px;
 }
 
 .header-menu-options > button {
@@ -2178,6 +2284,12 @@ span.attribute.typed.identifier {
 }
 
 @media (pointer: coarse) {
+	.tab {
+		--tab-more: 34px;
+	}
+	.popover-menu > button {
+		min-height: 40px;
+	}
 	.connection-end {
 		width: 28px;
 		height: 28px;

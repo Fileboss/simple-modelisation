@@ -35,6 +35,10 @@ export const strings = {
 		noDiagrams: 'No diagrams yet. Add a System design diagram or an MCD.',
 		addSystem: 'System Design',
 		addMcd: 'MCD',
+		newDiagram: 'New Diagram',
+		diagramActions: (name: string) => `Actions on ${name}`,
+		/** What the pictures of the two kinds of Diagram are called. */
+		kinds: { system: 'System design', mcd: 'MCD' },
 		deleteDiagram: 'Delete Diagram',
 		duplicateDiagram: 'Duplicate Diagram',
 		moveTabHint: 'Drag to reorder (Alt+Shift+← or →)',

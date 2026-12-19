@@ -9,9 +9,11 @@ import {
 } from 'react';
 import type { Diagram, DiagramKind, ProjectDocument } from '@simple-modelisation/model/project.ts';
 import { EditableText } from '../canvas/EditableText';
-import { AddLabel } from '../ui/AddLabel';
+import { PopoverMenu } from '../ui/PopoverMenu';
 import { strings } from '../ui/strings';
 import { followDrag } from '../ui/follow-drag';
+import { DiagramActions } from './DiagramActions';
+import { DiagramKindIcon } from './DiagramKindIcon';
 import { dropIndex, shiftOf, withinRow, type TabBox } from './tab-order';
 
 /** How far, in pixels, a press on a tab goes before it drags it rather than opens it. */
@@ -28,23 +30,27 @@ type Props = {
 
 /** The Diagrams' tabs, dragged into another order (Alt+Shift+Left or Right on the keyboard). */
 export function DiagramTabs({ project, diagrams, openId, onSelect, onDuplicate, onAdd }: Props) {
-	const nav = useRef<HTMLElement>(null);
+	const row = useRef<HTMLDivElement>(null);
 	// The open Diagram's tab shows, however many there are.
 	useEffect(() => {
-		tabsIn(nav.current)
+		tabsIn(row.current)
 			.find((tab) => tab.dataset.tab === openId)
 			?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 	}, [openId]);
 
 	const order = diagrams.map((d) => `${d.id} ${d.name}`).join('\n');
-	const { drag, start } = useTabDrag(nav, order, (id, index) => project.moveDiagram(id, index));
+	const { drag, start } = useTabDrag(row, order, (id, index) => project.moveDiagram(id, index));
+
+	const [renaming, setRenaming] = useState<string | null>(null);
+	// Deleted by a peer meanwhile: back by an undo, its tab must not take the focus.
+	if (renaming !== null && !diagrams.some((d) => d.id === renaming)) setRenaming(null);
 
 	const moveBy = (id: string, step: -1 | 1) => {
 		const at = diagrams.findIndex((d) => d.id === id);
 		project.moveDiagram(id, at + step);
 		// Moved in the page, the tab may lose the focus.
 		requestAnimationFrame(() =>
-			tabsIn(nav.current)
+			tabsIn(row.current)
 				.find((tab) => tab.dataset.tab === id)
 				?.querySelector<HTMLElement>('.tab-name')
 				?.focus()
@@ -57,70 +63,83 @@ export function DiagramTabs({ project, diagrams, openId, onSelect, onDuplicate, 
 		return { transform: `translateX(${x}px)` };
 	};
 	return (
-		<nav className={`tabs ${drag ? 'tabs-dragging' : ''}`} ref={nav}>
-			{diagrams.map((d) => (
-				<div
-					key={d.id}
-					data-tab={d.id}
-					className={`tab ${d.id === openId ? 'tab-open' : ''} ${d.id === drag?.id ? 'tab-dragged' : ''}`}
-					style={style(d.id)}
-					onPointerDown={(e) => start(e, d.id)}
-				>
+		<nav className="tab-bar">
+			<div className={`tabs ${drag ? 'tabs-dragging' : ''}`} ref={row}>
+				{diagrams.map((d) => (
 					<div
-						className="tab-name"
-						role="button"
-						tabIndex={0}
-						title={strings.project.moveTabHint}
-						onClick={() => onSelect(d.id)}
-						onKeyDown={(e: ReactKeyboardEvent) => {
-							if (!e.altKey || !e.shiftKey) return;
-							const step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : null;
-							if (step === null) return;
-							e.preventDefault();
-							moveBy(d.id, step);
-						}}
+						key={d.id}
+						data-tab={d.id}
+						className={`tab tab-${d.kind} ${d.id === openId ? 'tab-open' : ''} ${d.id === drag?.id ? 'tab-dragged' : ''}`}
+						style={style(d.id)}
+						onPointerDown={(e) => start(e, d.id)}
 					>
-						<DiagramKindBadge kind={d.kind} />
-						<EditableText
-							name="diagram-name"
-							value={d.name}
-							onChange={(name) => project.renameDiagram(d.id, name)}
-						/>
+						<div
+							className="tab-name"
+							role="button"
+							tabIndex={0}
+							aria-current={d.id === openId || undefined}
+							title={strings.project.moveTabHint}
+							onClick={() => onSelect(d.id)}
+							onKeyDown={(e: ReactKeyboardEvent) => {
+								// A press on the tab itself, not one in the field renaming it.
+								if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+									e.preventDefault();
+									onSelect(d.id);
+								}
+								if (!e.altKey || !e.shiftKey) return;
+								const step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : null;
+								if (step === null) return;
+								e.preventDefault();
+								moveBy(d.id, step);
+							}}
+						>
+							<DiagramKindIcon kind={d.kind} />
+							<span className="tab-label" data-name={d.name}>
+								<EditableText
+									name="diagram-name"
+									value={d.name}
+									onChange={(name) => project.renameDiagram(d.id, name)}
+									isEditing={renaming === d.id}
+									onEditingChange={(editing) => setRenaming(editing ? d.id : null)}
+								/>
+							</span>
+						</div>
+						{d.id === openId && (
+							<PopoverMenu
+								className="tab-more"
+								label={strings.project.diagramActions(d.name)}
+								trigger="⋯"
+							>
+								<DiagramActions
+									name={d.name}
+									onRename={() => setRenaming(d.id)}
+									onDuplicate={() => onDuplicate(d.id)}
+									onDelete={() => project.deleteDiagram(d.id)}
+								/>
+							</PopoverMenu>
+						)}
 					</div>
-					{d.id === openId && (
-						<>
-							<button
-								className="tab-action"
-								title={strings.project.duplicateDiagram}
-								aria-label={strings.project.duplicateDiagram}
-								onClick={() => onDuplicate(d.id)}
-							>
-								⧉
-							</button>
-							<button
-								className="tab-action"
-								title={strings.project.deleteDiagram}
-								aria-label={strings.project.deleteDiagram}
-								onClick={() => project.deleteDiagram(d.id)}
-							>
-								×
-							</button>
-						</>
-					)}
-				</div>
-			))}
-			<button onClick={() => onAdd('system')}>
-				<AddLabel>{strings.project.addSystem}</AddLabel>
-			</button>
-			<button onClick={() => onAdd('mcd')}>
-				<AddLabel>{strings.project.addMcd}</AddLabel>
-			</button>
+				))}
+			</div>
+			<PopoverMenu
+				className="tabs-add"
+				trigger={
+					<>
+						<span aria-hidden="true">+</span> {strings.project.newDiagram}
+					</>
+				}
+			>
+				<button onClick={() => onAdd('system')}>
+					<DiagramKindIcon kind="system" decorative />
+					{strings.project.addSystem}
+				</button>
+				<button onClick={() => onAdd('mcd')}>
+					<DiagramKindIcon kind="mcd" decorative />
+					{strings.project.addMcd}
+				</button>
+			</PopoverMenu>
 		</nav>
 	);
-}
-
-export function DiagramKindBadge({ kind }: { kind: DiagramKind }) {
-	return <span className={`tab-kind tab-kind-${kind}`}>{kind === 'mcd' ? 'MCD' : 'SD'}</span>;
 }
 
 type Drag = { id: string; dx: number; index: number; boxes: TabBox[] };
@@ -154,7 +173,7 @@ function useTabDrag(
 		const target = event.target as Element;
 		// Ctrl+click is a right click on a Mac.
 		if (event.button !== 0 || event.ctrlKey || !event.isPrimary) return;
-		if (target.closest('input, button')) return;
+		if (target.closest('input, button, [popover]')) return;
 		cancel.current?.();
 
 		const row = nav.current;
