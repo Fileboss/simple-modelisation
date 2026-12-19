@@ -13,8 +13,10 @@ import type {
 	LegEdge,
 	NoteNode,
 	ProjectDocument,
+	ViewNode,
 	ZoneNode
 } from '@simple-modelisation/model/project.ts';
+import { viewColumns } from '@simple-modelisation/model/sql/views.ts';
 import { estimatedSize } from '@simple-modelisation/model/layout.ts';
 import { effectiveProviders, zoneParents } from '@simple-modelisation/model/zones.ts';
 import { ENGLISH_NAMES } from '@simple-modelisation/model/names.ts';
@@ -189,6 +191,19 @@ export function describeDiagram(project: ProjectDocument, reference: string) {
 			constraint: i.constraint ?? 'none',
 			translation: i.translation ?? 'reference',
 			...box(i)
+		})),
+		views: only<ViewNode>(nodes, 'view').map((v) => ({
+			id: v.id,
+			name: v.name,
+			sql: v.sql,
+			materialized: v.materialized === true,
+			comment: v.comment ?? null,
+			// As far as a scan can tell: `?` where it cannot name one.
+			columns: viewColumns(v.sql),
+			reads: edges
+				.filter((e) => e.type === 'reads' && e.source === v.id)
+				.map((e) => ({ id: e.target, name: nameOf(e.target) })),
+			...box(v)
 		})),
 		cifs: only<CifNode>(nodes, 'cif').map((c) => {
 			const legOf = (id: string) => ({

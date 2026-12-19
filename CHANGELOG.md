@@ -6,6 +6,35 @@ date: 2026-11-20
 
 # Changelog
 
+## v0.5.0 — 2026-12-09
+
+Connections arranged by hand, tabs in any order, PostgreSQL types on MCDs, bounded storage, and an interface that works better from the keyboard.
+
+### Added
+
+- Reorder the Diagrams' tabs by drag and drop (a long press by touch, Alt+Shift+Left/Right on the keyboard)
+- System design: a Connection's label is dragged along its line, or given back to the automatic placing; in the images and over MCP (`label_position`)
+- System design: the ends of a Connection are moved between 12 Anchors per Component, or to another Component; in the images and over MCP (`from_anchor`, `to_anchor`, and `from`, `to` on `set_connection`)
+- MCDs: JSON and Blob Data types, JSONB and BYTEA in PostgreSQL, also over MCP
+- MCDs: a switch shows the PostgreSQL types in the boxes, in Merise, per browser; in the images and over MCP (`types` on `export_diagram`)
+- Server: `MAX_STORAGE_MB` (1024 by default) caps the stored Shared Projects' total size; past it a new share is refused, while stored Projects keep working
+- Server: `EXPIRY_DAYS`, unset by default, deletes a stored Shared Project nobody has opened for that many days
+- A visible focus ring, on nodes and Notes too
+- Drawers and menus close on Escape (a field first lets go of it), take the focus on open and give it back on close
+- The page has a description and a theme color
+
+### Changed
+
+- Connection labels wider than 160px wrap, eight lines at most
+- Tidy up keeps the Anchors of Connections, and leaves room for the types of an MCD, shown or not
+- Projects using the JSON or Blob types need this version; an older one draws Connections without their Anchors and label places
+- Server: the per-address limits count an IPv6 address by its /64, and an IPv4-mapped one as its IPv4
+- The README presents the app; settings, relay mode, proxy setup and MCP are in `docs/deploy.md`
+- Fit view and transitions honor `prefers-reduced-motion`
+- Buttons, tabs, menu items and headings in Title Case; an import error says what to do
+- Name and code fields get no spell check or autofill, and SQL and MCD names are kept out of page translation
+- Controls react to a tap without the double-tap delay
+
 ## v0.4.0 — 2026-11-24
 
 SQL constraints and Areas on MCDs, duplicated Diagrams, and fewer, clearer MCP tools.

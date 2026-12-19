@@ -18,8 +18,11 @@ import {
 	type InheritanceTranslation,
 	type IsaEdge,
 	type EntityNode,
-	type LegEdge
+	type LegEdge,
+	type ViewNode
 } from '@simple-modelisation/model/project.ts';
+import { ViewSqlError } from '@simple-modelisation/model/sql/views.ts';
+import { useViewColumns } from './view-columns';
 import {
 	DATA_TYPE_KINDS,
 	dataType,
@@ -31,6 +34,8 @@ import { ConstraintError, MAX_COMMENT } from '@simple-modelisation/model/sql/con
 import { foreignKeyOf } from '@simple-modelisation/model/sql/mld.ts';
 import { AreaPanel } from './AreaNode';
 import { HelpHeading } from '../ui/HelpHeading';
+import { AddLabel } from '../ui/AddLabel';
+import { fieldAttributes } from '../ui/fieldAttributes';
 import { strings } from '../ui/strings';
 import { umlMultiplicity, useNotation } from './notation';
 
@@ -46,6 +51,7 @@ export function McdPanel({ selection }: { selection: Selection }) {
 			<>
 				<h2>{isEntity ? strings.mcd.entity : strings.mcd.association}</h2>
 				<PanelField
+					name="entity-name"
 					label={strings.panel.name}
 					value={element.name}
 					onChange={(name) => project.renameNode(diagramId, element.id, name)}
@@ -66,7 +72,7 @@ export function McdPanel({ selection }: { selection: Selection }) {
 							project.addAssociation(diagramId, element.id, element.id);
 						}}
 					>
-						{strings.mcd.addReflexive}
+						<AddLabel>{strings.mcd.addReflexive}</AddLabel>
 					</button>
 				) : (
 					<>
@@ -78,6 +84,7 @@ export function McdPanel({ selection }: { selection: Selection }) {
 		);
 	}
 
+	if (node?.type === 'view') return <ViewPanel view={node as ViewNode} />;
 	if (node?.type === 'area') return <AreaPanel key={node.id} area={node as AreaData} />;
 	if (node?.type === 'cif') return <CifEditor cif={node as CifNode} />;
 	if (node?.type === 'inheritance')
@@ -117,6 +124,7 @@ function AttributesEditor({ element }: { element: EntityNode | AssociationNode }
 					<li key={attribute.id}>
 						<div className="attribute-row">
 							<PanelField
+								name="attribute-name"
 								value={attribute.name}
 								onChange={(name) =>
 									project.renameAttribute(diagramId, element.id, attribute.id, name)
@@ -203,7 +211,7 @@ function AttributesEditor({ element }: { element: EntityNode | AssociationNode }
 					project.addAttribute(diagramId, element.id);
 				}}
 			>
-				{strings.mcd.addAttribute}
+				<AddLabel>{strings.mcd.addAttribute}</AddLabel>
 			</button>
 		</>
 	);
@@ -221,6 +229,7 @@ function AttributeSql({ elementId, attribute }: { elementId: string; attribute: 
 				{isUsed && ' •'}
 			</summary>
 			<CheckedField
+				name="attribute-check"
 				label={strings.mcd.check}
 				value={attribute.check ?? ''}
 				placeholder={strings.mcd.checkPlaceholder}
@@ -243,6 +252,8 @@ function CheckedField(props: CheckedFieldProps) {
 }
 
 type CheckedFieldProps = {
+	/** The field's form name: `attribute-check`, `foreign-key-name`. */
+	name: string;
 	label: string;
 	value: string;
 	placeholder: string;
@@ -250,12 +261,13 @@ type CheckedFieldProps = {
 	onChange: (value: string) => void;
 };
 
-function CheckedInput({ label, value, placeholder, onChange }: CheckedFieldProps) {
+function CheckedInput({ name, label, value, placeholder, onChange }: CheckedFieldProps) {
 	const [problem, setProblem] = useState<string | null>(null);
 	return (
 		<label className="panel-field">
 			<span>{label}</span>
 			<input
+				{...fieldAttributes(name)}
 				defaultValue={value}
 				placeholder={placeholder}
 				aria-invalid={problem !== null}
@@ -277,6 +289,132 @@ function CheckedInput({ label, value, placeholder, onChange }: CheckedFieldProps
 				<span role="alert" className="panel-problem">
 					{problem}
 				</span>
+			)}
+		</label>
+	);
+}
+
+/** A View: name, materialized, query (refused with its reason), columns read from it, links, Comment. */
+function ViewPanel({ view }: { view: ViewNode }) {
+	const { project, diagramId } = useCanvas();
+	const columns = useViewColumns(view.sql);
+	const unknown = columns.indexOf('?');
+	const nodes = project.nodes(diagramId);
+	const reads = project.edges(diagramId).filter((e) => e.type === 'reads' && e.source === view.id);
+	const nameOf = (id: string) => String(nodes.find((n) => n.id === id)?.name ?? id);
+	return (
+		<>
+			<h2>{strings.view.title}</h2>
+			<PanelField
+				label={strings.panel.name}
+				name="view-name"
+				value={view.name}
+				onChange={(name) => project.renameNode(diagramId, view.id, name)}
+			/>
+			<label className="panel-check" title={strings.view.materializedHint}>
+				<input
+					type="checkbox"
+					checked={view.materialized === true}
+					onChange={(e) => {
+						project.stopCapturing();
+						project.setViewMaterialized(diagramId, view.id, e.currentTarget.checked);
+					}}
+				/>
+				{strings.view.materialized}
+			</label>
+			<QueryField
+				key={view.id}
+				value={view.sql}
+				onChange={(sql) => project.setViewSql(diagramId, view.id, sql)}
+			/>
+			<h3>{strings.view.columns}</h3>
+			{columns.length === 0 ? (
+				<p className="panel-hint">{strings.view.noColumns}</p>
+			) : (
+				<div className="view-chips">
+					{columns.map((column, index) => (
+						<code key={index} className={column === '?' ? 'view-chip-unknown' : undefined}>
+							{column}
+						</code>
+					))}
+				</div>
+			)}
+			{unknown !== -1 && (
+				<p className="panel-hint view-hint-warning">{strings.view.unknownColumn(unknown + 1)}</p>
+			)}
+			<h3>{strings.view.reads}</h3>
+			{reads.length === 0 ? (
+				<p className="panel-hint">{strings.view.noReads}</p>
+			) : (
+				<ul className="view-reads">
+					{reads.map((read) => (
+						<li key={read.id}>
+							<span>{nameOf(read.target)}</span>
+							<button
+								aria-label={strings.view.removeRead(nameOf(read.target))}
+								onClick={() => {
+									project.stopCapturing();
+									project.deleteElements(diagramId, [], [read.id]);
+								}}
+							>
+								×
+							</button>
+						</li>
+					))}
+				</ul>
+			)}
+			<CommentField
+				key={`comment-${view.id}`}
+				value={view.comment ?? ''}
+				onChange={(comment) => project.setComment(diagramId, view.id, comment)}
+			/>
+		</>
+	);
+}
+
+/**
+ * A View's query: saved when leaving it; a refused one stays in the field, with
+ * its reason. A change made elsewhere (a peer, an agent, an undo) shows once the
+ * field is left, never over what is being typed.
+ */
+function QueryField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+	const [problem, setProblem] = useState<string | null>(null);
+	const [draft, setDraft] = useState(value);
+	const [shown, setShown] = useState(value);
+	const [isEditing, setEditing] = useState(false);
+	// Adjusted while rendering, as React advises for state that follows a prop.
+	if (!isEditing && problem === null && shown !== value) {
+		setShown(value);
+		setDraft(value);
+	}
+	return (
+		<label className="panel-field">
+			<span>{strings.view.query}</span>
+			<textarea
+				className="view-query"
+				rows={6}
+				{...fieldAttributes('view-query')}
+				value={draft}
+				aria-invalid={problem !== null}
+				onFocus={() => setEditing(true)}
+				onChange={(e) => setDraft(e.currentTarget.value)}
+				onBlur={() => {
+					setEditing(false);
+					try {
+						if (draft.trim() !== value) onChange(draft);
+						setProblem(null);
+					} catch (error) {
+						if (!(error instanceof ViewSqlError)) throw error;
+						setProblem(strings.view.problems[error.problem]);
+					}
+				}}
+			/>
+			{problem ? (
+				<span role="alert" className="panel-problem">
+					{problem}
+				</span>
+			) : (
+				<span className="panel-hint">{strings.view.queryHint}</span>
 			)}
 		</label>
 	);
@@ -367,7 +505,7 @@ function UniqueGroups({ entity }: { entity: EntityNode }) {
 			</ul>
 			{!draft && (
 				<button className="panel-action" onClick={() => setDraft([])}>
-					{strings.mcd.addUniqueGroup}
+					<AddLabel>{strings.mcd.addUniqueGroup}</AddLabel>
 				</button>
 			)}
 		</>
@@ -379,6 +517,7 @@ function ForeignKeyField({ edge, label }: { edge: LegEdge | IsaEdge; label: stri
 	const { project, diagramId } = useCanvas();
 	return (
 		<CheckedField
+			name="foreign-key-name"
 			key={edge.id}
 			label={label}
 			value={edge.fkName ?? ''}
@@ -411,7 +550,7 @@ function DataTypeField({ type, onChange }: { type: DataType; onChange: (type: Da
 		/>
 	);
 	return (
-		<span className="data-type">
+		<span className="data-type" translate="no">
 			<select
 				aria-label={strings.dataTypes.label}
 				value={type.kind}
@@ -554,7 +693,7 @@ function AddCif({ associationId }: { associationId: string }) {
 				project.addCif(diagramId, associationId);
 			}}
 		>
-			{strings.mcd.addCif}
+			<AddLabel>{strings.mcd.addCif}</AddLabel>
 		</button>
 	);
 }

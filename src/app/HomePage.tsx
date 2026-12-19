@@ -8,6 +8,12 @@ import { strings } from '../ui/strings';
 import { forgetProject } from './project-storage';
 import { useProjects, useRegistry } from './registry-context';
 
+/** The date and time of a change, in the browser's language, without seconds. */
+const updatedFormat = new Intl.DateTimeFormat(undefined, {
+	dateStyle: 'medium',
+	timeStyle: 'short'
+});
+
 export function HomePage() {
 	const registry = useRegistry();
 	const projects = useProjects();
@@ -59,6 +65,8 @@ export function HomePage() {
 			{importError && (
 				<p className="error">
 					{strings.home.importFailed} {importError}
+					<br />
+					{strings.home.importHint(strings.project.export, strings.project.exportProject)}
 				</p>
 			)}
 			{projects.length === 0 ? (
@@ -84,6 +92,7 @@ function ProjectRow({ project }: { project: ProjectSummary }) {
 		<li className="project-row">
 			{mode === 'rename' ? (
 				<EditableText
+					name="project-name"
 					className="project-name-input"
 					value={project.name}
 					onChange={(name) => {
@@ -100,7 +109,10 @@ function ProjectRow({ project }: { project: ProjectSummary }) {
 			)}
 			{project.shared && <span className="shared-badge">{strings.home.shared}</span>}
 			<span className="project-date">
-				{strings.home.updated} {new Date(project.updatedAt).toLocaleString()}
+				{strings.home.updated}{' '}
+				<time dateTime={new Date(project.updatedAt).toISOString()}>
+					{updatedFormat.format(project.updatedAt)}
+				</time>
 			</span>
 			{mode === 'delete' ? (
 				<>

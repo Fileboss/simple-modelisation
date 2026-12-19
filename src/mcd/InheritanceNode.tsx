@@ -3,13 +3,12 @@ import {
 	EdgeLabelRenderer,
 	Handle,
 	Position,
-	useInternalNode,
 	type EdgeProps,
 	type NodeProps
 } from '@xyflow/react';
 import type { InheritanceNode as InheritanceData } from '@simple-modelisation/model/project.ts';
-import { borderPoint, boxOf, center } from '../canvas/geometry';
 import type { Generalization } from './inheritance';
+import { useStraightLine } from './straight-line';
 
 /** An Inheritance, as in Looping: a triangle under the parent, its constraint inside. */
 export function InheritanceNode({ data, selected }: NodeProps) {
@@ -29,16 +28,6 @@ export function InheritanceNode({ data, selected }: NodeProps) {
 			/>
 		</div>
 	);
-}
-
-/** A straight line between two boxes, border to border. */
-function useStraightLine(source: string, target: string) {
-	const sourceNode = useInternalNode(source);
-	const targetNode = useInternalNode(target);
-	if (!sourceNode || !targetNode) return null;
-	const from = boxOf(sourceNode);
-	const to = boxOf(targetNode);
-	return { start: borderPoint(from, center(to)), end: borderPoint(to, center(from)) };
 }
 
 /** An Inheritance's line to a child (stored, selectable: deleting it frees the child) or to its parent. */

@@ -44,12 +44,16 @@ const RESERVED = new Set(
 	)
 );
 
+/** Whether PostgreSQL reserves a lowercase word. */
+export const isReserved = (word: string) => RESERVED.has(word);
+
 /** A name as PostgreSQL needs it: quoted when it is a reserved word. */
 export const identifier = (name: string) => (RESERVED.has(name) ? `"${name}"` : name);
 
 /** One piece of an MLD line; the UI underlines primary keys. */
 export type MldPart = { text: string; primary: boolean };
-export type MldLine = { table: string; parts: MldPart[] };
+/** A table's line, or a View's (`view`), which the UI writes apart. */
+export type MldLine = { table: string; parts: MldPart[]; view?: true };
 
 /**
  * The MLD in Looping's notation, one line per table:
@@ -57,15 +61,26 @@ export type MldLine = { table: string; parts: MldPart[] };
  * foreign key and `*` an optional one.
  */
 export function mldLines(mld: Mld): MldLine[] {
-	return mld.tables.map((table) => ({
-		table: table.name,
-		parts: table.columns.map((column) => ({
-			text: column.foreign
-				? `#${column.name}${column.nullable ? '*' : ''}`
-				: `${column.name} ${postgresType(column.type)}`,
-			primary: table.primaryKey.includes(column.name)
+	return [
+		...mld.tables.map((table) => ({
+			table: table.name,
+			parts: table.columns.map((column) => ({
+				text: column.foreign
+					? `#${column.name}${column.nullable ? '*' : ''}`
+					: `${column.name} ${postgresType(column.type)}`,
+				primary: table.primaryKey.includes(column.name)
+			}))
+		})),
+		// A View: what it reads, a dash when nothing.
+		...mld.views.map((view) => ({
+			table: view.name,
+			parts: (view.reads.length > 0 ? view.reads : ['—']).map((read) => ({
+				text: read,
+				primary: false
+			})),
+			view: true as const
 		}))
-	}));
+	];
 }
 
 export function mldText(mld: Mld): string {
@@ -150,5 +165,17 @@ export function postgresScript(mld: Mld, title: string): string {
 		return `CREATE TABLE ${identifier(table.name)} (\n${lines.join(',\n')}\n);`;
 	});
 
-	return [header.join('\n'), ...statements, ...deferred, ...commentsOn(mld)].join('\n\n') + '\n';
+	const views = mld.views.map((view) => {
+		const kind = view.materialized ? 'MATERIALIZED VIEW' : 'VIEW';
+		const lines = [`CREATE ${kind} ${identifier(view.name)} AS\n${view.sql};`];
+		if (view.comment) {
+			lines.push(`COMMENT ON ${kind} ${identifier(view.name)} IS ${literal(view.comment)};`);
+		}
+		return lines.join('\n');
+	});
+
+	return (
+		[header.join('\n'), ...statements, ...deferred, ...commentsOn(mld), ...views].join('\n\n') +
+		'\n'
+	);
 }

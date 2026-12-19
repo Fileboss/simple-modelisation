@@ -25,6 +25,7 @@ import { connectionRoute, labelPoint, pointAlong, type Side } from './geometry.t
 import { clearPosition, pillSize, pillText } from './label-placement.ts';
 import { ENGLISH_NAMES } from './names.ts';
 import { overlaps, zoneParents } from './zones.ts';
+import { viewColumns } from './sql/views.ts';
 
 export type Size = { width: number; height: number };
 export type Positions = Map<string, Point>;
@@ -580,6 +581,11 @@ function linksOf(nodes: DiagramNode[], edges: DiagramEdge[]): Link[] {
 			links.push({ from: edge.source, to: edge.target, edge: edge.id, unrouted: true });
 			continue;
 		}
+		// A View ranks after what it reads.
+		if (edge.type === 'reads') {
+			links.push({ from: edge.target, to: edge.source, edge: edge.id, reversed: true });
+			continue;
+		}
 		if (edge.type === 'leg') {
 			// Legs are sorted by id: the first leads into its Association, the others out of it,
 			// so the Association ranks between its Entities.
@@ -662,6 +668,16 @@ export function estimatedSize(node: DiagramNode, drawing?: Notation | 'merise-ty
 		return { width: node.width as number, height: node.height as number };
 	if (node.type === 'note') return noteSize(String(node.text ?? ''), noteWidth(node));
 	if (node.type === 'cif') return CIF_SIZE;
+	if (node.type === 'view') {
+		const columns = viewColumns(String(node.sql ?? ''));
+		const widest = Math.max(0, ...columns.map((c) => c.length * CHAR.line));
+		// UML writes «view» over the name.
+		const stereotype = drawing === 'uml' || drawing === undefined ? 16 : 0;
+		return {
+			width: Math.round(Math.max(140, name.length * CHAR.title + 24, widest + 20)),
+			height: 36 + columns.length * 18 + stereotype
+		};
+	}
 	if (node.type === 'inheritance') return INHERITANCE_SIZE;
 	if (node.type === 'component' && isPerson(node.componentType)) {
 		// A silhouette: the avatar over the name and the role (the longest role, Customer, fits in 100px).
