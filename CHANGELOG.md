@@ -6,6 +6,31 @@ date: 2026-11-20
 
 # Changelog
 
+## v0.6.0 — 2026-12-19
+
+SQL Views on MCDs, an example Project for newcomers, redrawn tabs, and browser tabs that stay in step.
+
+### Added
+
+- MCDs: Views, named PostgreSQL queries drawn beside the Entities, Associations and Views they read, with the columns they give; plain or materialized, written in the script after the tables, in the MLD, both Notations and the images, and over MCP (`add_view`, `set_view`)
+- MCDs: the MLD warns when a View's query and what it is linked to disagree
+- Server: `EXAMPLE_PROJECT=on`, off by default, gives each browser once its own example Project, a festival's ticketing as a System design diagram and an MCD; on in `docker-compose.public.yml`
+- A Project open in several tabs of a browser shows each edit in all of them, without a reload; so does the Project list
+- Enter and Space open the Diagram's tab that has the focus
+
+### Changed
+
+- The Diagrams' tabs are redrawn: the open one stands out, a picture shows each kind, and one New Diagram button offers both
+- Deleting a Diagram from its tab asks first; with Rename and Duplicate, it is in the tab's "⋯" menu
+- MCDs using Views need this version: an older one leaves them out, and refuses a JSON file holding one
+
+### Fixed
+
+- A node being dragged or resized no longer jumps back when someone else edits the Project
+- A Project deleted in one tab no longer comes back empty from another
+- On phones, a deletion to confirm or a name being typed no longer passes to another Diagram when someone else deletes the open one
+- Dependencies updated for known vulnerabilities, one critical (`cross-spawn`, `minimatch`)
+
 ## v0.5.0 — 2026-12-09
 
 Connections arranged by hand, tabs in any order, PostgreSQL types on MCDs, bounded storage, and an interface that works better from the keyboard.
