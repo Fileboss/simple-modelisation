@@ -357,14 +357,14 @@
       "createdAt": 1797698761121,
       "nodes": [
         {
-          "id": "6665ce45-9cb5-4a18-b21d-f269168fe30a",
+          "id": "08b0168b-f7d6-42b7-8f33-ae96301e695a",
           "type": "entity",
           "x": -60,
-          "y": -62,
+          "y": -63,
           "name": "Festival",
           "attributes": [
             {
-              "id": "98c352dd-f750-4006-83dd-abbe2a832d69",
+              "id": "f3ca4c70-cf43-408a-a3d1-d9443d1cfdd9",
               "name": "id",
               "identifier": true,
               "type": {
@@ -373,7 +373,7 @@
               "optional": false
             },
             {
-              "id": "73869576-2341-4227-92d2-fe21ca867ab3",
+              "id": "98c352dd-f750-4006-83dd-abbe2a832d69",
               "name": "name",
               "identifier": false,
               "type": {
@@ -383,7 +383,7 @@
               "optional": false
             },
             {
-              "id": "65038ee6-2338-4d49-8d05-2979cda9ac72",
+              "id": "73869576-2341-4227-92d2-fe21ca867ab3",
               "name": "city",
               "identifier": false,
               "type": {
@@ -393,7 +393,7 @@
               "optional": false
             },
             {
-              "id": "0aef7299-8518-4785-b587-4491a22f4922",
+              "id": "65038ee6-2338-4d49-8d05-2979cda9ac72",
               "name": "starts_on",
               "identifier": false,
               "type": {
@@ -402,7 +402,7 @@
               "optional": false
             },
             {
-              "id": "c4bd39b9-9984-49b7-882c-26f3781a98fe",
+              "id": "0aef7299-8518-4785-b587-4491a22f4922",
               "name": "ends_on",
               "identifier": false,
               "type": {
@@ -414,14 +414,14 @@
           ]
         },
         {
-          "id": "b09f9b31-6de0-477b-8588-65ec3e2fa100",
+          "id": "c4bd39b9-9984-49b7-882c-26f3781a98fe",
           "type": "entity",
-          "x": 430,
-          "y": -45,
+          "x": 378,
+          "y": -46,
           "name": "Stage",
           "attributes": [
             {
-              "id": "5b2cc796-52b0-4be1-b96c-178a159db924",
+              "id": "ad880dac-d04d-4b2a-abec-5885a3ee2ae4",
               "name": "number",
               "identifier": true,
               "type": {
@@ -430,7 +430,7 @@
               "optional": false
             },
             {
-              "id": "19fdc119-41ab-4d7a-aedb-7986c43d98fc",
+              "id": "5b2cc796-52b0-4be1-b96c-178a159db924",
               "name": "name",
               "identifier": false,
               "type": {
@@ -440,7 +440,7 @@
               "optional": false
             },
             {
-              "id": "052eb020-aca1-498f-89cc-14c4a092cb66",
+              "id": "19fdc119-41ab-4d7a-aedb-7986c43d98fc",
               "name": "capacity",
               "identifier": false,
               "type": {
@@ -453,14 +453,14 @@
           "comment": "Numbered within its festival"
         },
         {
-          "id": "ffb30c57-63b5-457d-8a91-3f4e561e1b1e",
+          "id": "052eb020-aca1-498f-89cc-14c4a092cb66",
           "type": "entity",
-          "x": 686,
-          "y": 115,
+          "x": 617,
+          "y": 116,
           "name": "Time slot",
           "attributes": [
             {
-              "id": "5843a8be-ae85-4d0d-b6a8-6335ceaaeb22",
+              "id": "a63f0d28-f4cb-4a5e-ae3f-12f055260d9e",
               "name": "id",
               "identifier": true,
               "type": {
@@ -469,7 +469,7 @@
               "optional": false
             },
             {
-              "id": "35f59505-a145-4624-a05e-ca68af70b9a5",
+              "id": "5843a8be-ae85-4d0d-b6a8-6335ceaaeb22",
               "name": "starts_at",
               "identifier": false,
               "type": {
@@ -478,7 +478,7 @@
               "optional": false
             },
             {
-              "id": "1b454ba7-9b30-4b00-aab6-9e94a6f93fe1",
+              "id": "35f59505-a145-4624-a05e-ca68af70b9a5",
               "name": "minutes",
               "identifier": false,
               "type": {
@@ -490,14 +490,14 @@
           ]
         },
         {
-          "id": "aae8020f-2c29-45bb-95c1-f48324890551",
+          "id": "1b454ba7-9b30-4b00-aab6-9e94a6f93fe1",
           "type": "entity",
-          "x": 942,
+          "x": 839,
           "y": -53,
           "name": "Artist",
           "attributes": [
             {
-              "id": "feb20a9e-0c8c-4efa-8800-499a2c892b7c",
+              "id": "4151af68-a2d1-4930-9f54-a6c256225132",
               "name": "id",
               "identifier": true,
               "type": {
@@ -506,7 +506,7 @@
               "optional": false
             },
             {
-              "id": "c1fe8a5b-3a7e-4d74-8d19-3416553f58ec",
+              "id": "feb20a9e-0c8c-4efa-8800-499a2c892b7c",
               "name": "name",
               "identifier": false,
               "type": {
@@ -517,7 +517,7 @@
               "unique": true
             },
             {
-              "id": "29e9660b-b989-4bba-aeb2-7f03408761fd",
+              "id": "c1fe8a5b-3a7e-4d74-8d19-3416553f58ec",
               "name": "country",
               "identifier": false,
               "type": {
@@ -527,7 +527,7 @@
               "optional": true
             },
             {
-              "id": "94e596d7-db50-40a5-ab9e-00ea1b658cea",
+              "id": "29e9660b-b989-4bba-aeb2-7f03408761fd",
               "name": "rider",
               "identifier": false,
               "type": {
@@ -539,22 +539,22 @@
           ]
         },
         {
-          "id": "2126cfac-ac36-43d1-8170-4f18d79ce0ac",
+          "id": "94e596d7-db50-40a5-ab9e-00ea1b658cea",
           "type": "association",
-          "x": 200,
-          "y": -24,
+          "x": 198,
+          "y": -25,
           "name": "HAS",
           "attributes": []
         },
         {
-          "id": "10c01ccb-1ac2-432a-9847-3270de335a0a",
+          "id": "e100fbdb-5dac-4d19-b9d2-712f69e0e062",
           "type": "association",
-          "x": 693,
+          "x": 623,
           "y": -28,
           "name": "PERFORMS",
           "attributes": [
             {
-              "id": "76a20203-1ee6-4280-a710-fb125f4b7c54",
+              "id": "92ee7f40-d652-4c98-b5e0-8ac96154433f",
               "name": "fee",
               "identifier": false,
               "type": {
@@ -568,26 +568,26 @@
           ]
         },
         {
-          "id": "75324726-8fb2-4f81-aabd-f2fab5b41617",
+          "id": "76a20203-1ee6-4280-a710-fb125f4b7c54",
           "type": "cif",
-          "x": 724,
-          "y": -92,
-          "association": "10c01ccb-1ac2-432a-9847-3270de335a0a",
+          "x": 500,
+          "y": 78,
+          "association": "e100fbdb-5dac-4d19-b9d2-712f69e0e062",
           "determinants": [
-            "5e10a3ef-4302-4368-8d6f-9ca26f6b99f5",
-            "aae407f2-a792-432f-979c-08d2cb0a65de"
+            "10c01ccb-1ac2-432a-9847-3270de335a0a",
+            "5e10a3ef-4302-4368-8d6f-9ca26f6b99f5"
           ],
-          "determined": "92ee7f40-d652-4c98-b5e0-8ac96154433f"
+          "determined": "aae407f2-a792-432f-979c-08d2cb0a65de"
         },
         {
-          "id": "6d91c555-f7d7-48f5-bf3b-c58a1310d844",
+          "id": "75324726-8fb2-4f81-aabd-f2fab5b41617",
           "type": "entity",
           "x": -60,
-          "y": 330,
+          "y": 331,
           "name": "Ticket type",
           "attributes": [
             {
-              "id": "864a0840-a97d-4d67-97b6-1d925e6eb286",
+              "id": "fe73b3fa-e53a-45f9-a49d-8c8fe6a24a55",
               "name": "id",
               "identifier": true,
               "type": {
@@ -596,7 +596,7 @@
               "optional": false
             },
             {
-              "id": "254a7b13-5104-47d9-9919-0fde693717d2",
+              "id": "864a0840-a97d-4d67-97b6-1d925e6eb286",
               "name": "name",
               "identifier": false,
               "type": {
@@ -606,7 +606,7 @@
               "optional": false
             },
             {
-              "id": "ba65831c-acf0-49ac-a819-ba80b88040f3",
+              "id": "254a7b13-5104-47d9-9919-0fde693717d2",
               "name": "price",
               "identifier": false,
               "type": {
@@ -618,7 +618,7 @@
               "check": "price >= 0"
             },
             {
-              "id": "e34f57c8-4a26-4bfa-83c9-3541b98bb564",
+              "id": "ba65831c-acf0-49ac-a819-ba80b88040f3",
               "name": "quota",
               "identifier": false,
               "type": {
@@ -628,7 +628,7 @@
               "check": "quota > 0"
             },
             {
-              "id": "0079ee42-7947-449e-aafc-56ad9a5cbb61",
+              "id": "e34f57c8-4a26-4bfa-83c9-3541b98bb564",
               "name": "valid_from",
               "identifier": false,
               "type": {
@@ -637,7 +637,7 @@
               "optional": false
             },
             {
-              "id": "2f19ff73-48b8-4a33-9a45-b40f4bb65be5",
+              "id": "0079ee42-7947-449e-aafc-56ad9a5cbb61",
               "name": "valid_until",
               "identifier": false,
               "type": {
@@ -650,14 +650,14 @@
           "comment": "Day pass, weekend pass, VIP…"
         },
         {
-          "id": "50200008-879b-4514-94f6-a7727b1b5baa",
+          "id": "2f19ff73-48b8-4a33-9a45-b40f4bb65be5",
           "type": "entity",
-          "x": 430,
+          "x": 378,
           "y": 624,
           "name": "Ticket",
           "attributes": [
             {
-              "id": "a3ef73c8-4f04-46e6-9ea0-6726d4d559a5",
+              "id": "02412a6c-c4d4-4c5c-9524-46a199cf432c",
               "name": "id",
               "identifier": true,
               "type": {
@@ -667,7 +667,7 @@
               "comment": "Printed as the QR code"
             },
             {
-              "id": "535e9209-3690-494d-adff-a14d1befa311",
+              "id": "a3ef73c8-4f04-46e6-9ea0-6726d4d559a5",
               "name": "issued_at",
               "identifier": false,
               "type": {
@@ -679,14 +679,14 @@
           "comment": "Made once its order is paid"
         },
         {
-          "id": "f081fed9-489a-4eed-8092-4c211ca1eb2a",
+          "id": "535e9209-3690-494d-adff-a14d1befa311",
           "type": "entity",
-          "x": 1162,
+          "x": 1114,
           "y": 355,
           "name": "Order",
           "attributes": [
             {
-              "id": "306c5894-ea74-44ff-b463-0fbbcc984a12",
+              "id": "1b0aeda4-1405-49df-996d-7f6d482eb56c",
               "name": "id",
               "identifier": true,
               "type": {
@@ -695,7 +695,7 @@
               "optional": false
             },
             {
-              "id": "51dbf594-d94a-44e9-9107-965898a3af16",
+              "id": "306c5894-ea74-44ff-b463-0fbbcc984a12",
               "name": "placed_at",
               "identifier": false,
               "type": {
@@ -704,7 +704,7 @@
               "optional": false
             },
             {
-              "id": "5a493b4f-aeaa-41f6-afac-694d5bd2ad33",
+              "id": "51dbf594-d94a-44e9-9107-965898a3af16",
               "name": "status",
               "identifier": false,
               "type": {
@@ -717,14 +717,14 @@
           ]
         },
         {
-          "id": "ed6a6031-fa78-4242-8e65-9f668467cbe5",
+          "id": "5a493b4f-aeaa-41f6-afac-694d5bd2ad33",
           "type": "entity",
-          "x": 430,
-          "y": 355,
+          "x": 380,
+          "y": 356,
           "name": "Order line",
           "attributes": [
             {
-              "id": "e84ee8d3-f1a7-4bc4-871f-52ef83923fb3",
+              "id": "67b05d64-0c56-4ea9-ab05-102e42664e67",
               "name": "number",
               "identifier": true,
               "type": {
@@ -733,7 +733,7 @@
               "optional": false
             },
             {
-              "id": "4e387829-7a8e-41f0-a006-bdb5f76d6485",
+              "id": "e84ee8d3-f1a7-4bc4-871f-52ef83923fb3",
               "name": "quantity",
               "identifier": false,
               "type": {
@@ -743,7 +743,7 @@
               "check": "quantity > 0"
             },
             {
-              "id": "392043d2-36ee-4747-b5cc-674b0e3c4457",
+              "id": "4e387829-7a8e-41f0-a006-bdb5f76d6485",
               "name": "unit_price",
               "identifier": false,
               "type": {
@@ -759,14 +759,14 @@
           "comment": "What to issue once the order is paid"
         },
         {
-          "id": "087a42f8-736b-43a3-8546-283cf5ff2765",
+          "id": "392043d2-36ee-4747-b5cc-674b0e3c4457",
           "type": "entity",
-          "x": 796,
+          "x": 750,
           "y": 615,
           "name": "Scan",
           "attributes": [
             {
-              "id": "8c0d7429-6c05-4c9b-925d-091bb234cedf",
+              "id": "d9782a87-4067-4ea1-8f05-96d39c7c12a9",
               "name": "id",
               "identifier": true,
               "type": {
@@ -775,7 +775,7 @@
               "optional": false
             },
             {
-              "id": "bfed5649-8728-47ac-8d62-97dea56ae282",
+              "id": "8c0d7429-6c05-4c9b-925d-091bb234cedf",
               "name": "scanned_at",
               "identifier": false,
               "type": {
@@ -784,7 +784,7 @@
               "optional": false
             },
             {
-              "id": "d28bc612-e073-45af-80e5-18a8a62393cc",
+              "id": "bfed5649-8728-47ac-8d62-97dea56ae282",
               "name": "gate",
               "identifier": false,
               "type": {
@@ -797,14 +797,14 @@
           "comment": "One per entry: a weekend pass has several"
         },
         {
-          "id": "e4197d70-8449-4c3e-a87a-22c4a220eab8",
+          "id": "d28bc612-e073-45af-80e5-18a8a62393cc",
           "type": "entity",
-          "x": 1162,
-          "y": -53,
+          "x": 1114,
+          "y": 48,
           "name": "Payment",
           "attributes": [
             {
-              "id": "3f915854-afe3-4331-98e6-efdd0bb46325",
+              "id": "d38af00c-44ce-44b6-8674-0d3d4ae5ad02",
               "name": "id",
               "identifier": true,
               "type": {
@@ -813,7 +813,7 @@
               "optional": false
             },
             {
-              "id": "86a3aa70-122d-428a-9da3-9f301591535b",
+              "id": "3f915854-afe3-4331-98e6-efdd0bb46325",
               "name": "stripe_ref",
               "identifier": false,
               "type": {
@@ -824,7 +824,7 @@
               "unique": true
             },
             {
-              "id": "c8f09f4d-7e0e-465d-943e-b681573f85a0",
+              "id": "86a3aa70-122d-428a-9da3-9f301591535b",
               "name": "amount",
               "identifier": false,
               "type": {
@@ -836,7 +836,7 @@
               "check": "amount > 0"
             },
             {
-              "id": "e46dac95-c2aa-4703-bc0a-88db7f40beae",
+              "id": "c8f09f4d-7e0e-465d-943e-b681573f85a0",
               "name": "paid_at",
               "identifier": false,
               "type": {
@@ -847,54 +847,54 @@
           ]
         },
         {
-          "id": "78cc0ab4-6ce2-4b98-9419-2e09fed98701",
+          "id": "e46dac95-c2aa-4703-bc0a-88db7f40beae",
           "type": "association",
           "x": -45,
-          "y": 233,
+          "y": 235,
           "name": "OFFERS",
           "attributes": []
         },
         {
-          "id": "7f776883-a558-4540-b3de-3bb71307c4a3",
+          "id": "47be51df-ee76-4bbb-9110-11cc7999a320",
           "type": "association",
-          "x": 200,
-          "y": 376,
+          "x": 198,
+          "y": 377,
           "name": "IS FOR",
           "attributes": []
         },
         {
-          "id": "1f4352e6-9441-4d1b-9fb2-f463c8ed06fa",
+          "id": "ace692fb-c9bb-4fb5-bc7b-76972c4ecef5",
           "type": "association",
-          "x": 805,
+          "x": 759,
           "y": 376,
           "name": "CONTAINS",
           "attributes": []
         },
         {
-          "id": "9d9215a8-cd0d-4f83-be16-45f6541d097e",
+          "id": "18067d71-a7a7-4e07-a18c-64e78eb2bc64",
           "type": "association",
-          "x": 445,
-          "y": 506,
+          "x": 395,
+          "y": 510,
           "name": "ISSUES",
           "attributes": []
         },
         {
-          "id": "ff85be50-a5ee-4990-b34b-db19aae64c6a",
+          "id": "52ffdf8c-9d2e-468c-a742-492453d4aa67",
           "type": "association",
-          "x": 1177,
-          "y": 233,
+          "x": 1129,
+          "y": 235,
           "name": "SETTLES",
           "attributes": []
         },
         {
-          "id": "0afd1a27-31d5-481c-a453-2436805b0bb5",
+          "id": "dc714552-80ff-43dd-b260-5177f18796b6",
           "type": "entity",
-          "x": 1608,
+          "x": 1560,
           "y": 624,
           "name": "Staff",
           "attributes": [
             {
-              "id": "fdbefb8f-e68b-4351-a767-6ac99d5a3bcc",
+              "id": "a09baf82-3978-40f9-b6b9-3a7854f680a9",
               "name": "badge_number",
               "identifier": false,
               "type": {
@@ -905,7 +905,7 @@
               "unique": true
             },
             {
-              "id": "429ab638-4772-48bf-b6ee-4c754a4b431a",
+              "id": "fdbefb8f-e68b-4351-a767-6ac99d5a3bcc",
               "name": "role",
               "identifier": false,
               "type": {
@@ -918,14 +918,14 @@
           ]
         },
         {
-          "id": "4b225528-2b4e-459c-a3a2-36840a4c604d",
+          "id": "429ab638-4772-48bf-b6ee-4c754a4b431a",
           "type": "entity",
-          "x": 1608,
+          "x": 1560,
           "y": 372,
           "name": "Customer",
           "attributes": [
             {
-              "id": "ecbfde4a-7b36-46d2-8e9d-40be3f49b210",
+              "id": "ba0710ca-2204-4204-ab96-40c44ca018e1",
               "name": "phone",
               "identifier": false,
               "type": {
@@ -937,14 +937,14 @@
           ]
         },
         {
-          "id": "017a7692-4347-48a1-8c4a-cebfd10b35d6",
+          "id": "ecbfde4a-7b36-46d2-8e9d-40be3f49b210",
           "type": "entity",
-          "x": 1385,
-          "y": 477,
+          "x": 1340,
+          "y": 476,
           "name": "Account",
           "attributes": [
             {
-              "id": "0e8ba0e6-2253-416f-92a2-aebc52a5d3d2",
+              "id": "d72d4f4d-4b5b-4fcc-a3f0-40d0b26968ee",
               "name": "id",
               "identifier": true,
               "type": {
@@ -953,7 +953,7 @@
               "optional": false
             },
             {
-              "id": "04066189-16d4-4663-9832-ee10dec3bcbd",
+              "id": "0e8ba0e6-2253-416f-92a2-aebc52a5d3d2",
               "name": "email",
               "identifier": false,
               "type": {
@@ -964,7 +964,7 @@
               "unique": true
             },
             {
-              "id": "d9d14720-3640-4445-b435-981546852aab",
+              "id": "04066189-16d4-4663-9832-ee10dec3bcbd",
               "name": "full_name",
               "identifier": false,
               "type": {
@@ -974,7 +974,7 @@
               "optional": false
             },
             {
-              "id": "6ce0ca57-51ba-446e-a5fd-02d83870e457",
+              "id": "d9d14720-3640-4445-b435-981546852aab",
               "name": "password_hash",
               "identifier": false,
               "type": {
@@ -986,39 +986,39 @@
           ]
         },
         {
-          "id": "5be52197-f725-4bfb-aa9c-432225c5723b",
+          "id": "6ce0ca57-51ba-446e-a5fd-02d83870e457",
           "type": "inheritance",
-          "x": 1640,
+          "x": 1592,
           "y": 510,
-          "parent": "017a7692-4347-48a1-8c4a-cebfd10b35d6",
+          "parent": "ecbfde4a-7b36-46d2-8e9d-40be3f49b210",
           "constraint": "XT"
         },
         {
-          "id": "cbf98405-fd2c-4540-a988-3b5c5c219449",
+          "id": "8c5ee7a4-de1b-4c69-ad6f-6939687ae359",
           "type": "association",
-          "x": 628,
+          "x": 586,
           "y": 636,
           "name": "READS",
           "attributes": []
         },
         {
-          "id": "d8e217dc-fc99-40ce-b8b7-02e9f8aa209f",
+          "id": "b2684596-5de8-48b8-8f79-d1c915568c51",
           "type": "association",
-          "x": 1177,
+          "x": 1129,
           "y": 636,
           "name": "MAKES",
           "attributes": []
         },
         {
-          "id": "c80326e4-89de-4afb-bdab-86b12df0d1b8",
+          "id": "e41df0b8-2351-4274-b05d-e63235545b78",
           "type": "association",
-          "x": 1400,
+          "x": 1355,
           "y": 376,
           "name": "PLACES",
           "attributes": []
         },
         {
-          "id": "9f7bc0a7-f92b-40e2-9ea4-735ef24426cb",
+          "id": "e65fb751-4548-4a77-b51b-15dc7d858fc7",
           "type": "view",
           "x": -70,
           "y": 597,
@@ -1027,251 +1027,251 @@
           "comment": "What the organizer follows: sales and revenue per ticket type"
         },
         {
-          "id": "54b07f2b-a588-4971-bdd9-28f67c4fd498",
+          "id": "232cb06e-6272-4e5c-bea3-3657fab75ad3",
           "type": "area",
-          "label": "Line-up",
           "x": -100,
           "y": -125,
-          "width": 1202,
+          "label": "Line-up",
+          "width": 1160,
           "height": 350
+        },
+        {
+          "id": "54b07f2b-a588-4971-bdd9-28f67c4fd498",
+          "type": "area",
+          "x": 1080,
+          "y": 10,
+          "label": "Stripe",
+          "width": 200,
+          "height": 180,
+          "color": "yellow"
         },
         {
           "id": "30ce89ce-b262-4274-bfea-38571784d780",
           "type": "area",
-          "label": "Stripe",
-          "x": 1122,
-          "y": -125,
-          "width": 200,
-          "height": 350,
-          "color": "yellow"
-        },
-        {
-          "id": "d8b78541-9863-4201-8469-fdc7bb1a6c87",
-          "type": "area",
-          "label": "Sales",
           "x": -100,
           "y": 290,
-          "width": 1422,
+          "label": "Sales",
+          "width": 1380,
           "height": 200,
           "color": "teal"
         },
         {
-          "id": "2961e92f-24af-4e71-89a9-cf4f15945968",
+          "id": "d8b78541-9863-4201-8469-fdc7bb1a6c87",
           "type": "area",
-          "label": "Entry",
-          "x": 390,
+          "x": 340,
           "y": 585,
-          "width": 566,
+          "label": "Entry",
+          "width": 570,
           "height": 145,
           "color": "green"
         },
         {
-          "id": "c27cee04-e727-4ee1-8ebd-c4bb9434269d",
+          "id": "2961e92f-24af-4e71-89a9-cf4f15945968",
           "type": "area",
+          "x": 1300,
+          "y": 330,
           "label": "Accounts",
-          "x": 1342,
-          "y": 290,
-          "width": 429,
-          "height": 440,
+          "width": 420,
+          "height": 400,
           "color": "orange"
+        },
+        {
+          "id": "c27cee04-e727-4ee1-8ebd-c4bb9434269d",
+          "type": "note",
+          "x": 850,
+          "y": 90,
+          "text": "One stage and one time slot give one artist: the CIF keeps it out of the key.",
+          "width": 170
         },
         {
           "id": "037d8aea-3070-482a-9378-b49569fe1862",
           "type": "note",
-          "x": 370,
-          "y": 105,
-          "text": "One stage and one time slot give one artist: the CIF keeps it out of the key.",
-          "width": 240
-        },
-        {
-          "id": "0b9773cc-0cec-44e9-966d-352a82b538b1",
-          "type": "note",
-          "x": 1092,
-          "y": 505,
-          "text": "A Ticket exists only once its Order is paid; until then Redis holds the place (System design).",
-          "width": 230,
-          "color": "green"
+          "x": 955,
+          "y": 510,
+          "text": "A Ticket exists only once its Order is paid. Until then Redis holds the places: see the System design tab.",
+          "color": "green",
+          "width": 300
         }
       ],
       "edges": [
         {
-          "id": "b19e8934-fe5e-4a99-b17b-c29621af2401",
+          "id": "2126cfac-ac36-43d1-8170-4f18d79ce0ac",
           "type": "leg",
-          "source": "2126cfac-ac36-43d1-8170-4f18d79ce0ac",
-          "target": "6665ce45-9cb5-4a18-b21d-f269168fe30a",
+          "source": "94e596d7-db50-40a5-ab9e-00ea1b658cea",
+          "target": "08b0168b-f7d6-42b7-8f33-ae96301e695a",
           "cardinality": "1,n"
         },
         {
-          "id": "e100fbdb-5dac-4d19-b9d2-712f69e0e062",
+          "id": "b19e8934-fe5e-4a99-b17b-c29621af2401",
           "type": "leg",
-          "source": "2126cfac-ac36-43d1-8170-4f18d79ce0ac",
-          "target": "b09f9b31-6de0-477b-8588-65ec3e2fa100",
+          "source": "94e596d7-db50-40a5-ab9e-00ea1b658cea",
+          "target": "c4bd39b9-9984-49b7-882c-26f3781a98fe",
           "cardinality": "1,1",
           "relative": true
         },
         {
+          "id": "10c01ccb-1ac2-432a-9847-3270de335a0a",
+          "type": "leg",
+          "source": "e100fbdb-5dac-4d19-b9d2-712f69e0e062",
+          "target": "c4bd39b9-9984-49b7-882c-26f3781a98fe",
+          "cardinality": "0,n"
+        },
+        {
           "id": "5e10a3ef-4302-4368-8d6f-9ca26f6b99f5",
           "type": "leg",
-          "source": "10c01ccb-1ac2-432a-9847-3270de335a0a",
-          "target": "b09f9b31-6de0-477b-8588-65ec3e2fa100",
+          "source": "e100fbdb-5dac-4d19-b9d2-712f69e0e062",
+          "target": "052eb020-aca1-498f-89cc-14c4a092cb66",
           "cardinality": "0,n"
         },
         {
           "id": "aae407f2-a792-432f-979c-08d2cb0a65de",
           "type": "leg",
-          "source": "10c01ccb-1ac2-432a-9847-3270de335a0a",
-          "target": "ffb30c57-63b5-457d-8a91-3f4e561e1b1e",
+          "source": "e100fbdb-5dac-4d19-b9d2-712f69e0e062",
+          "target": "1b454ba7-9b30-4b00-aab6-9e94a6f93fe1",
           "cardinality": "0,n"
         },
         {
-          "id": "92ee7f40-d652-4c98-b5e0-8ac96154433f",
+          "id": "78cc0ab4-6ce2-4b98-9419-2e09fed98701",
           "type": "leg",
-          "source": "10c01ccb-1ac2-432a-9847-3270de335a0a",
-          "target": "aae8020f-2c29-45bb-95c1-f48324890551",
-          "cardinality": "0,n"
+          "source": "e46dac95-c2aa-4703-bc0a-88db7f40beae",
+          "target": "08b0168b-f7d6-42b7-8f33-ae96301e695a",
+          "cardinality": "1,n"
         },
         {
           "id": "e481aed3-cb5b-4af7-9b40-7f96010a27d4",
           "type": "leg",
-          "source": "78cc0ab4-6ce2-4b98-9419-2e09fed98701",
-          "target": "6665ce45-9cb5-4a18-b21d-f269168fe30a",
-          "cardinality": "1,n"
+          "source": "e46dac95-c2aa-4703-bc0a-88db7f40beae",
+          "target": "75324726-8fb2-4f81-aabd-f2fab5b41617",
+          "cardinality": "1,1"
         },
         {
-          "id": "47be51df-ee76-4bbb-9110-11cc7999a320",
+          "id": "7f776883-a558-4540-b3de-3bb71307c4a3",
           "type": "leg",
-          "source": "78cc0ab4-6ce2-4b98-9419-2e09fed98701",
-          "target": "6d91c555-f7d7-48f5-bf3b-c58a1310d844",
+          "source": "47be51df-ee76-4bbb-9110-11cc7999a320",
+          "target": "5a493b4f-aeaa-41f6-afac-694d5bd2ad33",
           "cardinality": "1,1"
         },
         {
           "id": "2c5e2c28-7ee3-4f9f-82bb-15223f9810d6",
           "type": "leg",
-          "source": "7f776883-a558-4540-b3de-3bb71307c4a3",
-          "target": "ed6a6031-fa78-4242-8e65-9f668467cbe5",
-          "cardinality": "1,1"
+          "source": "47be51df-ee76-4bbb-9110-11cc7999a320",
+          "target": "75324726-8fb2-4f81-aabd-f2fab5b41617",
+          "cardinality": "0,n"
         },
         {
-          "id": "ace692fb-c9bb-4fb5-bc7b-76972c4ecef5",
+          "id": "1f4352e6-9441-4d1b-9fb2-f463c8ed06fa",
           "type": "leg",
-          "source": "7f776883-a558-4540-b3de-3bb71307c4a3",
-          "target": "6d91c555-f7d7-48f5-bf3b-c58a1310d844",
-          "cardinality": "0,n"
+          "source": "ace692fb-c9bb-4fb5-bc7b-76972c4ecef5",
+          "target": "535e9209-3690-494d-adff-a14d1befa311",
+          "cardinality": "1,n"
         },
         {
           "id": "6367e495-ae9a-402e-acb1-e68fc4f87da0",
           "type": "leg",
-          "source": "1f4352e6-9441-4d1b-9fb2-f463c8ed06fa",
-          "target": "f081fed9-489a-4eed-8092-4c211ca1eb2a",
-          "cardinality": "1,n"
-        },
-        {
-          "id": "18067d71-a7a7-4e07-a18c-64e78eb2bc64",
-          "type": "leg",
-          "source": "1f4352e6-9441-4d1b-9fb2-f463c8ed06fa",
-          "target": "ed6a6031-fa78-4242-8e65-9f668467cbe5",
+          "source": "ace692fb-c9bb-4fb5-bc7b-76972c4ecef5",
+          "target": "5a493b4f-aeaa-41f6-afac-694d5bd2ad33",
           "cardinality": "1,1",
           "relative": true
         },
         {
-          "id": "113f6422-2f2e-4a3c-80e2-1f0706fd6cec",
+          "id": "9d9215a8-cd0d-4f83-be16-45f6541d097e",
           "type": "leg",
-          "source": "9d9215a8-cd0d-4f83-be16-45f6541d097e",
-          "target": "ed6a6031-fa78-4242-8e65-9f668467cbe5",
+          "source": "18067d71-a7a7-4e07-a18c-64e78eb2bc64",
+          "target": "5a493b4f-aeaa-41f6-afac-694d5bd2ad33",
           "cardinality": "0,n"
         },
         {
-          "id": "52ffdf8c-9d2e-468c-a742-492453d4aa67",
+          "id": "113f6422-2f2e-4a3c-80e2-1f0706fd6cec",
           "type": "leg",
-          "source": "9d9215a8-cd0d-4f83-be16-45f6541d097e",
-          "target": "50200008-879b-4514-94f6-a7727b1b5baa",
+          "source": "18067d71-a7a7-4e07-a18c-64e78eb2bc64",
+          "target": "2f19ff73-48b8-4a33-9a45-b40f4bb65be5",
+          "cardinality": "1,1"
+        },
+        {
+          "id": "ff85be50-a5ee-4990-b34b-db19aae64c6a",
+          "type": "leg",
+          "source": "52ffdf8c-9d2e-468c-a742-492453d4aa67",
+          "target": "d28bc612-e073-45af-80e5-18a8a62393cc",
           "cardinality": "1,1"
         },
         {
           "id": "7845f999-9613-4b22-a2cf-ab713a369831",
           "type": "leg",
-          "source": "ff85be50-a5ee-4990-b34b-db19aae64c6a",
-          "target": "e4197d70-8449-4c3e-a87a-22c4a220eab8",
-          "cardinality": "1,1"
+          "source": "52ffdf8c-9d2e-468c-a742-492453d4aa67",
+          "target": "535e9209-3690-494d-adff-a14d1befa311",
+          "cardinality": "0,n"
         },
         {
-          "id": "dc714552-80ff-43dd-b260-5177f18796b6",
-          "type": "leg",
-          "source": "ff85be50-a5ee-4990-b34b-db19aae64c6a",
-          "target": "f081fed9-489a-4eed-8092-4c211ca1eb2a",
-          "cardinality": "0,n"
+          "id": "5be52197-f725-4bfb-aa9c-432225c5723b",
+          "type": "isa",
+          "source": "6ce0ca57-51ba-446e-a5fd-02d83870e457",
+          "target": "429ab638-4772-48bf-b6ee-4c754a4b431a"
         },
         {
           "id": "0653430d-7624-41c5-82e7-347e3b871a93",
           "type": "isa",
-          "source": "5be52197-f725-4bfb-aa9c-432225c5723b",
-          "target": "4b225528-2b4e-459c-a3a2-36840a4c604d"
+          "source": "6ce0ca57-51ba-446e-a5fd-02d83870e457",
+          "target": "dc714552-80ff-43dd-b260-5177f18796b6"
         },
         {
-          "id": "8c5ee7a4-de1b-4c69-ad6f-6939687ae359",
-          "type": "isa",
-          "source": "5be52197-f725-4bfb-aa9c-432225c5723b",
-          "target": "0afd1a27-31d5-481c-a453-2436805b0bb5"
+          "id": "cbf98405-fd2c-4540-a988-3b5c5c219449",
+          "type": "leg",
+          "source": "8c5ee7a4-de1b-4c69-ad6f-6939687ae359",
+          "target": "392043d2-36ee-4747-b5cc-674b0e3c4457",
+          "cardinality": "1,1"
         },
         {
           "id": "63d6519d-623a-4167-b445-c1b486bfb5dd",
           "type": "leg",
-          "source": "cbf98405-fd2c-4540-a988-3b5c5c219449",
-          "target": "087a42f8-736b-43a3-8546-283cf5ff2765",
-          "cardinality": "1,1"
+          "source": "8c5ee7a4-de1b-4c69-ad6f-6939687ae359",
+          "target": "2f19ff73-48b8-4a33-9a45-b40f4bb65be5",
+          "cardinality": "0,n"
         },
         {
-          "id": "b2684596-5de8-48b8-8f79-d1c915568c51",
+          "id": "d8e217dc-fc99-40ce-b8b7-02e9f8aa209f",
           "type": "leg",
-          "source": "cbf98405-fd2c-4540-a988-3b5c5c219449",
-          "target": "50200008-879b-4514-94f6-a7727b1b5baa",
+          "source": "b2684596-5de8-48b8-8f79-d1c915568c51",
+          "target": "dc714552-80ff-43dd-b260-5177f18796b6",
           "cardinality": "0,n"
         },
         {
           "id": "b4393d19-0e70-4103-ae52-ac1ede3e3883",
           "type": "leg",
-          "source": "d8e217dc-fc99-40ce-b8b7-02e9f8aa209f",
-          "target": "0afd1a27-31d5-481c-a453-2436805b0bb5",
-          "cardinality": "0,n"
+          "source": "b2684596-5de8-48b8-8f79-d1c915568c51",
+          "target": "392043d2-36ee-4747-b5cc-674b0e3c4457",
+          "cardinality": "1,1"
         },
         {
-          "id": "e41df0b8-2351-4274-b05d-e63235545b78",
+          "id": "c80326e4-89de-4afb-bdab-86b12df0d1b8",
           "type": "leg",
-          "source": "d8e217dc-fc99-40ce-b8b7-02e9f8aa209f",
-          "target": "087a42f8-736b-43a3-8546-283cf5ff2765",
-          "cardinality": "1,1"
+          "source": "e41df0b8-2351-4274-b05d-e63235545b78",
+          "target": "429ab638-4772-48bf-b6ee-4c754a4b431a",
+          "cardinality": "0,n"
         },
         {
           "id": "7e1d9689-4f7a-4033-95cf-24e6b6d5a03f",
           "type": "leg",
-          "source": "c80326e4-89de-4afb-bdab-86b12df0d1b8",
-          "target": "4b225528-2b4e-459c-a3a2-36840a4c604d",
-          "cardinality": "0,n"
+          "source": "e41df0b8-2351-4274-b05d-e63235545b78",
+          "target": "535e9209-3690-494d-adff-a14d1befa311",
+          "cardinality": "1,1"
         },
         {
-          "id": "e65fb751-4548-4a77-b51b-15dc7d858fc7",
-          "type": "leg",
-          "source": "c80326e4-89de-4afb-bdab-86b12df0d1b8",
-          "target": "f081fed9-489a-4eed-8092-4c211ca1eb2a",
-          "cardinality": "1,1"
+          "id": "9f7bc0a7-f92b-40e2-9ea4-735ef24426cb",
+          "type": "reads",
+          "source": "e65fb751-4548-4a77-b51b-15dc7d858fc7",
+          "target": "75324726-8fb2-4f81-aabd-f2fab5b41617"
         },
         {
           "id": "07e5a8b7-bbc6-484f-8e3b-13f64415aa88",
           "type": "reads",
-          "source": "9f7bc0a7-f92b-40e2-9ea4-735ef24426cb",
-          "target": "6d91c555-f7d7-48f5-bf3b-c58a1310d844"
+          "source": "e65fb751-4548-4a77-b51b-15dc7d858fc7",
+          "target": "5a493b4f-aeaa-41f6-afac-694d5bd2ad33"
         },
         {
           "id": "3ecf266b-997d-4b5a-8375-8cf061ba24f7",
           "type": "reads",
-          "source": "9f7bc0a7-f92b-40e2-9ea4-735ef24426cb",
-          "target": "ed6a6031-fa78-4242-8e65-9f668467cbe5"
-        },
-        {
-          "id": "232cb06e-6272-4e5c-bea3-3657fab75ad3",
-          "type": "reads",
-          "source": "9f7bc0a7-f92b-40e2-9ea4-735ef24426cb",
-          "target": "50200008-879b-4514-94f6-a7727b1b5baa"
+          "source": "e65fb751-4548-4a77-b51b-15dc7d858fc7",
+          "target": "2f19ff73-48b8-4a33-9a45-b40f4bb65be5"
         }
       ]
     }

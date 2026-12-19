@@ -23,7 +23,9 @@ import { Avatars } from '../presence/Avatars';
 import { reportPresence, usePresence } from '../presence/presence-context';
 import { PresenceProvider } from '../presence/PresenceProvider';
 import { useProjectDocument, useProjectVersion, useSync } from './project-hooks';
-import { DiagramKindBadge, DiagramTabs } from './DiagramTabs';
+import { DiagramActions } from './DiagramActions';
+import { DiagramKindIcon } from './DiagramKindIcon';
+import { DiagramTabs } from './DiagramTabs';
 import { forgetProject, makeLocalCopy } from './project-storage';
 import { useProjects, useRegistry } from './registry-context';
 import { listing } from './listing';
@@ -199,15 +201,14 @@ function DiagramPicker({ project }: { project: ProjectDocument }) {
 	const { diagrams, open, select, add, duplicate } = useOpenDiagram(project);
 	const menu = useRef<HTMLDetailsElement>(null);
 	useMenuDismiss(menu);
-	const [renaming, setRenaming] = useState(false);
-	// Deleting asks once: the entries are close together under a finger.
-	const [confirming, setConfirming] = useState(false);
-	const close = () => {
-		menu.current?.removeAttribute('open');
-		setConfirming(false);
-	};
+	// The Diagram being renamed: if a peer deletes it, the name typed is not another's.
+	const [renaming, setRenaming] = useState<string | null>(null);
+	if (renaming !== null && renaming !== open?.id) setRenaming(null);
+	// Closing the menu forgets a deletion not confirmed.
+	const [closings, setClosings] = useState(0);
+	const close = () => menu.current?.removeAttribute('open');
 
-	if (open && renaming) {
+	if (open && renaming === open.id) {
 		return (
 			<div className="diagram-picker">
 				<EditableText
@@ -215,13 +216,19 @@ function DiagramPicker({ project }: { project: ProjectDocument }) {
 					value={open.name}
 					onChange={(name) => project.renameDiagram(open.id, name)}
 					isEditing
-					onEditingChange={setRenaming}
+					onEditingChange={(editing) => setRenaming(editing ? open.id : null)}
 				/>
 			</div>
 		);
 	}
 	return (
-		<details className="diagram-picker" ref={menu}>
+		<details
+			className="diagram-picker"
+			ref={menu}
+			onToggle={(e) => {
+				if (!e.currentTarget.open) setClosings((n) => n + 1);
+			}}
+		>
 			<summary>
 				{open ? <DiagramLabel diagram={open} /> : strings.project.diagrams}
 				<span aria-hidden="true"> ▾</span>
@@ -246,33 +253,13 @@ function DiagramPicker({ project }: { project: ProjectDocument }) {
 				{open && (
 					<>
 						<hr />
-						<button onClick={() => setRenaming(true)}>{strings.project.renameDiagram}</button>
-						<button onClick={() => duplicate(open.id)}>{strings.project.duplicateDiagram}</button>
-						{confirming ? (
-							<span className="confirm-inline">
-								<span>{strings.project.confirmDeleteDiagram(open.name)}</span>
-								<button className="danger" onClick={() => project.deleteDiagram(open.id)}>
-									{strings.home.delete}
-								</button>
-								<button
-									onClick={(e) => {
-										e.stopPropagation();
-										setConfirming(false);
-									}}
-								>
-									{strings.home.cancel}
-								</button>
-							</span>
-						) : (
-							<button
-								onClick={(e) => {
-									e.stopPropagation();
-									setConfirming(true);
-								}}
-							>
-								{strings.project.deleteDiagram}
-							</button>
-						)}
+						<DiagramActions
+							key={`${open.id} ${closings}`}
+							name={open.name}
+							onRename={() => setRenaming(open.id)}
+							onDuplicate={() => duplicate(open.id)}
+							onDelete={() => project.deleteDiagram(open.id)}
+						/>
 					</>
 				)}
 			</div>
@@ -283,7 +270,7 @@ function DiagramPicker({ project }: { project: ProjectDocument }) {
 function DiagramLabel({ diagram }: { diagram: Diagram }) {
 	return (
 		<span className="tab-name">
-			<DiagramKindBadge kind={diagram.kind} />
+			<DiagramKindIcon kind={diagram.kind} />
 			<span className="diagram-label-name">{diagram.name}</span>
 		</span>
 	);
