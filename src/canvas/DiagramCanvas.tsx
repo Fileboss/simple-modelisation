@@ -63,7 +63,7 @@ import { Drawer } from '../ui/Drawer';
 import { downloadBlob } from '../ui/download';
 import { CanvasContext } from './canvas-context';
 import { rasterizeSvg } from './export-image';
-import { registerExporter } from './exporter';
+import { registerExporter, type ExportOptions } from './exporter';
 import type { Layout } from './layout';
 import type { Box } from './geometry';
 import { carryOver } from './carry-over';
@@ -133,7 +133,7 @@ export type CanvasKind = {
 		nodes: DiagramNode[],
 		edges: DiagramEdge[],
 		measured: (node: DiagramNode) => { width: number; height: number } | undefined,
-		legend: boolean
+		options: ExportOptions
 	) => string;
 	/**
 	 * Shown under the canvas (the MCD's MLD and SQL); in a drawer on a small
@@ -360,7 +360,7 @@ function Canvas({ project, diagram, kind }: Props) {
 	const exportBusy = useRef(false);
 	useEffect(
 		() =>
-			registerExporter(async (format, { legend }) => {
+			registerExporter(async (format, options) => {
 				if (exportBusy.current) return false;
 				// The kind's plain SVG, at the sizes React Flow measured (the model's guess otherwise);
 				// its PNG is that SVG rasterized, so both formats show the same image.
@@ -377,7 +377,7 @@ function Canvas({ project, diagram, kind }: Props) {
 							? { width: size.width, height: size.height }
 							: undefined;
 					},
-					legend
+					options
 				);
 				if (format === 'svg') {
 					downloadBlob(`${diagram.name}.svg`, new Blob([svg], { type: 'image/svg+xml' }));

@@ -29,6 +29,7 @@ tags: [backlog]
 
 ## Done
 
+- transparent-export: a Transparent Background choice in the Export menu, for the PNG, the SVG and the zip
 - [diagram-tabs](docs/specs/diagram-tabs/): the Diagrams' tabs redrawn: the kind as a picture, a clear open tab, deleting no longer looks like closing
 - [example-project](docs/specs/example-project/): `EXAMPLE_PROJECT=on` gives each browser its own example Project, a festival's ticketing in both kinds of Diagram
 - peer-drag-jump: a node dragged or resized here keeps its place and size through a peer's edit, until the drop saves it

@@ -58,12 +58,13 @@ export const mcdKind: CanvasKind = {
 		return useNotation(diagramId) === 'uml' ? umlMcdLayout : meriseLayout;
 	},
 	// In the Notation and with the types shown in this browser: the image is what one sees.
-	drawSvg: (diagramId, nodes, edges, measured) =>
+	drawSvg: (diagramId, nodes, edges, measured, { transparent }) =>
 		mcdSvg(nodes, edges, {
 			notation: getNotation(diagramId),
 			types: getTypesShown(diagramId),
 			names: SVG_NAMES,
-			measured
+			measured,
+			transparent
 		}),
 	drop: (project, diagramId, item, x, y) => {
 		if (item === NOTE_ITEM) return project.addNote(diagramId, x, y);

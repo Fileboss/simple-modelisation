@@ -38,6 +38,8 @@ export type McdSvgOptions = {
 	/** Each box's size as the canvas measured it; without one, the model's estimate for the Notation. */
 	measured?: (node: DiagramNode) => Size | undefined;
 	margin?: number;
+	/** Without the white page behind the drawing; the shapes and labels keep their own fill. */
+	transparent?: boolean;
 };
 
 // Looping's colors, as the canvas draws them (index.css).
@@ -61,12 +63,19 @@ const LINE_CHAR = 7;
 
 /**
  * An MCD as plain SVG shapes (rects, paths, text), framed on its content with
- * a margin, on white, in either Notation, as the canvas draws it. No Legend.
+ * a margin, on white unless `transparent`, in either Notation, as the canvas draws it. No Legend.
  */
 export function mcdSvg(
 	allNodes: DiagramNode[],
 	edges: DiagramEdge[],
-	{ notation, types = false, names, measured = () => undefined, margin = 32 }: McdSvgOptions
+	{
+		notation,
+		types = false,
+		names,
+		measured = () => undefined,
+		margin = 32,
+		transparent = false
+	}: McdSvgOptions
 ): string {
 	// Areas behind everything, at their own size in either Notation.
 	const areas = areasInOrder(allNodes);
@@ -88,7 +97,7 @@ export function mcdSvg(
 	return [
 		`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${x} ${y} ${width} ${height}" font-family="${FONT}">`,
 		defs.length ? `<defs>${defs.join('')}</defs>` : '',
-		`<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#fff"/>`,
+		transparent ? '' : `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#fff"/>`,
 		...areas.map(areaShape),
 		...parts,
 		'</svg>'
