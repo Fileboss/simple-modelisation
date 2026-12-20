@@ -314,6 +314,13 @@ describe('layoutDiagram, two-way Connections', () => {
 		]);
 		expect(noteLines('a\n\nb')).toEqual(['a', '', 'b']);
 		expect(noteLines('x'.repeat(30))).toEqual(['x'.repeat(19), 'x'.repeat(11)]);
+		// Never inside an emoji of several code points, nor between a letter and its accent.
+		const family = '👨‍👩‍👧';
+		const accented = 'e\u0301';
+		expect(noteLines(family.repeat(5), 120).join('|')).toBe(Array(5).fill(family).join('|'));
+		for (const line of noteLines(accented.repeat(40), 120)) {
+			expect(line.length % accented.length).toBe(0);
+		}
 		// After a hyphen too, as browsers do.
 		expect(noteLines('An up-to-date and well-known list')).toEqual([
 			'An up-to-date and',

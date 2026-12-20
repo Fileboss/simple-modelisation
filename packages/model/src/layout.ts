@@ -116,6 +116,9 @@ function roughCharacter(character: string): number {
 	return /\p{Lu}/u.test(character) ? 10.4 : 8;
 }
 
+// Characters as one sees them: an emoji or an accented letter may be several code points.
+const characters = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
 /**
  * A Note's text cut into the lines it is drawn on at `width`, as the canvas
  * wraps it (pre-wrap, breaking anywhere): after spaces, hyphens and dashes, and
@@ -139,7 +142,7 @@ export function noteLines(
 			}
 			if (line) lines.push(line);
 			line = '';
-			for (const character of word) {
+			for (const { segment: character } of characters.segment(word)) {
 				if (line && !fits(line + character)) {
 					lines.push(line);
 					line = '';
