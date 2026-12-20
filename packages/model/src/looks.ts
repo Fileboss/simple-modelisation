@@ -4,10 +4,13 @@ import {
 	siAlibabacloud,
 	siAndroid,
 	siAngular,
+	siApacheairflow,
 	siApachekafka,
+	siApachespark,
 	siApple,
 	siBun,
 	siCaddy,
+	siCelery,
 	siCeph,
 	siClevercloud,
 	siCloudflare,
@@ -29,6 +32,7 @@ import {
 	siKong,
 	siKubernetes,
 	siLaravel,
+	siLaravelhorizon,
 	siMinio,
 	siMongodb,
 	siMysql,
@@ -54,9 +58,12 @@ import {
 	siRubyonrails,
 	siRust,
 	siScaleway,
+	siSidekiq,
+	siSpring,
 	siSpringboot,
 	siSvelte,
 	siTailscale,
+	siTemporal,
 	siTraefikproxy,
 	siVaultwarden,
 	siVercel,
@@ -150,6 +157,15 @@ export const SKIN_LOOKS: Record<SkinId, SkinLook> = {
 	vaultwarden: fromIcon(siVaultwarden),
 	kiwix: fromIcon(siKiwix),
 	github: fromIcon(siGithub),
+	celery: fromIcon(siCelery),
+	sidekiq: fromIcon(siSidekiq),
+	bullmq: { name: 'BullMQ', color: '#028a02' },
+	'laravel-horizon': fromIcon(siLaravelhorizon),
+	hangfire: { name: 'Hangfire', color: '#045cbc' },
+	'spring-batch': fromIcon(siSpring, 'Spring Batch'),
+	temporal: fromIcon(siTemporal),
+	airflow: fromIcon(siApacheairflow, 'Airflow'),
+	spark: fromIcon(siApachespark),
 	postgresql: fromIcon(siPostgresql),
 	mysql: fromIcon(siMysql),
 	mongodb: fromIcon(siMongodb),
@@ -170,7 +186,7 @@ export const SKIN_LOOKS: Record<SkinId, SkinLook> = {
 	ceph: fromIcon(siCeph)
 };
 
-// A Runtime is the Service's logo when it has no Skin, else a badge beside it.
+// A Runtime is a Service's logo when it has no Skin, else a badge; always a badge on a Job.
 export const RUNTIME_LOOKS: Record<Runtime, SkinLook & { logo: string }> = {
 	nodejs: fromIcon(siNodedotjs),
 	bun: fromIcon(siBun),
@@ -208,6 +224,11 @@ export const TYPE_LOOKS: Record<ComponentType, TypeLook> = {
 	person: { color: '#a21caf', glyph: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
 	client: { color: '#64748b', glyph: 'M3 5h18v11H3zM8 20h8M12 16v4' },
 	service: { color: '#2563eb', glyph: 'M4 4h16v6H4zM4 14h16v6H4zM7 7h.01M7 17h.01' },
+	// A clock in a turning arrow: on a schedule, again and again.
+	job: {
+		color: '#4d7c0f',
+		glyph: 'M20.5 12a8.5 8.5 0 1 1-2.5-6M18.5 2.5V6.5h-4M12 7.5V12l3 2'
+	},
 	database: {
 		color: '#0f766e',
 		glyph:

@@ -29,6 +29,7 @@ export const ENGLISH_NAMES: {
 		person: 'Person',
 		client: 'Client',
 		service: 'Service',
+		job: 'Job',
 		database: 'Database',
 		cache: 'Cache',
 		queue: 'Message queue',

@@ -1402,6 +1402,33 @@ describe('MCP set_component', () => {
 		});
 	});
 
+	it('makes a Job of a Service and back, its Runtime kept', async () => {
+		const { client, id } = await setup();
+		const set = (args: object) =>
+			call(client, 'set_component', { ...at(id), component: 'Printer', ...args });
+		await call(client, 'add_component', {
+			...at(id),
+			type: 'service',
+			name: 'Printer',
+			runtime: 'python',
+			hosting: 'vm'
+		});
+		await set({ type: 'job', skin: 'celery' });
+		const kept = { runtime: 'python', hosting: 'vm' };
+		expect(await read(client, id, 'Printer')).toMatchObject({
+			type: 'job',
+			skin: 'celery',
+			...kept
+		});
+		expect((await set({ skin: 'nextjs' })).error).toMatch(/^No "nextjs" Skin for a job\./);
+		await set({ type: 'service', skin: 'nextjs' });
+		expect(await read(client, id, 'Printer')).toMatchObject({
+			type: 'service',
+			skin: 'nextjs',
+			...kept
+		});
+	});
+
 	it('checks against the type the call gives, and writes nothing when refused', async () => {
 		const { client, id } = await setup();
 		await call(client, 'add_component', { ...at(id), type: 'service', name: 'Api' });
@@ -1411,7 +1438,7 @@ describe('MCP set_component', () => {
 		expect(await refused({ type: 'person', hosting: 'vm' })).toBe('A person has no hosting.');
 		expect(await refused({ type: 'person', provider: 'aws' })).toBe('A person has no provider.');
 		expect(await refused({ type: 'database', runtime: 'go' })).toBe(
-			'Only a service has a runtime.'
+			'Only a service or a job has a runtime.'
 		);
 		expect(await refused({ disk_kind: 'ssd' })).toBe('Only a disk has a disk_kind.');
 		expect(await refused({ type: 'database', skin: 'nextjs' })).toMatch(/^No "nextjs" Skin for a/);

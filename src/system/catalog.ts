@@ -30,6 +30,7 @@ const TYPES: { type: ComponentType; label: string; color: string }[] = [
 	{ type: 'person', label: strings.types.person, color: TYPE_LOOKS.person.color },
 	{ type: 'client', label: strings.types.client, color: TYPE_LOOKS.client.color },
 	{ type: 'service', label: strings.types.service, color: TYPE_LOOKS.service.color },
+	{ type: 'job', label: strings.types.job, color: TYPE_LOOKS.job.color },
 	{ type: 'database', label: strings.types.database, color: TYPE_LOOKS.database.color },
 	{ type: 'cache', label: strings.types.cache, color: TYPE_LOOKS.cache.color },
 	{ type: 'queue', label: strings.types.queue, color: TYPE_LOOKS.queue.color },
@@ -63,7 +64,7 @@ export const RUNTIME_CHOICES: (Skin & { id: Runtime; logo: string })[] = RUNTIME
 	...RUNTIME_LOOKS[id]
 }));
 
-/** A Service's Runtime look; an unknown id (a newer file) means none. */
+/** A Service's or a Job's Runtime look; an unknown id (a newer file) means none. */
 export const findRuntime = (runtime: string | null | undefined) =>
 	RUNTIME_CHOICES.find((r) => r.id === runtime);
 

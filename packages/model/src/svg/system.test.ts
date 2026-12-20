@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENGLISH_NAMES } from '../names.ts';
+import { TYPE_LOOKS } from '../looks.ts';
 import { ProjectDocument } from '../project.ts';
 import { estimatedSize } from '../layout.ts';
 import { nodeBox } from '../zones.ts';
@@ -96,6 +97,21 @@ describe('systemSvg', () => {
 		expect(svg).not.toContain('<title>Runtime: Rust</title>');
 		expect(svg).toContain('>Next.js</text>');
 		expect(svg).toContain('<title>Runtime: Bun</title>');
+	});
+
+	it('keeps a Job apart from a Service of the same Runtime: its own glyph, the Runtime a badge', () => {
+		const project = new ProjectDocument();
+		const d = project.addDiagram('system');
+		const job = project.addComponent(d, 'job', 'Printer', 0, 0);
+		project.setRuntime(d, job, 'python');
+		const draw = () => systemSvg(project.nodes(d), [], { names: ENGLISH_NAMES, legend: false });
+		expect(draw()).toContain('>Job</text>');
+		expect(draw()).toContain(`d="${TYPE_LOOKS.job.glyph}" fill="none" stroke="#4d7c0f"`);
+		expect(draw()).toContain('<title>Runtime: Python</title>');
+		project.setSkin(d, job, 'celery');
+		expect(draw()).toContain('>Celery</text>');
+		expect(draw()).toContain('<title>Runtime: Python</title>');
+		expect(systemSvg(project.nodes(d), [], { names: ENGLISH_NAMES })).toContain('>Python</text>');
 	});
 
 	it('draws a Skin without a brand as its line glyph', () => {

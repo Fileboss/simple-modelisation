@@ -31,6 +31,18 @@ export const SKIN_IDS = {
 	client: ['browser', 'android', 'ios', 'desktop'],
 	// Frameworks, then products; what runs them is the Service's Runtime.
 	service: [...SERVICE_FRAMEWORKS, 'caddy', 'vaultwarden', 'kiwix', 'github'],
+	// Job libraries, by language, then orchestrators.
+	job: [
+		'celery',
+		'sidekiq',
+		'bullmq',
+		'laravel-horizon',
+		'hangfire',
+		'spring-batch',
+		'temporal',
+		'airflow',
+		'spark'
+	],
 	database: ['postgresql', 'mysql', 'mongodb'],
 	cache: ['redis', 'valkey', 'memcached'],
 	queue: ['kafka', 'rabbitmq', 'nats'],

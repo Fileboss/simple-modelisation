@@ -1,5 +1,5 @@
 import { ANCHORS, type Anchor } from '@simple-modelisation/model/anchors.ts';
-import { isPerson } from '@simple-modelisation/model/component-types.ts';
+import { isPerson, takesRuntime } from '@simple-modelisation/model/component-types.ts';
 import { useCanvas } from '../canvas/canvas-context';
 import type { Selection } from '../canvas/DiagramCanvas';
 import { inheritedProvider } from './inherited-provider';
@@ -66,8 +66,8 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 						))}
 					</select>
 				</label>
-				{/* Only a Service has a Runtime: what runs its code on the server. */}
-				{component.componentType === 'service' && (
+				{/* Only a Service or a Job has a Runtime: what runs its code on the server. */}
+				{takesRuntime(component.componentType) && (
 					<>
 						<HelpHeading level={3} title={strings.runtime.title}>
 							<p>{strings.runtime.hint}</p>

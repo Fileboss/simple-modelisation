@@ -796,7 +796,8 @@ describe('Component and Connection fields', () => {
 			unknown: 'my-garage'
 		},
 		{ field: 'diskKind', type: 'disk', values: ['ssd', 'usb'], unknown: 'floppy', only: true },
-		{ field: 'runtime', type: 'service', values: ['bun', 'rust'], unknown: 'cobol', only: true }
+		{ field: 'runtime', type: 'service', values: ['bun', 'rust'], unknown: 'cobol', only: true },
+		{ field: 'runtime', type: 'job', values: ['python', 'go'], unknown: 'cobol', only: true }
 	] as const;
 	const setters = {
 		hosting: 'setHosting',
@@ -818,53 +819,59 @@ describe('Component and Connection fields', () => {
 		return { project, d, id, other };
 	};
 
-	it.each(fields)('$field is set, changed and cleared, an unknown value ignored', (f) => {
-		const { project, d, id, other } = make(f.type);
-		const set = (node: string, value: string | null) =>
+	it.each(fields)(
+		'$field of a $type is set, changed and cleared, an unknown value ignored',
+		(f) => {
+			const { project, d, id, other } = make(f.type);
+			const set = (node: string, value: string | null) =>
+				(project[setters[f.field]] as (d: string, id: string, v: unknown) => void).call(
+					project,
+					d,
+					node,
+					value
+				);
+			const read = (node = id) => project.nodes(d).find((n) => n.id === node)![f.field];
+			expect(read()).toBeUndefined();
+			for (const value of f.values) {
+				set(id, value);
+				expect(read()).toBe(value);
+			}
+			set(id, f.unknown);
+			expect(read()).toBe(f.values.at(-1));
+			if ('only' in f) {
+				set(other, f.values[0]);
+				expect(read(other)).toBeUndefined();
+			}
+			set(id, null);
+			expect(read()).toBeUndefined();
+		}
+	);
+
+	it.each(fields)(
+		'$field of a $type is kept by a file, an unknown one read as unspecified',
+		(f) => {
+			const { project, d, id } = make(f.type);
 			(project[setters[f.field]] as (d: string, id: string, v: unknown) => void).call(
 				project,
 				d,
-				node,
-				value
+				id,
+				f.values[1]
 			);
-		const read = (node = id) => project.nodes(d).find((n) => n.id === node)![f.field];
-		expect(read()).toBeUndefined();
-		for (const value of f.values) {
-			set(id, value);
-			expect(read()).toBe(value);
+			const file = JSON.parse(JSON.stringify(project.toFile()));
+			const imported = () => ProjectDocument.fromFile(file).nodes(d)[0][f.field];
+			expect(imported()).toBe(f.values[1]);
+			for (const unknown of [f.unknown, 42, null]) {
+				file.diagrams[0].nodes[0][f.field] = unknown;
+				expect(imported()).toBeUndefined();
+			}
+			if ('only' in f) {
+				// Off its type, it is left out.
+				file.diagrams[0].nodes[0].componentType = 'cache';
+				file.diagrams[0].nodes[0][f.field] = f.values[0];
+				expect(imported()).toBeUndefined();
+			}
 		}
-		set(id, f.unknown);
-		expect(read()).toBe(f.values.at(-1));
-		if ('only' in f) {
-			set(other, f.values[0]);
-			expect(read(other)).toBeUndefined();
-		}
-		set(id, null);
-		expect(read()).toBeUndefined();
-	});
-
-	it.each(fields)('$field is kept by a file, an unknown one read as unspecified', (f) => {
-		const { project, d, id } = make(f.type);
-		(project[setters[f.field]] as (d: string, id: string, v: unknown) => void).call(
-			project,
-			d,
-			id,
-			f.values[1]
-		);
-		const file = JSON.parse(JSON.stringify(project.toFile()));
-		const imported = () => ProjectDocument.fromFile(file).nodes(d)[0][f.field];
-		expect(imported()).toBe(f.values[1]);
-		for (const unknown of [f.unknown, 42, null]) {
-			file.diagrams[0].nodes[0][f.field] = unknown;
-			expect(imported()).toBeUndefined();
-		}
-		if ('only' in f) {
-			// Off its type, it is left out.
-			file.diagrams[0].nodes[0].componentType = 'cache';
-			file.diagrams[0].nodes[0][f.field] = f.values[0];
-			expect(imported()).toBeUndefined();
-		}
-	});
+	);
 
 	it("sets, changes and clears what a Connection's data does, kept by a file", () => {
 		const project = new ProjectDocument();
@@ -1123,6 +1130,27 @@ describe('Runtime', () => {
 		project.setComponentType(d, web, 'gateway');
 		expect(project.nodes(d)[0]).toMatchObject({ componentType: 'gateway', skin: 'caddy' });
 		expect(project.nodes(d)[0].runtime).toBeUndefined();
+	});
+
+	it('stays from a Service to a Job and back, with what else both take', () => {
+		const project = new ProjectDocument();
+		const d = project.addDiagram('system');
+		const id = project.addComponent(d, 'service', 'Printer', 0, 0);
+		project.setRuntime(d, id, 'python');
+		project.setHosting(d, id, 'docker');
+		project.setSkin(d, id, 'django');
+		const kept = { runtime: 'python', hosting: 'docker', skin: null };
+		project.setComponentType(d, id, 'job');
+		expect(project.nodes(d)[0]).toMatchObject({ componentType: 'job', ...kept });
+		project.setSkin(d, id, 'celery');
+		const file = JSON.parse(JSON.stringify(project.toFile()));
+		expect(ProjectDocument.fromFile(file).nodes(d)[0]).toMatchObject({
+			componentType: 'job',
+			skin: 'celery',
+			runtime: 'python'
+		});
+		project.setComponentType(d, id, 'service');
+		expect(project.nodes(d)[0]).toMatchObject({ componentType: 'service', ...kept });
 	});
 
 	it('does not bring back what the old type hid', () => {

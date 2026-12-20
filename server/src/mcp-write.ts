@@ -1,6 +1,10 @@
 import { ANCHORS } from '@simple-modelisation/model/anchors.ts';
 import { areasInOrder, withoutAreas } from '@simple-modelisation/model/areas.ts';
-import { isPerson, type ComponentType } from '@simple-modelisation/model/component-types.ts';
+import {
+	isPerson,
+	takesRuntime,
+	type ComponentType
+} from '@simple-modelisation/model/component-types.ts';
 import { dataType, isDataType, type DataType } from '@simple-modelisation/model/data-types.ts';
 import {
 	AREA_COLORS,
@@ -80,7 +84,7 @@ const providerArgument = z
 const componentTypeArgument = z
 	.enum(COMPONENT_TYPE_IDS)
 	.describe(
-		'person: someone who uses or runs the system (Skins: customer, admin, partner, support; no hosting or provider). client: what the end user runs it in (browser, phone). The others are software or storage.'
+		'person: someone who uses or runs the system (Skins: customer, admin, partner, support; no hosting or provider). client: what the end user runs it in (browser, phone). service: software that answers calls, a web app included. job: software that runs on a schedule or on work it is given (a cron, a batch, a queue worker). The others are software or storage.'
 	);
 const flowArgument = z
 	.enum(FLOWS)
@@ -107,7 +111,7 @@ const anchorArgument = z
 const runtimeArgument = z
 	.enum(RUNTIMES)
 	.describe(
-		`What runs a service's code on the server: ${RUNTIMES.join(', ')} (go and rust for native binaries). A service takes it whether or not it has a Skin.`
+		`What runs a service's or a job's code on the server: ${RUNTIMES.join(', ')} (go and rust for native binaries). They take it whether or not they have a Skin.`
 	);
 /** Room an Area drawn around elements leaves, under its label. */
 const AREA_MARGIN = { top: 44, side: 24 };
@@ -361,8 +365,8 @@ function skinRefusal(skin: string, type: ComponentType): string {
 	if (offered.length === 0) return `A ${type} takes no Skin.`;
 	// Runtimes were Service Skins once: point an agent that remembers them to the right field.
 	const runtime =
-		type === 'service' && (RUNTIMES as readonly string[]).includes(skin)
-			? ` "${skin}" is a service's runtime: set it with runtime.`
+		takesRuntime(type) && (RUNTIMES as readonly string[]).includes(skin)
+			? ` "${skin}" is a ${type}'s runtime: set it with runtime.`
 			: '';
 	return `No "${skin}" Skin for a ${type}.${runtime} Skins: ${['generic', ...offered].join(', ')}.`;
 }
@@ -390,8 +394,8 @@ function requireLook(type: ComponentType, look: Look) {
 	if (gives(look.disk_kind) && type !== 'disk') {
 		throw new ToolError('Only a disk has a disk_kind.');
 	}
-	if (gives(look.runtime) && type !== 'service') {
-		throw new ToolError('Only a service has a runtime.');
+	if (gives(look.runtime) && !takesRuntime(type)) {
+		throw new ToolError('Only a service or a job has a runtime.');
 	}
 	if (gives(look.hosting) && isPerson(type)) throw new ToolError('A person has no hosting.');
 	if (gives(look.provider) && isPerson(type)) throw new ToolError('A person has no provider.');
@@ -451,7 +455,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				.string()
 				.optional()
 				.describe(
-					`A product or framework, e.g. postgresql, redis, kafka, nginx. A service's Skin is its framework (${SERVICE_FRAMEWORKS.join(', ')}) or a product (caddy, vaultwarden…); a web app, front end included, is a service. A client is what the end user runs it in: browser, android, ios, desktop.`
+					`A product or framework, e.g. postgresql, redis, kafka, nginx. A service's Skin is its framework (${SERVICE_FRAMEWORKS.join(', ')}) or a product (caddy, vaultwarden…); a web app, front end included, is a service. A job's is what runs it: ${SKIN_IDS.job.join(', ')}. A client is what the end user runs it in: browser, android, ios, desktop.`
 				),
 			runtime: runtimeArgument.optional(),
 			hosting: hostingArgument.optional(),
@@ -557,7 +561,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 
 	tool(
 		'set_component',
-		'Changes a Component in place, keeping its id and Connections; fields left out stay as they are, but a new type drops what it does not take: a Skin it lacks, the runtime off service, the disk_kind off disk, hosting and provider to or from person. Its place: x and y, or a zone to move it into (after its content, the Zone growing), or zone "none" to move it out of every Zone; a position or a zone, not both.',
+		'Changes a Component in place, keeping its id and Connections; fields left out stay as they are, but a new type drops what it does not take: a Skin it lacks, the runtime off service and job, the disk_kind off disk, hosting and provider to or from person. Its place: x and y, or a zone to move it into (after its content, the Zone growing), or zone "none" to move it out of every Zone; a position or a zone, not both.',
 		{
 			project: projectArgument,
 			diagram: diagramArgument,
@@ -568,12 +572,12 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				.string()
 				.optional()
 				.describe(
-					'A product or framework its type offers (a refusal lists them), or "generic". What runs a service is its runtime.'
+					'A product or framework its type offers (a refusal lists them), or "generic". What runs a service or a job is its runtime.'
 				),
 			runtime: z
 				.enum([...RUNTIMES, 'none'])
 				.optional()
-				.describe(`Services only. ${runtimeArgument.description} "none" clears it.`),
+				.describe(`Services and jobs only. ${runtimeArgument.description} "none" clears it.`),
 			hosting: z
 				.enum([...HOSTINGS, 'none'])
 				.optional()

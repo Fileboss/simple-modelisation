@@ -9,7 +9,12 @@ import {
 } from '../label-placement.ts';
 import { estimatedSize, type Size } from '../layout.ts';
 import { bounds, escape, fit, FONT, noteShape, own, TEXT } from './shapes.ts';
-import { FALLBACK_COMPONENT_TYPE, isPerson } from '../component-types.ts';
+import {
+	FALLBACK_COMPONENT_TYPE,
+	isPerson,
+	isRuntimeBadge,
+	takesRuntime
+} from '../component-types.ts';
 import {
 	ASYNC_DASH,
 	FLOW_COLORS,
@@ -256,10 +261,11 @@ function componentShape(
 			? own(SKIN_LOOKS, component.skin)
 			: undefined;
 	if (isPerson(known)) return personShape(component, box, skin, typeLook, names);
-	const runtime = known === 'service' ? own(RUNTIME_LOOKS, component.runtime) : undefined;
-	if (skin && runtime) shown.runtimes.add(component.runtime as Runtime);
-	// The Skin's logo, else the Runtime's: a Runtime beside a Skin is a badge.
-	const look = skin ?? runtime;
+	const runtime = takesRuntime(known) ? own(RUNTIME_LOOKS, component.runtime) : undefined;
+	const badgedRuntime = isRuntimeBadge(known, skin !== undefined) ? runtime : undefined;
+	if (badgedRuntime) shown.runtimes.add(component.runtime as Runtime);
+	// The Skin's logo, else the Runtime's where it is no badge.
+	const look = skin ?? (badgedRuntime ? undefined : runtime);
 	const color = look?.color ?? typeLook.color;
 	const name = String(component.name ?? '');
 	const diskKind = type === 'disk' ? (component.diskKind as DiskKind | undefined) : undefined;
@@ -287,7 +293,7 @@ function componentShape(
 	}
 	// Badges in the top-right corner, read left to right: on what, at whom, then how it runs.
 	const badges: string[] = [];
-	if (skin && runtime) badges.push(runtimeBadge(runtime, names));
+	if (badgedRuntime) badges.push(runtimeBadge(badgedRuntime, names));
 	if (badged) {
 		badges.push(providerBadge(badged, 0, 0, BADGE, names));
 		shown.providers.add(badged);

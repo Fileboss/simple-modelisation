@@ -8,7 +8,12 @@ import {
 } from './sql/constraints.ts';
 import * as Y from 'yjs';
 import { cleanDataType, dataType, isDataType, type DataType } from './data-types.ts';
-import { COMPONENT_TYPE_IDS, isPerson, type ComponentType } from './component-types.ts';
+import {
+	COMPONENT_TYPE_IDS,
+	isPerson,
+	takesRuntime,
+	type ComponentType
+} from './component-types.ts';
 import { skinFits } from './skins.ts';
 import { cleanViewSql, MAX_VIEW_SQL, viewSqlProblem, ViewSqlError } from './sql/views.ts';
 
@@ -52,7 +57,7 @@ export type ComponentNode = DiagramNode & {
 	provider?: Provider;
 	/** A Disk's kind; absent when unspecified. */
 	diskKind?: DiskKind;
-	/** What runs a Service's code; absent when unspecified, and on other types. */
+	/** What runs a Service's or a Job's code; absent when unspecified, and on other types. */
 	runtime?: Runtime;
 };
 
@@ -96,7 +101,7 @@ export const PROVIDERS = [
 export type Provider = (typeof PROVIDERS)[number];
 
 /**
- * What executes a Service's code on the server, or the language for a native
+ * What executes a Service's or a Job's code on the server, or the language for a native
  * binary (Go, Rust): JavaScript runtimes, then VMs and interpreters, then compiled.
  */
 export const RUNTIMES = [
@@ -745,8 +750,8 @@ export class ProjectDocument {
 	/**
 	 * Changes what a Component is, keeping its id, Connections, Hosting and
 	 * Provider: a Skin the new type does not offer goes back to Generic, a Disk
-	 * kind goes away unless it is still a Disk, a Runtime unless it is still a
-	 * Service, and Hosting and Provider when it becomes or stops being a Person.
+	 * kind goes away unless it is still a Disk, a Runtime unless it goes between
+	 * Service and Job, and Hosting and Provider when it becomes or stops being a Person.
 	 */
 	setComponentType(diagramId: string, componentId: string, componentType: ComponentType): void {
 		const component = this.nodeMap(diagramId).get(componentId);
@@ -773,7 +778,7 @@ export class ProjectDocument {
 				component.delete('hosting');
 				component.delete('provider');
 			}
-			if ((before !== 'service' || componentType !== 'service') && component.has('runtime')) {
+			if (!(takesRuntime(before) && takesRuntime(componentType)) && component.has('runtime')) {
 				component.delete('runtime');
 			}
 		});
@@ -799,10 +804,10 @@ export class ProjectDocument {
 		this.setNodeChoice(diagramId, diskId, 'diskKind', kind, DISK_KINDS);
 	}
 
-	/** Says what runs a Service, or clears it with null; ignored on other Components or for an unknown value. */
-	setRuntime(diagramId: string, serviceId: string, runtime: Runtime | null): void {
-		if (this.nodeMap(diagramId).get(serviceId)?.get('componentType') !== 'service') return;
-		this.setNodeChoice(diagramId, serviceId, 'runtime', runtime, RUNTIMES);
+	/** Says what runs a Service or a Job, or clears it with null; ignored on other Components or for an unknown value. */
+	setRuntime(diagramId: string, componentId: string, runtime: Runtime | null): void {
+		if (!takesRuntime(this.nodeMap(diagramId).get(componentId)?.get('componentType'))) return;
+		this.setNodeChoice(diagramId, componentId, 'runtime', runtime, RUNTIMES);
 	}
 
 	/** Says where a Component runs, or clears it with null; an unknown value is ignored. */
@@ -1982,8 +1987,8 @@ function withCompleteAttributes<T extends Record<string, unknown>>(node: T): Dia
 	if (read.type === 'note' && typeof read.text === 'string' && read.text.length > 2000) {
 		read.text = noteText(read.text);
 	}
-	// Only a Service has a Runtime; a Person has no Hosting nor Provider.
-	if (read.componentType !== 'service') delete read.runtime;
+	// Only a Service or a Job has a Runtime; a Person has no Hosting nor Provider.
+	if (!takesRuntime(read.componentType)) delete read.runtime;
 	if (isPerson(read.componentType)) {
 		delete read.hosting;
 		delete read.provider;
