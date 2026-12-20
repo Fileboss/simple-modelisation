@@ -8,7 +8,7 @@ import {
 	type MeasureText
 } from '../label-placement.ts';
 import { estimatedSize, type Size } from '../layout.ts';
-import { bounds, escape, fit, FONT, noteShape, own, TEXT } from './shapes.ts';
+import { bounds, escape, fit, FONT, noteShape, own, TEXT, withNotePaper } from './shapes.ts';
 import {
 	FALLBACK_COMPONENT_TYPE,
 	isPerson,
@@ -51,6 +51,8 @@ export type SvgOptions = {
 	sizeOf?: (node: DiagramNode) => Size;
 	/** A Connection label's text width, as the canvas measures it. */
 	measure?: MeasureText;
+	/** A Note's text width, as the canvas measures it. */
+	measureNote?: MeasureText;
 	margin?: number;
 	/** A Legend under the content, bottom right, naming the marks drawn; on by default. */
 	legend?: boolean;
@@ -83,7 +85,14 @@ const NAME_CHAR = 8.6;
 export function systemSvg(
 	nodes: DiagramNode[],
 	edges: DiagramEdge[],
-	{ names, sizeOf = estimatedSize, measure = roughWidth, margin = 32, legend = true }: SvgOptions
+	{
+		names,
+		sizeOf = estimatedSize,
+		measure = roughWidth,
+		measureNote,
+		margin = 32,
+		legend = true
+	}: SvgOptions
 ): string {
 	const shown: Shown = {
 		flows: new Set(),
@@ -92,7 +101,8 @@ export function systemSvg(
 		hostings: new Set(),
 		runtimes: new Set()
 	};
-	const boxes = new Map(nodes.map((n) => [n.id, nodeBox(n, sizeOf)]));
+	const drawnSize = withNotePaper(sizeOf, measureNote);
+	const boxes = new Map(nodes.map((n) => [n.id, nodeBox(n, drawnSize)]));
 	const parents = zoneParents(nodes, estimatedSize);
 	const providers = effectiveProviders(nodes, parents);
 	const depth = (id: string) => {
@@ -185,7 +195,9 @@ export function systemSvg(
 		}
 	}
 	// Notes over the lines, the pills over everything, as on the canvas.
-	for (const note of notes) parts.push(noteShape(note, boxes.get(note.id)!));
+	for (const note of notes) {
+		parts.push(noteShape(note, boxes.get(note.id)!, measureNote));
+	}
 	parts.push(...pillShapes);
 	for (const component of components) {
 		parts.push(

@@ -139,7 +139,7 @@ function ProjectRow({ project }: { project: ProjectSummary }) {
 	const registry = useRegistry();
 	const [mode, setMode] = useState<'view' | 'rename' | 'delete'>('view');
 
-	const remove = () => forgetProject(registry, project.id);
+	const remove = () => void forgetProject(registry, project.id);
 
 	return (
 		<li className="project-row">

@@ -2,7 +2,7 @@ import type * as Y from 'yjs';
 import { ProjectDocument } from '@simple-modelisation/model/project.ts';
 import { CONFIG_PATH, type ServerConfig } from '../../server/src/protocol.ts';
 import type { ProjectRegistry } from '../document/registry';
-import { deleteProjectDoc, isStoredInList, storeCopy } from '../storage/persistence';
+import { deleteProjectDoc, storeCopy, storedInList } from '../storage/persistence';
 
 /**
  * What this browser remembers of the Example project: GIVEN once it has received it
@@ -20,7 +20,7 @@ export type ExampleStorage = {
 };
 const browserStorage: ExampleStorage = {
 	store: storeCopy,
-	isListed: isStoredInList,
+	isListed: async (id) => (await storedInList(id)) !== undefined,
 	remove: deleteProjectDoc
 };
 
