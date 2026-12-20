@@ -1,6 +1,6 @@
 import type { ComponentType } from './component-types.ts';
 import type { DataTypeKind } from './data-types.ts';
-import type { DiskKind, Flow, Hosting, Provider } from './project.ts';
+import type { DiskKind, Flow, Hosting, JobKind, Provider } from './project.ts';
 
 /**
  * The catalog's names in English: what the MCP server prints in images, and
@@ -9,6 +9,7 @@ import type { DiskKind, Flow, Hosting, Provider } from './project.ts';
 export const ENGLISH_NAMES: {
 	types: Record<ComponentType, string>;
 	diskKinds: Record<DiskKind, string>;
+	jobKinds: Record<JobKind, string>;
 	hostings: Record<Hosting, string>;
 	providers: Record<Provider, string>;
 	flows: Record<Flow, string>;
@@ -38,6 +39,7 @@ export const ENGLISH_NAMES: {
 		disk: 'Disk'
 	},
 	diskKinds: { hdd: 'HDD', ssd: 'SSD', nvme: 'NVMe', usb: 'USB' },
+	jobKinds: { cron: 'Cron', worker: 'Worker', batch: 'Batch' },
 	hostings: {
 		'bare-metal': 'Bare metal',
 		vm: 'VM',

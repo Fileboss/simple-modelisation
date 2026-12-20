@@ -58,11 +58,25 @@ function toward(from: Point, to: Point, length: number): Point {
 	return { x: from.x + ((to.x - from.x) / d) * length, y: from.y + ((to.y - from.y) / d) * length };
 }
 
-/** The sides two boxes face each other by: left/right when they sit side by side, else top/bottom. */
+/** The least room between two sides for a line and its arrowhead to show. */
+const MIN_GAP = 24;
+/** A step smaller than this reads as a mistake: the line goes straight. */
+const MIN_STEP = 8;
+
+/**
+ * The sides two boxes face each other by: left/right when they sit side by side,
+ * else top/bottom; the other pair when these leave no room between them, as when
+ * one box starts under the end of the other.
+ */
 export function facingSides(source: Box, target: Box) {
 	const a = center(source);
 	const b = center(target);
-	const sideways = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y);
+	const between = (from: number, length: number, to: number, size: number) =>
+		Math.max(from, to) - Math.min(from + length, to + size);
+	const gapX = between(source.x, source.width, target.x, target.width);
+	const gapY = between(source.y, source.height, target.y, target.height);
+	const level = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y);
+	const sideways = level ? gapX >= MIN_GAP || gapX >= gapY : gapY < MIN_GAP && gapX > gapY;
 	const side = (box: Box, position: Side): Point => {
 		if (position === 'left') return { x: box.x, y: box.y + box.height / 2 };
 		if (position === 'right') return { x: box.x + box.width, y: box.y + box.height / 2 };
@@ -91,12 +105,26 @@ export function facingSides(source: Box, target: Box) {
 	};
 }
 
-/** The right-angle route drawn between two boxes without stored bends: a step halfway. */
+/** The right-angle route drawn between two boxes without stored bends: a step halfway, or straight when they are level. */
 export function defaultRoute(source: Box, target: Box): Point[] {
 	const { start, end, sourcePosition } = facingSides(source, target);
 	if (sourcePosition === 'left' || sourcePosition === 'right') {
+		if (Math.abs(start.y - end.y) < MIN_STEP) {
+			const y = (start.y + end.y) / 2;
+			return [
+				{ x: start.x, y },
+				{ x: end.x, y }
+			];
+		}
 		const middle = (start.x + end.x) / 2;
 		return [start, { x: middle, y: start.y }, { x: middle, y: end.y }, end];
+	}
+	if (Math.abs(start.x - end.x) < MIN_STEP) {
+		const x = (start.x + end.x) / 2;
+		return [
+			{ x, y: start.y },
+			{ x, y: end.y }
+		];
 	}
 	const middle = (start.y + end.y) / 2;
 	return [start, { x: start.x, y: middle }, { x: end.x, y: middle }, end];

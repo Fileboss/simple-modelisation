@@ -10,7 +10,8 @@ import * as Y from 'yjs';
 import { cleanDataType, dataType, isDataType, type DataType } from './data-types.ts';
 import {
 	COMPONENT_TYPE_IDS,
-	isPerson,
+	takesHosting,
+	takesProvider,
 	takesRuntime,
 	type ComponentType
 } from './component-types.ts';
@@ -57,6 +58,8 @@ export type ComponentNode = DiagramNode & {
 	provider?: Provider;
 	/** A Disk's kind; absent when unspecified. */
 	diskKind?: DiskKind;
+	/** A Job's kind; absent when unspecified. */
+	jobKind?: JobKind;
 	/** What runs a Service's or a Job's code; absent when unspecified, and on other types. */
 	runtime?: Runtime;
 };
@@ -120,6 +123,10 @@ export type Runtime = (typeof RUNTIMES)[number];
 /** What a Disk is: spinning, solid-state, NVMe, or plugged in over USB. */
 export const DISK_KINDS = ['hdd', 'ssd', 'nvme', 'usb'] as const;
 export type DiskKind = (typeof DISK_KINDS)[number];
+
+/** What sets a Job to work: the clock (cron), a message on a queue (worker), or a batch it runs through, then stops. */
+export const JOB_KINDS = ['cron', 'worker', 'batch'] as const;
+export type JobKind = (typeof JOB_KINDS)[number];
 
 export type Point = { x: number; y: number };
 type Box = Point & { width: number; height: number };
@@ -773,11 +780,9 @@ export class ProjectDocument {
 				component.set('skin', null);
 			}
 			if (componentType !== 'disk' && component.has('diskKind')) component.delete('diskKind');
-			// Someone has no Hosting nor Provider, nor brings back one a peer left on it.
-			if (isPerson(before) || isPerson(componentType)) {
-				component.delete('hosting');
-				component.delete('provider');
-			}
+			if (componentType !== 'job' && component.has('jobKind')) component.delete('jobKind');
+			if (!(takesHosting(before) && takesHosting(componentType))) component.delete('hosting');
+			if (!(takesProvider(before) && takesProvider(componentType))) component.delete('provider');
 			if (!(takesRuntime(before) && takesRuntime(componentType)) && component.has('runtime')) {
 				component.delete('runtime');
 			}
@@ -794,7 +799,7 @@ export class ProjectDocument {
 	 * null clears it, an unknown value is ignored.
 	 */
 	setProvider(diagramId: string, nodeId: string, provider: Provider | null): void {
-		if (isPerson(this.nodeMap(diagramId).get(nodeId)?.get('componentType'))) return;
+		if (!takesProvider(this.nodeMap(diagramId).get(nodeId)?.get('componentType'))) return;
 		this.setNodeChoice(diagramId, nodeId, 'provider', provider, PROVIDERS, ['component', 'zone']);
 	}
 
@@ -802,6 +807,12 @@ export class ProjectDocument {
 	setDiskKind(diagramId: string, diskId: string, kind: DiskKind | null): void {
 		if (this.nodeMap(diagramId).get(diskId)?.get('componentType') !== 'disk') return;
 		this.setNodeChoice(diagramId, diskId, 'diskKind', kind, DISK_KINDS);
+	}
+
+	/** Says what sets a Job to work, or clears it with null; ignored on other Components or for an unknown value. */
+	setJobKind(diagramId: string, jobId: string, kind: JobKind | null): void {
+		if (this.nodeMap(diagramId).get(jobId)?.get('componentType') !== 'job') return;
+		this.setNodeChoice(diagramId, jobId, 'jobKind', kind, JOB_KINDS);
 	}
 
 	/** Says what runs a Service or a Job, or clears it with null; ignored on other Components or for an unknown value. */
@@ -812,7 +823,7 @@ export class ProjectDocument {
 
 	/** Says where a Component runs, or clears it with null; an unknown value is ignored. */
 	setHosting(diagramId: string, componentId: string, hosting: Hosting | null): void {
-		if (isPerson(this.nodeMap(diagramId).get(componentId)?.get('componentType'))) return;
+		if (!takesHosting(this.nodeMap(diagramId).get(componentId)?.get('componentType'))) return;
 		this.setNodeChoice(diagramId, componentId, 'hosting', hosting, HOSTINGS);
 	}
 
@@ -1930,6 +1941,7 @@ const NODE_CHOICES: [string, readonly string[]][] = [
 	['hosting', HOSTINGS],
 	['provider', PROVIDERS],
 	['diskKind', DISK_KINDS],
+	['jobKind', JOB_KINDS],
 	['runtime', RUNTIMES],
 	['color', NOTE_COLORS],
 	// Stored only when not the default (none, by reference).
@@ -1981,18 +1993,17 @@ function withCompleteAttributes<T extends Record<string, unknown>>(node: T): Dia
 	if (read.type === 'component' && typeof read.skin === 'string') {
 		if (!skinFits(String(read.componentType), read.skin)) read.skin = null;
 	}
-	// Only a Disk has a kind, whatever a file or a peer sent.
+	// Only a Disk and a Job have a kind of their own, whatever a file or a peer sent.
 	if (read.componentType !== 'disk') delete read.diskKind;
+	if (read.componentType !== 'job') delete read.jobKind;
 	// A Note's text is bounded, whatever a file or a peer wrote.
 	if (read.type === 'note' && typeof read.text === 'string' && read.text.length > 2000) {
 		read.text = noteText(read.text);
 	}
-	// Only a Service or a Job has a Runtime; a Person has no Hosting nor Provider.
+	// What its type does not take stays in the document, unread: Clients and Disks had a Hosting once.
 	if (!takesRuntime(read.componentType)) delete read.runtime;
-	if (isPerson(read.componentType)) {
-		delete read.hosting;
-		delete read.provider;
-	}
+	if (!takesHosting(read.componentType)) delete read.hosting;
+	if (!takesProvider(read.componentType)) delete read.provider;
 	return read as DiagramNode;
 }
 
@@ -2099,6 +2110,7 @@ const NODE_FIELDS: Record<string, readonly string[]> = {
 		'hosting',
 		'provider',
 		'diskKind',
+		'jobKind',
 		'runtime'
 	],
 	zone: ['x', 'y', 'name', 'width', 'height', 'provider'],

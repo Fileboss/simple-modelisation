@@ -388,6 +388,32 @@ describe('MCP endpoint', () => {
 		]);
 	});
 
+	it('says what sets a Job to work, and drops it with the type', async () => {
+		const { client, id } = await setup();
+		const act = on(client, { project: id, diagram: 'Architecture' });
+		await act('add_component', { type: 'job', name: 'Mailer', job_kind: 'worker' });
+		await act('add_component', { type: 'job', name: 'Nightly' });
+		await act('set_component', { component: 'Nightly', job_kind: 'cron' });
+		const misplaced = await act('add_component', {
+			type: 'service',
+			name: 'API',
+			job_kind: 'cron'
+		});
+		expect(misplaced.error).toBe('Only a job has a job_kind.');
+		const kinds = async () =>
+			(await act('get_diagram')).components.map((c: { name: string; job_kind?: string }) => [
+				c.name,
+				c.job_kind
+			]);
+		expect(await kinds()).toEqual([
+			['Mailer', 'worker'],
+			['Nightly', 'cron']
+		]);
+		await act('set_component', { component: 'Mailer', type: 'service' });
+		await act('set_component', { component: 'Mailer', type: 'job' });
+		expect((await kinds())[0]).toEqual(['Mailer', null]);
+	});
+
 	it("gives Components their Zone's Provider unless they have their own", async () => {
 		const { client, id } = await setup();
 		const at = { project: id, diagram: 'Architecture' };
@@ -446,7 +472,7 @@ describe('MCP endpoint', () => {
 			name: 'SSD',
 			type: 'disk',
 			skin: null,
-			hosting: 'bare-metal',
+			hosting: null,
 			provider: 'hetzner',
 			disk_kind: 'ssd',
 			zone: null
@@ -1450,6 +1476,9 @@ describe('MCP set_component', () => {
 				.error;
 		expect(await refused({ type: 'person', hosting: 'vm' })).toBe('A person has no hosting.');
 		expect(await refused({ type: 'person', provider: 'aws' })).toBe('A person has no provider.');
+		expect(await refused({ type: 'client', hosting: 'vm' })).toBe('A client has no hosting.');
+		expect(await refused({ type: 'client', provider: 'aws' })).toBe('A client has no provider.');
+		expect(await refused({ type: 'disk', hosting: 'vm' })).toBe('A disk has no hosting.');
 		expect(await refused({ type: 'database', runtime: 'go' })).toBe(
 			'Only a service or a job has a runtime.'
 		);

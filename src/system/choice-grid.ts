@@ -1,11 +1,12 @@
-/** Beyond this many choices, a section shows its most common ones first, and its grid a search field. */
+/** Beyond this many choices, a section shows its most common ones first, under a search field. */
 export const MOST_SHOWN = 5;
 
-/** Lower case, without accents: "Café" and "cafe" match. */
+/** Lower case, without accents or hyphens: "Café" and "cafe", "time-series" and "Time series" match. */
 const folded = (text: string) =>
 	text
 		.normalize('NFD')
 		.replace(/\p{Diacritic}/gu, '')
+		.replace(/-/g, ' ')
 		.toLowerCase();
 
 /**
@@ -24,43 +25,46 @@ export function groupedChoices<T extends { group?: string }>(
 	return sections;
 }
 
-/** A section as a grid shows it: `total` choices, some of them behind "Show all" when it `folds`. */
+/**
+ * A section as a grid shows it. With more than `MOST_SHOWN` choices in `total` it is
+ * `long`: it has a search field, and some of them behind "Show all".
+ */
 export type ShownSection<T> = {
 	group: string | undefined;
 	choices: T[];
 	total: number;
-	folds: boolean;
+	long: boolean;
 };
 
 /**
- * What a grid shows. A section of more than `MOST_SHOWN` choices has its `common`
- * ones on top, in that order, then the others once `unfolded`; folded, only the
- * current one among them, so that the choice made always shows. A `query` looks
- * through every section, folded or not, and leaves out those without a match.
+ * What a grid shows. A long section has its `common` choices on top, in that
+ * order, then the others once `unfolded`; folded, only the current one among them,
+ * so that the choice made always shows. Its own search (`queries`, by section)
+ * looks through all its choices, at the names and the starts of the keywords'
+ * words ("sql" is not "nosql").
  */
-export function shownSections<T extends { id: string; label: string; group?: string }>(
+export function shownSections<
+	T extends { id: string; label: string; group?: string; keywords?: readonly string[] }
+>(
 	choices: T[],
 	common: readonly string[],
 	current: string | null | undefined,
 	unfolded: readonly (string | undefined)[],
-	query = ''
+	queries: Readonly<Record<string, string>> = {}
 ): ShownSection<T>[] {
-	const wanted = folded(query.trim());
-	const sections = groupedChoices(choices);
-	if (wanted) {
-		return sections
-			.map(({ group, choices: all }) => {
-				const matching = all.filter((c) => folded(c.label).includes(wanted));
-				return { group, choices: matching, total: all.length, folds: false };
-			})
-			.filter((s) => s.choices.length > 0);
-	}
-	return sections.map(({ group, choices: all }) => {
+	return groupedChoices(choices).map(({ group, choices: all }) => {
 		const total = all.length;
-		if (total <= MOST_SHOWN) return { group, choices: all, total, folds: false };
+		if (total <= MOST_SHOWN) return { group, choices: all, total, long: false };
+		const wanted = folded((queries[group ?? ''] ?? '').trim());
+		if (wanted) {
+			const matches = (c: T) =>
+				folded(c.label).includes(wanted) ||
+				c.keywords?.some((k) => ` ${folded(k)}`.includes(` ${wanted}`));
+			return { group, choices: all.filter(matches), total, long: true };
+		}
 		const first = common.flatMap((id) => all.filter((c) => c.id === id));
 		const others = all.filter((c) => !common.includes(c.id));
 		const rest = unfolded.includes(group) ? others : others.filter((c) => c.id === current);
-		return { group, choices: [...first, ...rest], total, folds: true };
+		return { group, choices: [...first, ...rest], total, long: true };
 	});
 }

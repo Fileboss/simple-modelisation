@@ -796,6 +796,7 @@ describe('Component and Connection fields', () => {
 			unknown: 'my-garage'
 		},
 		{ field: 'diskKind', type: 'disk', values: ['ssd', 'usb'], unknown: 'floppy', only: true },
+		{ field: 'jobKind', type: 'job', values: ['cron', 'worker'], unknown: 'daemon', only: true },
 		{ field: 'runtime', type: 'service', values: ['bun', 'rust'], unknown: 'cobol', only: true },
 		{ field: 'runtime', type: 'job', values: ['python', 'go'], unknown: 'cobol', only: true }
 	] as const;
@@ -803,6 +804,7 @@ describe('Component and Connection fields', () => {
 		hosting: 'setHosting',
 		provider: 'setProvider',
 		diskKind: 'setDiskKind',
+		jobKind: 'setJobKind',
 		runtime: 'setRuntime'
 	} as const;
 	const make = (type: (typeof fields)[number]['type']) => {
@@ -1084,6 +1086,34 @@ describe('Note', () => {
 	});
 });
 
+describe('Client', () => {
+	it('shows no Hosting nor Provider, those it once had kept in the document, unread', () => {
+		const project = new ProjectDocument();
+		const d = project.addDiagram('system');
+		const zone = project.addZone(d, -50, -50, 600, 300, 'AWS');
+		project.setProvider(d, zone, 'aws');
+		const phone = project.addComponent(d, 'client', 'Phone', 0, 0);
+		project.setHosting(d, phone, 'managed');
+		project.setProvider(d, phone, 'hetzner');
+		const read = () => project.nodes(d).find((n) => n.id === phone)!;
+		expect(read()).not.toHaveProperty('hosting');
+		expect(read()).not.toHaveProperty('provider');
+		// As an older version left it.
+		const diagram = project.doc.getMap('diagrams').get(d) as Y.Map<unknown>;
+		const stored = (diagram.get('nodes') as Y.Map<Y.Map<unknown>>).get(phone)!;
+		stored.set('hosting', 'managed');
+		stored.set('provider', 'hetzner');
+		expect(read()).not.toHaveProperty('hosting');
+		expect(read()).not.toHaveProperty('provider');
+		expect([stored.get('hosting'), stored.get('provider')]).toEqual(['managed', 'hetzner']);
+		const nodes = project.nodes(d);
+		expect(effectiveProviders(nodes, zoneParents(nodes, estimatedSize)).has(phone)).toBe(false);
+		// Nor do they come back under another type.
+		project.setComponentType(d, phone, 'service');
+		expect(read()).not.toHaveProperty('hosting');
+	});
+});
+
 describe('Person', () => {
 	it('has no Hosting nor Provider, set, kept from another type, read or taken from a Zone', () => {
 		const project = new ProjectDocument();
@@ -1227,6 +1257,7 @@ describe('Component type change', () => {
 		const connection = project.addConnection(d, api, store)!;
 		project.setSkin(d, store, 'minio');
 		project.setHosting(d, store, 'bare-metal');
+		project.setProvider(d, store, 'hetzner');
 		const node = () => project.nodes(d).find((n) => n.id === store)!;
 
 		project.setComponentType(d, store, 'disk');
@@ -1234,13 +1265,16 @@ describe('Component type change', () => {
 		expect(node()).toMatchObject({
 			componentType: 'disk',
 			skin: null,
-			hosting: 'bare-metal',
+			provider: 'hetzner',
 			diskKind: 'ssd'
 		});
+		// Hardware: no Hosting, nor one brought back under another type.
+		expect(node()).not.toHaveProperty('hosting');
 		expect(project.edges(d).map((e) => e.id)).toEqual([connection]);
 
 		project.setComponentType(d, store, 'database');
 		expect(node().diskKind).toBeUndefined();
+		expect(node()).not.toHaveProperty('hosting');
 		project.setSkin(d, store, 'postgresql');
 		project.setComponentType(d, store, 'cache');
 		expect(node().skin).toBeNull();

@@ -1,10 +1,16 @@
 import { ANCHORS, type Anchor } from '@simple-modelisation/model/anchors.ts';
-import { isPerson, takesRuntime } from '@simple-modelisation/model/component-types.ts';
+import {
+	isPerson,
+	takesHosting,
+	takesProvider,
+	takesRuntime
+} from '@simple-modelisation/model/component-types.ts';
 import { useCanvas } from '../canvas/canvas-context';
 import type { Selection } from '../canvas/DiagramCanvas';
 import { inheritedProvider } from './inherited-provider';
 import { PanelField } from '../canvas/PanelField';
-import { DISK_KINDS, FLOWS } from '@simple-modelisation/model/project.ts';
+import { DISK_KINDS, FLOWS, JOB_KINDS } from '@simple-modelisation/model/project.ts';
+import { JOB_KIND_GLYPHS } from '@simple-modelisation/model/looks.ts';
 import { FLOW_COLORS } from '@simple-modelisation/model/looks.ts';
 import type {
 	ComponentNode,
@@ -25,7 +31,7 @@ import {
 	RUNTIME_CHOICES
 } from './catalog';
 import { ChoiceGrid } from './ChoiceGrid';
-import { GenericIcon, SkinLogo } from './ComponentIcon';
+import { GenericIcon, LineGlyph, SkinLogo } from './ComponentIcon';
 import { ChoiceRow } from './ChoiceRow';
 import { HostingPicker } from './HostingPicker';
 import { ProviderPicker } from './ProviderPicker';
@@ -66,6 +72,27 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 						))}
 					</select>
 				</label>
+				{component.componentType === 'job' && (
+					<>
+						<HelpHeading level={3} title={strings.jobKind.title}>
+							<p>{strings.jobKind.hint}</p>
+						</HelpHeading>
+						<ChoiceRow
+							label={strings.jobKind.title}
+							unset={strings.jobKind.unset}
+							choices={JOB_KINDS.map((kind) => ({
+								value: kind,
+								label: strings.jobKind.names[kind],
+								icon: <LineGlyph path={JOB_KIND_GLYPHS[kind]} color="currentColor" size={16} />
+							}))}
+							current={component.jobKind}
+							onChoose={(kind) => {
+								project.stopCapturing();
+								project.setJobKind(diagramId, component.id, kind);
+							}}
+						/>
+					</>
+				)}
 				{/* Only a Service or a Job has a Runtime: what runs its code on the server. */}
 				{takesRuntime(component.componentType) && (
 					<>
@@ -92,23 +119,22 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 						/>
 					</>
 				)}
-				{/* Someone runs on no infrastructure: no Hosting, no Provider. */}
-				{!isPerson(component.componentType) && (
+				{takesHosting(component.componentType) && (
 					<>
 						<h3>{strings.hosting.title}</h3>
 						<HostingPicker labelled componentId={component.id} current={component.hosting} />
-						{/* An External service is its own provider. */}
-						{component.hosting !== 'external' && (
-							<>
-								<h3>{strings.provider.title}</h3>
-								<ProviderPicker
-									key={component.id}
-									nodeId={component.id}
-									current={component.provider}
-									inherited={inheritedProvider(component)}
-								/>
-							</>
-						)}
+					</>
+				)}
+				{/* An External service is its own provider. */}
+				{takesProvider(component.componentType) && component.hosting !== 'external' && (
+					<>
+						<h3>{strings.provider.title}</h3>
+						<ProviderPicker
+							key={component.id}
+							nodeId={component.id}
+							current={component.provider}
+							inherited={inheritedProvider(component)}
+						/>
 					</>
 				)}
 				{component.componentType === 'disk' && (
@@ -142,7 +168,8 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 								id: skin.id,
 								label: skin.name,
 								icon: <SkinLogo skin={skin} />,
-								group: skin.group
+								group: skin.group,
+								keywords: skin.keywords
 							}))}
 							common={commonSkins(info.type)}
 							current={current?.id}
@@ -204,20 +231,22 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 						{strings.connection.automaticLabel}
 					</button>
 				)}
-				<AnchorPicker connection={connection} end="source" />
-				<AnchorPicker connection={connection} end="target" />
-				<label className="panel-check" title={strings.connection.asynchronousHint}>
-					<input
-						type="checkbox"
-						name="connection-async"
-						checked={connection.async === true}
-						onChange={(e) => {
-							project.stopCapturing();
-							project.setConnectionAsync(diagramId, connection.id, e.currentTarget.checked);
-						}}
-					/>
-					{strings.connection.asynchronous}
-				</label>
+				<HelpHeading level={3} title={strings.connection.call}>
+					<p>{strings.connection.asynchronousHint}</p>
+				</HelpHeading>
+				<ChoiceRow
+					label={strings.connection.call}
+					unset={strings.connection.synchronous}
+					unsetIcon={<LineSample />}
+					choices={[
+						{ value: 'async', label: strings.connection.asynchronous, icon: <LineSample dashed /> }
+					]}
+					current={connection.async === true ? 'async' : undefined}
+					onChoose={(choice) => {
+						project.stopCapturing();
+						project.setConnectionAsync(diagramId, connection.id, choice === 'async');
+					}}
+				/>
 				<HelpHeading level={3} title={strings.flow.title}>
 					<p>{strings.flow.hint}</p>
 				</HelpHeading>
@@ -235,11 +264,28 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 						project.setConnectionFlow(diagramId, connection.id, flow);
 					}}
 				/>
+				<h3>{strings.connection.endsTitle}</h3>
+				<AnchorPicker connection={connection} end="source" />
+				<AnchorPicker connection={connection} end="target" />
 			</>
 		);
 	}
 
 	return <p className="panel-hint">{strings.system.panelHint}</p>;
+}
+
+/** How a Connection's line looks: solid, or dashed when asynchronous. */
+function LineSample({ dashed = false }: { dashed?: boolean }) {
+	return (
+		<svg width="26" height="8" aria-hidden="true">
+			<path
+				d="M0 4 H26"
+				stroke="currentColor"
+				strokeWidth="2"
+				strokeDasharray={dashed ? '6 4' : undefined}
+			/>
+		</svg>
+	);
 }
 
 /** Where an end of a Connection is attached to its Component. */

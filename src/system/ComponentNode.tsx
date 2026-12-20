@@ -9,9 +9,11 @@ import { componentTypeInfo, findRuntime, findSkin } from './catalog';
 import {
 	isPerson,
 	isRuntimeBadge,
+	takesHosting,
 	takesRuntime
 } from '@simple-modelisation/model/component-types.ts';
 import { GenericIcon, LineGlyph, SkinLogo } from './ComponentIcon';
+import { JOB_KIND_GLYPHS } from '@simple-modelisation/model/looks.ts';
 import { hostingLook } from './hosting-catalog';
 import { HostingIcon } from './HostingIcon';
 import { HostingPicker } from './HostingPicker';
@@ -21,7 +23,7 @@ import { LogoBadge, ProviderIcon } from './ProviderIcon';
 const SIDES = [Position.Top, Position.Right, Position.Bottom, Position.Left];
 
 export function ComponentNode(props: NodeProps) {
-	// Someone, not software: a silhouette rather than a box.
+	// Someone, not software: a silhouette over a name, in a box of its own.
 	return isPerson((props.data as ComponentData).componentType) ? (
 		<PersonNode {...props} />
 	) : (
@@ -38,9 +40,9 @@ function PersonNode({ id, data, selected }: NodeProps) {
 	const color = role?.color ?? info.color;
 	const kind = role?.name ?? info.label;
 	return (
-		<div className={`person ${selected ? 'selected' : ''}`}>
+		<div className={`person ${selected ? 'selected' : ''}`} style={{ borderColor: color }}>
 			<span className="person-avatar" style={{ background: color }} aria-hidden="true">
-				<LineGlyph path={role?.glyph ?? info.glyph} color="#fff" size={26} />
+				<LineGlyph path={role?.glyph ?? info.glyph} color="#fff" size={24} />
 			</span>
 			<EditableText
 				name="component-name"
@@ -76,7 +78,15 @@ function SoftwareNode({ id, data, selected }: NodeProps) {
 	const color = look?.color ?? info.color;
 	// A Disk shows its kind (SSD…) where other Components show their Skin.
 	const diskKind = component.componentType === 'disk' ? component.diskKind : undefined;
-	const kind = look?.name ?? (diskKind && strings.disk.names[diskKind]) ?? info.label;
+	// A Job's kind before its Skin: "Worker · Celery".
+	const jobKind = component.componentType === 'job' ? component.jobKind : undefined;
+	const kindName = diskKind
+		? strings.disk.names[diskKind]
+		: jobKind
+			? strings.jobKind.names[jobKind]
+			: undefined;
+	const kind =
+		look && kindName ? `${kindName} · ${look.name}` : (look?.name ?? kindName ?? info.label);
 	const hosting = hostingLook(component.hosting);
 	// An External service is its own provider: a Provider set before stays stored, unshown.
 	const inherited = inheritedProvider(component);
@@ -99,7 +109,11 @@ function SoftwareNode({ id, data, selected }: NodeProps) {
 			{look ? (
 				<SkinLogo skin={look} />
 			) : (
-				<GenericIcon type={component.componentType} color={color} />
+				<GenericIcon
+					type={component.componentType}
+					color={color}
+					glyph={jobKind && JOB_KIND_GLYPHS[jobKind]}
+				/>
 			)}
 			<div className="component-text">
 				<EditableText
@@ -135,9 +149,16 @@ function SoftwareNode({ id, data, selected }: NodeProps) {
 				</span>
 			)}
 			{/* Only for a single selection: the picker changes this one Component. */}
-			<NodeToolbar isVisible={selected && selectedCount === 1} position={Position.Top} offset={10}>
-				<HostingPicker componentId={id} current={component.hosting} />
-			</NodeToolbar>
+			{takesHosting(component.componentType) && (
+				<NodeToolbar
+					className="hosting-toolbar"
+					isVisible={selected && selectedCount === 1}
+					position={Position.Top}
+					offset={10}
+				>
+					<HostingPicker componentId={id} current={component.hosting} />
+				</NodeToolbar>
+			)}
 			{SIDES.map((side) => (
 				<Handle key={side} id={side} type="source" position={side} className="handle" />
 			))}

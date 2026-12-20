@@ -1,7 +1,8 @@
 import { ANCHORS } from '@simple-modelisation/model/anchors.ts';
 import { areasInOrder, withoutAreas } from '@simple-modelisation/model/areas.ts';
 import {
-	isPerson,
+	takesHosting,
+	takesProvider,
 	takesRuntime,
 	type ComponentType
 } from '@simple-modelisation/model/component-types.ts';
@@ -13,6 +14,7 @@ import {
 	canBeRelative,
 	COMPONENT_TYPE_IDS,
 	DISK_KINDS,
+	JOB_KINDS,
 	FLOWS,
 	HOSTINGS,
 	INHERITANCE_CONSTRAINTS,
@@ -25,6 +27,7 @@ import {
 	RUNTIMES,
 	type Attribute,
 	type DiskKind,
+	type JobKind,
 	type Hosting,
 	type Provider,
 	type Runtime,
@@ -51,6 +54,7 @@ import {
 	MAX_COMMENT
 } from '@simple-modelisation/model/sql/constraints.ts';
 import {
+	DATABASE_KINDS,
 	SERVICE_FRAMEWORKS,
 	SERVICE_SAAS,
 	SKIN_IDS,
@@ -79,17 +83,22 @@ const diagramArgument = z.string().describe('Diagram id or exact name.');
 const hostingArgument = z
 	.enum(HOSTINGS)
 	.describe(
-		'Where the Component runs: bare-metal, vm (a VM or VPS we run), docker (containers on our servers), kubernetes, managed (a cloud service), serverless (functions), external (a third-party service).'
+		'Where the Component runs: bare-metal, vm (a VM or VPS we run), docker (containers on our servers), kubernetes, managed (a cloud service), serverless (functions), external (a third-party service). Not for a person, a client or a disk.'
 	);
 const providerArgument = z
 	.enum(PROVIDERS)
 	.describe(
-		`Whose infrastructure the Component runs on: ${PROVIDERS.join(', ')}. It goes with any Hosting.`
+		`Whose infrastructure the Component runs on: ${PROVIDERS.join(', ')}. It goes with any Hosting. Not for a person or a client.`
 	);
 const componentTypeArgument = z
 	.enum(COMPONENT_TYPE_IDS)
 	.describe(
-		'person: someone who uses or runs the system (Skins: customer, admin, partner, support; no hosting or provider). client: what the end user runs it in (browser, phone). service: software that answers calls, a web app or an external service included. job: software that runs on a schedule or on work it is given (a cron, a batch, a queue worker). The others are software or storage.'
+		'person: someone who uses or runs the system (Skins: customer, admin, partner, support; no hosting or provider). client: what the end user runs it in (browser, phone; no hosting or provider). service: software that answers calls, a web app or an external service included. job: software that runs on a schedule or on work it is given (a cron, a batch, a queue worker). The others are software or storage.'
+	);
+const jobKindArgument = z
+	.enum(JOB_KINDS)
+	.describe(
+		'What sets a job to work: cron (the clock), worker (messages on a queue, running all the time) or batch (a batch of work, then it stops).'
 	);
 const flowArgument = z
 	.enum(FLOWS)
@@ -386,6 +395,7 @@ type Look = {
 	hosting?: Hosting | 'none';
 	provider?: Provider | 'none';
 	disk_kind?: DiskKind | 'none';
+	job_kind?: JobKind | 'none';
 };
 
 /** Refuses what a Component of this type does not take, before anything is written. */
@@ -399,20 +409,26 @@ function requireLook(type: ComponentType, look: Look) {
 	if (gives(look.disk_kind) && type !== 'disk') {
 		throw new ToolError('Only a disk has a disk_kind.');
 	}
+	if (gives(look.job_kind) && type !== 'job') {
+		throw new ToolError('Only a job has a job_kind.');
+	}
 	if (gives(look.runtime) && !takesRuntime(type)) {
 		throw new ToolError('Only a service or a job has a runtime.');
 	}
-	if (gives(look.hosting) && isPerson(type)) throw new ToolError('A person has no hosting.');
-	if (gives(look.provider) && isPerson(type)) throw new ToolError('A person has no provider.');
+	if (gives(look.hosting) && !takesHosting(type)) throw new ToolError(`A ${type} has no hosting.`);
+	if (gives(look.provider) && !takesProvider(type)) {
+		throw new ToolError(`A ${type} has no provider.`);
+	}
 }
 
 function applyLook(project: ProjectDocument, diagramId: string, id: string, look: Look) {
-	const { skin, runtime, hosting, provider, disk_kind: diskKind } = look;
+	const { skin, runtime, hosting, provider, disk_kind: diskKind, job_kind: jobKind } = look;
 	if (skin) project.setSkin(diagramId, id, skin === 'generic' ? null : skin);
 	if (runtime) project.setRuntime(diagramId, id, orNull(runtime));
 	if (hosting) project.setHosting(diagramId, id, orNull(hosting));
 	if (provider) project.setProvider(diagramId, id, orNull(provider));
 	if (diskKind) project.setDiskKind(diagramId, id, orNull(diskKind));
+	if (jobKind) project.setJobKind(diagramId, id, orNull(jobKind));
 }
 
 /** The write tools: each call is one transaction that open browsers receive live. */
@@ -460,7 +476,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				.string()
 				.optional()
 				.describe(
-					`A product or framework, e.g. postgresql, redis, kafka, nginx. A service's Skin is its framework (${SERVICE_FRAMEWORKS.join(', ')}), a product (caddy, vaultwarden…) or an external service (${SERVICE_SAAS.join(', ')}), which leaves its hosting to you; a web app, front end included, is a service. A job's is what runs it: ${SKIN_IDS.job.join(', ')}. A client is what the end user runs it in: browser, android, ios, desktop.`
+					`A product or framework, e.g. postgresql, redis, kafka, nginx. A service's Skin is its framework (${SERVICE_FRAMEWORKS.join(', ')}), a product (caddy, vaultwarden…) or an external service (${SERVICE_SAAS.join(', ')}), which leaves its hosting to you; a web app, front end included, is a service. A job's is what runs it: ${SKIN_IDS.job.join(', ')}. A database's is a product, or its kind when none is chosen: ${DATABASE_KINDS.join(', ')}. A client is what the end user runs it in: browser, android, ios, desktop.`
 				),
 			runtime: runtimeArgument.optional(),
 			hosting: hostingArgument.optional(),
@@ -469,6 +485,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				.enum(DISK_KINDS)
 				.optional()
 				.describe('For a disk (physical storage attached to a machine): hdd, ssd, nvme or usb.'),
+			job_kind: jobKindArgument.optional(),
 			zone: zoneArgument.optional().describe('Zone id or exact name to place the Component in.')
 		},
 		({ project, diagram, type, name, zone, ...look }) =>
@@ -486,7 +503,8 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 					componentType: type,
 					skin: look.skin && look.skin !== 'generic' ? look.skin : null,
 					runtime: look.runtime,
-					diskKind: look.disk_kind
+					diskKind: look.disk_kind,
+					jobKind: look.job_kind
 				});
 				const { x, y } = placeNew(p, d.id, size, zoneId);
 				const id = p.addComponent(d.id, type, name, x, y);
@@ -566,7 +584,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 
 	tool(
 		'set_component',
-		'Changes a Component in place, keeping its id and Connections; fields left out stay as they are, but a new type drops what it does not take: a Skin it lacks, the runtime off service and job, the disk_kind off disk, hosting and provider to or from person. Its place: x and y, or a zone to move it into (after its content, the Zone growing), or zone "none" to move it out of every Zone; a position or a zone, not both.',
+		'Changes a Component in place, keeping its id and Connections; fields left out stay as they are, but a new type drops what it does not take: a Skin it lacks, the runtime off service and job, the disk_kind off disk, the job_kind off job, hosting and provider to or from person and client, hosting to or from disk. Its place: x and y, or a zone to move it into (after its content, the Zone growing), or zone "none" to move it out of every Zone; a position or a zone, not both.',
 		{
 			project: projectArgument,
 			diagram: diagramArgument,
@@ -597,6 +615,10 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				.enum([...DISK_KINDS, 'none'])
 				.optional()
 				.describe('Disks only. "none" clears it.'),
+			job_kind: z
+				.enum([...JOB_KINDS, 'none'])
+				.optional()
+				.describe(`Jobs only. ${jobKindArgument.description} "none" clears it.`),
 			x: z.number().optional(),
 			y: z.number().optional(),
 			zone: z
@@ -613,7 +635,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				// Not a success that did nothing: a misnamed field would go unnoticed.
 				if ([type, name, x, y, zone, ...Object.values(look)].every((v) => v === undefined)) {
 					throw new ToolError(
-						'Give what to change: type, name, skin, runtime, hosting, provider, disk_kind, x, y or zone.'
+						'Give what to change: type, name, skin, runtime, hosting, provider, disk_kind, job_kind, x, y or zone.'
 					);
 				}
 				const d = pickDiagram(p, diagram, 'system');

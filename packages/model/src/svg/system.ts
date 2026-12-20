@@ -20,6 +20,7 @@ import {
 	asyncDashLength,
 	FLOW_COLORS,
 	HOSTING_MARKS,
+	JOB_KIND_GLYPHS,
 	PROVIDER_MARKS,
 	RUNTIME_LOOKS,
 	SKIN_LOOKS,
@@ -34,6 +35,7 @@ import {
 	type DiagramEdge,
 	type DiagramNode,
 	type DiskKind,
+	type JobKind,
 	type Flow,
 	type Hosting,
 	type Provider,
@@ -290,7 +292,18 @@ function componentShape(
 	const color = look?.color ?? typeLook.color;
 	const name = String(component.name ?? '');
 	const diskKind = type === 'disk' ? (component.diskKind as DiskKind | undefined) : undefined;
-	const subtitle = look?.name ?? (diskKind ? own(names.diskKinds, diskKind) : names.types[known]);
+	// A Job's kind before its Skin: "Worker · Celery".
+	const jobKind = type === 'job' ? (component.jobKind as JobKind | undefined) : undefined;
+	const kindName = diskKind
+		? own(names.diskKinds, diskKind)
+		: jobKind
+			? own(names.jobKinds, jobKind)
+			: undefined;
+	const subtitle =
+		look && kindName
+			? `${kindName} · ${look.name}`
+			: (look?.name ?? kindName ?? names.types[known]);
+	const glyph = (jobKind && own(JOB_KIND_GLYPHS, jobKind)) || typeLook.glyph;
 	const middle = box.y + box.height / 2;
 	const icon = box.x + 14;
 	const text = icon + 28 + 10;
@@ -300,7 +313,7 @@ function componentShape(
 
 	const parts = [
 		`<rect x="${box.x + 1}" y="${box.y + 1}" width="${box.width - 2}" height="${box.height - 2}" rx="10" fill="#fff" stroke="${color}" stroke-width="2"/>`,
-		logoShape(look, typeLook.glyph, color, icon, middle - 14, 28)
+		logoShape(look, glyph, color, icon, middle - 14, 28)
 	];
 	if (subtitle && subtitle !== name) {
 		parts.push(
@@ -342,16 +355,17 @@ function personShape(
 	const name = String(person.name ?? '');
 	const kind = role?.name ?? names.types.person;
 	const centre = box.x + box.width / 2;
-	const disc = box.y + 6 + 22;
+	const disc = box.y + 8 + 20;
 	const narrowed = fit(name, NAME_CHAR, box.width - 12);
 	const parts = [
-		`<circle cx="${centre}" cy="${disc}" r="22" fill="${color}"/>`,
-		`<svg x="${centre - 13}" y="${disc - 13}" width="26" height="26" viewBox="0 0 24 24"><path d="${role?.glyph ?? typeLook.glyph}" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-		`<text x="${centre}" y="${disc + 22 + 16}" font-size="15" font-weight="600" fill="${TEXT}" text-anchor="middle" dy="0.35em"${narrowed}>${escape(name)}</text>`
+		`<rect x="${box.x + 1}" y="${box.y + 1}" width="${box.width - 2}" height="${box.height - 2}" rx="9" fill="#fff" stroke="${color}" stroke-width="2"/>`,
+		`<circle cx="${centre}" cy="${disc}" r="20" fill="${color}"/>`,
+		`<svg x="${centre - 12}" y="${disc - 12}" width="24" height="24" viewBox="0 0 24 24"><path d="${role?.glyph ?? typeLook.glyph}" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+		`<text x="${centre}" y="${disc + 20 + 16}" font-size="15" font-weight="600" fill="${TEXT}" text-anchor="middle" dy="0.35em"${narrowed}>${escape(name)}</text>`
 	];
 	if (kind !== name) {
 		parts.push(
-			`<text x="${centre}" y="${disc + 22 + 34}" font-size="11.25" fill="${color}" text-anchor="middle" dy="0.35em">${escape(kind)}</text>`
+			`<text x="${centre}" y="${disc + 20 + 34}" font-size="11.25" fill="${color}" text-anchor="middle" dy="0.35em">${escape(kind)}</text>`
 		);
 	}
 	return parts.join('');

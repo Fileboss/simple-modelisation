@@ -151,7 +151,13 @@ export type CanvasKind = {
 	) => string | undefined;
 	/** The size and name a palette item is previewed with while it is dragged over the canvas. */
 	dropPreview: (item: string) => { width: number; height: number; label: string };
-	connect: (project: ProjectDocument, diagramId: string, source: string, target: string) => void;
+	/** Links two elements; the id of what to select next, so that its properties show. */
+	connect: (
+		project: ProjectDocument,
+		diagramId: string,
+		source: string,
+		target: string
+	) => string | null | void;
 };
 
 type Props = { project: ProjectDocument; diagram: Diagram; kind: CanvasKind };
@@ -883,7 +889,7 @@ function Canvas({ project, diagram, kind }: Props) {
 	const selected = selectedNodes.length + selectedEdges.length > 0;
 
 	return (
-		<div className="workspace">
+		<div className={`workspace ${!smallScreen && sides.panel ? 'workspace-panel' : ''}`}>
 			{!smallScreen && (
 				<div className={`side side-left ${sides.palette ? '' : 'side-closed'}`}>
 					<div className="side-bar">
@@ -945,7 +951,10 @@ function Canvas({ project, diagram, kind }: Props) {
 						connectionRadius={coarsePointer ? 44 : 20}
 						onConnect={({ source, target }) => {
 							project.stopCapturing();
-							kind.connect(project, diagram.id, source, target);
+							const made = kind.connect(project, diagram.id, source, target);
+							if (!made) return;
+							setNodes((current) => withSelection(current, false));
+							setEdges((current) => current.map((e) => ({ ...e, selected: e.id === made })));
 						}}
 						onDelete={({ nodes: deletedNodes, edges: deletedEdges }) => {
 							project.stopCapturing();

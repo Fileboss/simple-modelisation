@@ -5,6 +5,7 @@ import { strings } from '../ui/strings';
 export const SVG_NAMES: SvgNames = {
 	types: strings.types,
 	diskKinds: strings.disk.names,
+	jobKinds: strings.jobKind.names,
 	hostings: strings.hosting.names,
 	providers: strings.provider.names,
 	flows: strings.flow.names,
