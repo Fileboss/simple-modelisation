@@ -6,6 +6,7 @@ import { saveProjectDoc } from '../storage/persistence';
 import { REFUSAL } from '../../server/src/protocol.ts';
 import { connectSync } from '../storage/sync';
 import { strings } from '../ui/strings';
+import { outsideDeletions } from './project-storage';
 import { useRegistry } from './registry-context';
 
 /** Opens a Share link: fetches the Shared Project, adds it to this browser's list, then opens it. */
@@ -34,7 +35,9 @@ export function JoinPage() {
 				if (status !== 'synced' || settled) return;
 				settle();
 				const name = new ProjectDocument(doc).name();
-				void saveProjectDoc(projectId, doc).then(() => {
+				// Left and joined again at once, its former deletion may not be over.
+				void outsideDeletions(projectId, async () => {
+					await saveProjectDoc(projectId, doc);
 					doc.destroy();
 					if (left) return;
 					registry.create(name, Date.now(), projectId);
