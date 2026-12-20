@@ -49,6 +49,10 @@ export function routedPath(points: Point[], radius = 10): string {
 
 export const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
 
+/** A route's length, its corners taken as sharp. */
+export const routeLength = (points: Point[]) =>
+	points.slice(1).reduce((sum, p, i) => sum + distance(points[i], p), 0);
+
 function toward(from: Point, to: Point, length: number): Point {
 	const d = distance(from, to) || 1;
 	return { x: from.x + ((to.x - from.x) / d) * length, y: from.y + ((to.y - from.y) / d) * length };

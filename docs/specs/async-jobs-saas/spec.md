@@ -27,7 +27,7 @@ A System design diagram draws a message on a queue like a call that waits for it
 - Dashes of 8 px, 5 px apart, in the Connection's own color, on the canvas and in the images. The arrowhead stays solid. A Zone's border has shorter dashes, in a paler grey.
 - The Legend has a Connection section, "Asynchronous" beside a short dashed arrow, only when one is drawn. A solid line needs no entry.
 - In the panel, a checkbox above the Flow, one undo step.
-- Two Connections going each way on one line hide each other's gaps, as their Flow colors already do: mark both.
+- A line starts and ends on a whole dash (the path's `pathLength` is fitted to the pattern), so that two asynchronous Connections going each way on one line draw the same dashes. A solid Connection sharing the line, or its last segment, hides them, as it hides a Flow's color.
 
 ### Job
 
@@ -51,11 +51,11 @@ A System design diagram draws a message on a queue like a call that waits for it
 
 Additive, without migration: existing Projects and files read unchanged. On the new data, v0.6.0:
 
-| Data                       | Shared Project                                                                               | File                                    |
-| -------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------- |
-| a Job                      | left out with its Connections, counted in the banner, kept in the document                   | refused ("Malformed element in …")      |
-| an asynchronous Connection | drawn solid, kept in the document; lost in a copy made there (paste, duplicate)              | accepted, drawn solid, the mark dropped |
-| a new Skin                 | shown as Generic, kept in the document until another is chosen; Generic in a copy made there | accepted, read as Generic               |
+| Data                       | Shared Project                                                                                                       | File                                    |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| a Job                      | left out with its Connections, counted in the banner, kept in the document; missing from a file or a copy made there | refused ("Malformed element in …")      |
+| an asynchronous Connection | drawn solid, kept in the document; lost in a copy made there (paste, duplicate)                                      | accepted, drawn solid, the mark dropped |
+| a new Skin                 | shown as Generic, kept in the document until another is chosen; Generic in a copy made there                         | accepted, read as Generic               |
 
 ## Testing Decisions
 

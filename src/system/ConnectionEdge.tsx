@@ -13,6 +13,7 @@ import {
 	connectionRoute,
 	labelPoint,
 	routedPath,
+	routeLength,
 	type Box,
 	type Point
 } from '../canvas/geometry';
@@ -26,7 +27,7 @@ import {
 } from '@simple-modelisation/model/project.ts';
 import { ConnectionEnds } from './ConnectionEnds';
 import { useEndDrag, type EndDrag } from './use-end-drag';
-import { ASYNC_DASH, FLOW_COLORS } from '@simple-modelisation/model/looks.ts';
+import { ASYNC_DASH, asyncDashLength, FLOW_COLORS } from '@simple-modelisation/model/looks.ts';
 import { useCoarsePointer } from '../ui/media';
 import { strings } from '../ui/strings';
 
@@ -93,6 +94,9 @@ function ConnectionLine(props: LineProps) {
 	const flowName = known ? strings.flow.names[known] : '';
 	const color = selected ? 'var(--accent)' : (remoteColor ?? flowColor ?? '#475569');
 	const arrow = `arrow-${id}`;
+	// Nowhere to go: released there, it stays as it was.
+	const loose = ends.drag !== null && !ends.drag.over;
+	const dashed = !loose && connection.async === true;
 
 	return (
 		<>
@@ -113,16 +117,11 @@ function ConnectionLine(props: LineProps) {
 				id={id}
 				path={path}
 				markerEnd={`url(#${arrow})`}
+				pathLength={dashed ? asyncDashLength(routeLength(route)) : undefined}
 				style={{
 					stroke: color,
 					strokeWidth: remoteColor && !selected ? 3 : 1.5,
-					// Nowhere to go: released there, it stays as it was.
-					strokeDasharray:
-						ends.drag && !ends.drag.over
-							? '5 4'
-							: connection.async === true
-								? ASYNC_DASH
-								: undefined
+					strokeDasharray: loose ? '5 4' : dashed ? ASYNC_DASH : undefined
 				}}
 			/>
 			{isOnlySelected && (

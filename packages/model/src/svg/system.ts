@@ -1,4 +1,4 @@
-import { connectionRoute, routedPath, type Box, type Point } from '../geometry.ts';
+import { connectionRoute, routedPath, routeLength, type Box, type Point } from '../geometry.ts';
 import {
 	LABEL_LINE_HEIGHT,
 	pillSize,
@@ -17,6 +17,7 @@ import {
 } from '../component-types.ts';
 import {
 	ASYNC_DASH,
+	asyncDashLength,
 	FLOW_COLORS,
 	HOSTING_MARKS,
 	PROVIDER_MARKS,
@@ -153,7 +154,10 @@ export function systemSvg(
 		const color = flow ? FLOW_COLORS[flow] : EDGE;
 		colors.add(color);
 		if (flow) shown.flows.add(flow);
-		const dashes = edge.async === true ? ` stroke-dasharray="${ASYNC_DASH}"` : '';
+		const dashes =
+			edge.async === true
+				? ` pathLength="${asyncDashLength(routeLength(route))}" stroke-dasharray="${ASYNC_DASH}"`
+				: '';
 		if (dashes) shown.async = true;
 		parts.push(
 			`<path d="${routedPath(route)}" fill="none" stroke="${color}" stroke-width="1.5"${dashes} marker-end="url(#${arrowId(color)})"/>`

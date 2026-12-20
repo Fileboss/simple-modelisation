@@ -153,11 +153,38 @@ describe('systemSvg', () => {
 		project.setConnectionAsync(d, sent, true);
 		project.addConnection(d, queue, log);
 		const svg = systemSvg(project.nodes(d), project.edges(d), { names: ENGLISH_NAMES });
-		expect(svg).toContain('stroke-dasharray="8 5" marker-end="url(#arrow-ea580c)"');
+		expect(svg).toMatch(
+			/pathLength="\d+" stroke-dasharray="8 5" marker-end="url\(#arrow-ea580c\)"/
+		);
 		expect(svg).toMatch(/stroke="#475569" stroke-width="1.5" marker-end="url\(#arrow\)"/);
 		// What a peer wrote: not a dash.
 		const odd = project.edges(d).map((e) => ({ ...e, async: 'yes' }));
 		expect(systemSvg(project.nodes(d), odd, { names: ENGLISH_NAMES })).not.toContain('dasharray');
+	});
+
+	it('gives two asynchronous Connections going each way on a line dashes that match, at any length', () => {
+		for (let gap = 60; gap < 260; gap++) {
+			const project = new ProjectDocument();
+			const d = project.addDiagram('system');
+			const a = project.addComponent(d, 'service', 'A', 0, 0);
+			const b = project.addComponent(d, 'queue', 'B', 150 + gap, 0);
+			for (const [from, to] of [
+				[a, b],
+				[b, a]
+			]) {
+				project.setConnectionAsync(d, project.addConnection(d, from, to)!, true);
+			}
+			const svg = systemSvg(project.nodes(d), project.edges(d), {
+				names: ENGLISH_NAMES,
+				legend: false
+			});
+			const lengths = [...svg.matchAll(/pathLength="(\d+)"/g)].map((m) => Number(m[1]));
+			expect(lengths).toHaveLength(2);
+			expect(lengths[0]).toBe(lengths[1]);
+			// A line of whole 8 5 periods and a last dash reads the same from both ends.
+			expect(lengths[0] % 13).toBe(8);
+			expect(Math.abs(lengths[0] - gap)).toBeLessThanOrEqual(6.5);
+		}
 	});
 
 	it('draws a Person as a silhouette: a disc in its role color, its name and role, no badges', () => {
@@ -254,6 +281,8 @@ describe('systemSvg', () => {
 			project.setConnectionAsync(d, sent, true);
 			expect(keyTexts(draw())).toEqual(['Flow', 'Write', 'Connection', 'Asynchronous']);
 			expect(draw()).toContain('<marker id="arrow"');
+			// Its entry is dashed as the Connection is.
+			expect(draw().match(/stroke-dasharray="8 5"/g)).toHaveLength(2);
 			expect(draw(false)).not.toContain('<marker id="arrow"');
 		});
 

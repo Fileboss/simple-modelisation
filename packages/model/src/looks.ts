@@ -250,7 +250,18 @@ export const FLOW_COLORS: Record<Flow, string> = {
 };
 
 /** An asynchronous Connection's dashes: longer than a Zone's border (6 4), to tell them apart. */
-export const ASYNC_DASH = '8 5';
+const DASH = { on: 8, off: 5 };
+export const ASYNC_DASH = `${DASH.on} ${DASH.off}`;
+
+/**
+ * The `pathLength` to give a dashed line about `length` long: one that ends on a
+ * whole dash as it starts. Two Connections going each way on one line then draw
+ * the same dashes, instead of filling each other's gaps.
+ */
+export function asyncDashLength(length: number): number {
+	const period = DASH.on + DASH.off;
+	return Math.max(1, Math.round((length - DASH.on) / period)) * period + DASH.on;
+}
 
 /** Every Component type's generic look, in the palette's order. */
 export const TYPE_LOOKS: Record<ComponentType, TypeLook> = {
