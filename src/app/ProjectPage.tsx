@@ -56,7 +56,7 @@ export function ProjectPage() {
 		const old = retired.current;
 		if (!old || old === projectId) return;
 		retired.current = null;
-		forgetProject(registry, old);
+		void forgetProject(registry, old);
 	}, [projectId, registry]);
 	const openCopy = (copyId: string) => {
 		retired.current = projectId;

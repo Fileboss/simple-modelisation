@@ -8,6 +8,7 @@ import {
 	type PillSize
 } from '@simple-modelisation/model/label-placement.ts';
 import { anchorsOf, type ConnectionEdge } from '@simple-modelisation/model/project.ts';
+import { measureIn } from '../canvas/measure-text';
 import { strings } from '../ui/strings';
 import type { Box, Point } from '../canvas/geometry';
 import type { Layout } from '../canvas/layout';
@@ -16,7 +17,6 @@ import type { Layout } from '../canvas/layout';
 export type PlacedLabel = { labelAt?: Point };
 
 const LABEL_FONT = '12px system-ui, "Segoe UI", Roboto, sans-serif';
-let context: CanvasRenderingContext2D | null | undefined;
 const widths = new Map<string, number>();
 
 /** The label text's width in the canvas font (0.75rem system-ui), measured once per text. */
@@ -34,12 +34,7 @@ const sizes = new Map<string, PillSize>();
 /** How many of each are kept: far more than a Diagram shows. */
 const KEPT = 2000;
 
-const measureOnce: MeasureText = (text) => {
-	context ??= document.createElement('canvas').getContext('2d');
-	if (!context) return roughWidth(text);
-	context.font = LABEL_FONT;
-	return context.measureText(text).width;
-};
+const measureOnce = measureIn(LABEL_FONT, roughWidth);
 
 /** A pill's lines and size in the page, worked out once per text. */
 export function pillInPage(text: string): PillSize {

@@ -1,4 +1,12 @@
-import { noteLines } from '../layout.ts';
+import type { MeasureText } from '../label-placement.ts';
+import {
+	NOTE_FONT_SIZE,
+	NOTE_INSET,
+	NOTE_LINE_HEIGHT,
+	noteLines,
+	noteSize,
+	type Size
+} from '../layout.ts';
 import { AREA_LOOKS, NOTE_LOOKS } from '../looks.ts';
 import type { Box } from '../geometry.ts';
 import type { AreaNode, DiagramNode } from '../project.ts';
@@ -7,15 +15,27 @@ import type { AreaNode, DiagramNode } from '../project.ts';
 export const FONT = "system-ui, 'Segoe UI', Roboto, sans-serif";
 export const TEXT = '#1d1b22';
 
-/** A Note as the canvas draws it: paper in its color, its text wrapped. */
-export function noteShape(note: DiagramNode, box: Box): string {
+/**
+ * `sizeOf`, but a Note is as high as its text takes in the image, whatever the
+ * canvas measured or the model estimated: its text never leaves its paper.
+ */
+export const withNotePaper =
+	(sizeOf: (node: DiagramNode) => Size, measure?: MeasureText) =>
+	(node: DiagramNode): Size => {
+		const size = sizeOf(node);
+		return node.type === 'note' ? noteSize(String(node.text ?? ''), size.width, measure) : size;
+	};
+
+/** A Note as the canvas draws it: paper in its color, its text wrapped; `box` as `withNotePaper` sizes it. */
+export function noteShape(note: DiagramNode, box: Box, measure?: MeasureText): string {
 	const look = own(NOTE_LOOKS, note.color) ?? NOTE_LOOKS.yellow;
-	const lines = noteLines(String(note.text ?? ''), box.width);
+	const lines = noteLines(String(note.text ?? ''), box.width, measure);
+	const middle = box.y + NOTE_INSET + NOTE_LINE_HEIGHT / 2;
 	return [
 		`<rect x="${box.x + 0.5}" y="${box.y + 0.5}" width="${box.width - 1}" height="${box.height - 1}" rx="4" fill="${look.paper}" stroke="${look.edge}"/>`,
 		...lines.map(
 			(line, i) =>
-				`<text x="${box.x + 12}" y="${box.y + 12 + 10 + i * 20}" font-size="14" fill="#3f3a2e" dy="0.35em">${escape(line)}</text>`
+				`<text x="${box.x + NOTE_INSET}" y="${middle + i * NOTE_LINE_HEIGHT}" font-size="${NOTE_FONT_SIZE}" fill="#3f3a2e" dy="0.35em">${escape(line)}</text>`
 		)
 	].join('');
 }

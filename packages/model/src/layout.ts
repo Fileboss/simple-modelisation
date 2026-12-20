@@ -22,7 +22,7 @@ import {
 	type ConnectionEdge
 } from './project.ts';
 import { connectionRoute, labelPoint, pointAlong, type Side } from './geometry.ts';
-import { clearPosition, pillSize, pillText } from './label-placement.ts';
+import { clearPosition, pillSize, pillText, type MeasureText } from './label-placement.ts';
 import { ENGLISH_NAMES } from './names.ts';
 import { overlaps, zoneParents } from './zones.ts';
 import { viewColumns } from './sql/views.ts';
@@ -80,7 +80,7 @@ function pillTextOf(edge: DiagramEdge): string {
 	return pillText(String(edge.label ?? ''), flow);
 }
 
-/** A Note's paper: 180px wide unless resized, its text wrapped (14px, about 7px a character), at least 80px high. */
+/** A Note's paper: 180px wide unless resized, its text wrapped in lines of 20px, at least 80px high. */
 export const NOTE_WIDTH = NOTE_WIDTHS.default;
 
 /** A Note's width: its own when it is a number, within NOTE_WIDTHS; else the default. */
@@ -89,37 +89,75 @@ export function noteWidth(note: DiagramNode): number {
 	return typeof width === 'number' && Number.isFinite(width) ? boundedNoteWidth(width) : NOTE_WIDTH;
 }
 
-/** A Note's text cut into the lines it is drawn on at `width`, at word boundaries where it can. */
-export function noteLines(text: string, width = NOTE_WIDTH): string[] {
-	const perLine = Math.floor((width - 24) / 7);
+/** Between a Note's side and its text, as styled (.note): 12px of padding and a 1px border. */
+export const NOTE_INSET = 13;
+export const NOTE_LINE_HEIGHT = 20;
+/** A Note's text size in px, as styled: 0.875rem, the page's rem being 15px. */
+export const NOTE_FONT_SIZE = 13.125;
+
+/**
+ * A Note's text width where it cannot be measured (the server, tests): each
+ * character at about the widest of the fonts an image may be shown in, so that
+ * a line does not leave the paper. An average would let capitals out.
+ */
+export const roughNoteWidth: MeasureText = (text) => {
+	let width = 0;
+	for (const character of text) width += roughCharacter(character);
+	return width;
+};
+
+function roughCharacter(character: string): number {
+	if (/[ijlftrI.,:;'|!()[\]/\\\s]/.test(character)) return 5.2;
+	if (/[mwMW@%œæ…—]/.test(character)) return 12.7;
+	const code = character.codePointAt(0)!;
+	// Emoji; then other alphabets, up to the square characters of Chinese or Japanese.
+	if (code > 0xffff) return 17;
+	if (code >= 0x250) return 13.6;
+	return /\p{Lu}/u.test(character) ? 10.4 : 8;
+}
+
+// Characters as one sees them: an emoji or an accented letter may be several code points.
+const characters = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+/**
+ * A Note's text cut into the lines it is drawn on at `width`, as the canvas
+ * wraps it (pre-wrap, breaking anywhere): after spaces, hyphens and dashes, and
+ * inside a word only when it is longer than a line.
+ */
+export function noteLines(
+	text: string,
+	width = NOTE_WIDTH,
+	measure: MeasureText = roughNoteWidth
+): string[] {
+	const room = width - 2 * NOTE_INSET;
+	// The spaces ending a line hang past it.
+	const fits = (line: string) => measure(line.trimEnd()) <= room;
 	return text.split('\n').flatMap((paragraph) => {
 		const lines: string[] = [];
 		let line = '';
-		for (const word of paragraph.split(' ')) {
-			for (let rest = word; ;) {
-				const joined = line ? `${line} ${rest}` : rest;
-				if (joined.length <= perLine) {
-					line = joined;
-					break;
-				}
-				if (line) {
+		for (const word of paragraph.match(/[^ \t–—?-]*[–—?-]*[ \t]*/g) ?? []) {
+			if (fits(line + word)) {
+				line += word;
+				continue;
+			}
+			if (line) lines.push(line);
+			line = '';
+			for (const { segment: character } of characters.segment(word)) {
+				if (line && !fits(line + character)) {
 					lines.push(line);
 					line = '';
-					continue;
 				}
-				// A word longer than a line breaks anywhere.
-				lines.push(rest.slice(0, perLine));
-				rest = rest.slice(perLine);
-				if (!rest) break;
+				line += character;
 			}
 		}
-		lines.push(line);
-		return lines;
+		return [...lines, line].map((l) => l.trimEnd());
 	});
 }
 
-export function noteSize(text: string, width = NOTE_WIDTH): Size {
-	return { width, height: Math.max(80, noteLines(text, width).length * 20 + 24) };
+/** A Note's size at `width`: as high as its text takes, wrapped as `measure` has it. */
+export function noteSize(text: string, width = NOTE_WIDTH, measure?: MeasureText): Size {
+	const lines = noteLines(text, width, measure).length;
+	return { width, height: Math.max(80, lines * NOTE_LINE_HEIGHT + 2 * NOTE_INSET) };
 }
 
 const byId = <T extends { id: string }>(a: T, b: T) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);

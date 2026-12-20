@@ -9,7 +9,6 @@ tags: [backlog]
 
 ## To do
 
-- A Project deleted just before the page reloads or closes (within milliseconds) comes back in the list: it is written in the background (`src/storage/persistence.ts` `openRegistry`)
 - Tab sync cost with many tabs: each tab resends other tabs' edits to the server and stores them in IndexedDB again; the join handshake is quadratic; a touch racing a delete in another tab brings the Project back empty
 - Model cleanups: edges() without reading every node again, pasteable once per paste, one bounding-box helper
 - MCP bookkeeping: reads that store the document again, MCP loads outside the sync's document count, one shared size check for MCP writes and the sync
@@ -30,6 +29,7 @@ tags: [backlog]
 ## Done
 
 - transparent-export: a Transparent Background choice in the Export menu, for the PNG, the SVG and the zip
+- deleted-project-note-overflow: a Project deleted just before a reload stays deleted, instead of coming back, sometimes empty; a Note's text stays on its paper in images, wrapped as on screen
 - [diagram-tabs](docs/specs/diagram-tabs/): the Diagrams' tabs redrawn: the kind as a picture, a clear open tab, deleting no longer looks like closing
 - [example-project](docs/specs/example-project/): `EXAMPLE_PROJECT=on` gives each browser its own example Project, a festival's ticketing in both kinds of Diagram
 - peer-drag-jump: a node dragged or resized here keeps its place and size through a peer's edit, until the drop saves it

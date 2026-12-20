@@ -309,11 +309,26 @@ describe('layoutDiagram, Clients', () => {
 describe('layoutDiagram, two-way Connections', () => {
 	it("cuts a Note's text into lines at words, breaking only a word too long", () => {
 		expect(noteLines('Syncs every night at 2 a.m. from KDP')).toEqual([
-			'Syncs every night at 2',
-			'a.m. from KDP'
+			'Syncs every night at',
+			'2 a.m. from KDP'
 		]);
 		expect(noteLines('a\n\nb')).toEqual(['a', '', 'b']);
-		expect(noteLines('x'.repeat(30))).toEqual(['x'.repeat(22), 'x'.repeat(8)]);
+		expect(noteLines('x'.repeat(30))).toEqual(['x'.repeat(19), 'x'.repeat(11)]);
+		// Never inside an emoji of several code points, nor between a letter and its accent.
+		const family = '👨‍👩‍👧';
+		const accented = 'e\u0301';
+		expect(noteLines(family.repeat(5), 120).join('|')).toBe(Array(5).fill(family).join('|'));
+		for (const line of noteLines(accented.repeat(40), 120)) {
+			expect(line.length % accented.length).toBe(0);
+		}
+		// After a hyphen too, as browsers do.
+		expect(noteLines('An up-to-date and well-known list')).toEqual([
+			'An up-to-date and',
+			'well-known list'
+		]);
+		// Wide characters take more room, narrow ones less.
+		expect(noteLines('W'.repeat(22))).toHaveLength(2);
+		expect(noteLines('i'.repeat(22))).toHaveLength(1);
 	});
 
 	it('keeps a Note beside the element it explains, on the same side, overlapping nothing', async () => {

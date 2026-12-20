@@ -23,9 +23,10 @@ import type {
 	Point,
 	Route
 } from '../project.ts';
+import type { MeasureText } from '../label-placement.ts';
 import type { SvgNames } from './system.ts';
 import { nodeBox } from '../zones.ts';
-import { areaShape, bounds, escape, fit, FONT, noteShape, TEXT } from './shapes.ts';
+import { areaShape, bounds, escape, fit, FONT, noteShape, TEXT, withNotePaper } from './shapes.ts';
 import { areasInOrder, withoutAreas } from '../areas.ts';
 import { viewColumns } from '../sql/views.ts';
 
@@ -37,6 +38,8 @@ export type McdSvgOptions = {
 	names: SvgNames;
 	/** Each box's size as the canvas measured it; without one, the model's estimate for the Notation. */
 	measured?: (node: DiagramNode) => Size | undefined;
+	/** A Note's text width, as the canvas measures it. */
+	measureNote?: MeasureText;
 	margin?: number;
 	/** Without the white page behind the drawing; the shapes and labels keep their own fill. */
 	transparent?: boolean;
@@ -73,6 +76,7 @@ export function mcdSvg(
 		types = false,
 		names,
 		measured = () => undefined,
+		measureNote,
 		margin = 32,
 		transparent = false
 	}: McdSvgOptions
@@ -84,11 +88,12 @@ export function mcdSvg(
 		notation === 'uml'
 			? umlEstimate(edges)
 			: (node: DiagramNode) => estimatedSize(node, types ? 'merise-typed' : 'merise');
-	const sizeOf = (node: DiagramNode) => measured(node) ?? estimate(node);
+	const sizeOf = withNotePaper((node) => measured(node) ?? estimate(node), measureNote);
+	const drawNote = (note: DiagramNode, box: Box) => noteShape(note, box, measureNote);
 	const { parts, extent, defs } =
 		notation === 'uml'
-			? umlDrawing(nodes, edges, names, sizeOf)
-			: meriseDrawing(nodes, edges, sizeOf, types);
+			? umlDrawing(nodes, edges, names, sizeOf, drawNote)
+			: meriseDrawing(nodes, edges, sizeOf, types, drawNote);
 	const frame = bounds([...extent, ...areas]);
 	const x = frame.x - margin;
 	const y = frame.y - margin;
@@ -108,6 +113,7 @@ export function mcdSvg(
 
 /** What a Notation draws: its shapes in drawing order, what they cover, their markers. */
 type Drawing = { parts: string[]; extent: Box[]; defs: string[] };
+type DrawNote = (note: DiagramNode, box: Box) => string;
 
 /** What a Leg covers beyond its boxes, which the frame must hold: its line's far points and its label. */
 const legBoxes = (through: Point[], label: Point, text: string): Box[] => [
@@ -124,7 +130,8 @@ function meriseDrawing(
 	nodes: DiagramNode[],
 	edges: DiagramEdge[],
 	sizeOf: (node: DiagramNode) => Size,
-	types: boolean
+	types: boolean,
+	drawNote: DrawNote
 ): Drawing {
 	const boxes = new Map(nodes.map((n) => [n.id, nodeBox(n, sizeOf)]));
 	// The boxes' shadow reaches past them.
@@ -184,7 +191,7 @@ function meriseDrawing(
 
 	for (const node of nodes) {
 		const box = boxes.get(node.id)!;
-		if (node.type === 'note') shapes.push(noteShape(node, box));
+		if (node.type === 'note') shapes.push(drawNote(node, box));
 		else if (node.type === 'entity') shapes.push(entityShape(node, box, types));
 		else if (node.type === 'association') shapes.push(associationShape(node, box, types));
 		else if (node.type === 'cif') shapes.push(cifShape(box));
@@ -402,7 +409,8 @@ function umlDrawing(
 	nodes: DiagramNode[],
 	edges: DiagramEdge[],
 	names: SvgNames,
-	sizeOf: (node: DiagramNode) => Size
+	sizeOf: (node: DiagramNode) => Size,
+	drawNote: DrawNote
 ): Drawing {
 	const layout = umlLayout(nodes, edges, sizeOf);
 	// A binary Association's name sits between its classes, wherever it is stored.
@@ -471,7 +479,7 @@ function umlDrawing(
 	const constraints = cifConstraints(nodes, edges);
 	for (const node of drawn) {
 		const box = boxes.get(node.id)!;
-		if (node.type === 'note') shapes.push(noteShape(node, box));
+		if (node.type === 'note') shapes.push(drawNote(node, box));
 		else if (node.type === 'entity') shapes.push(classShape(node, box, names));
 		else if (node.type === 'view') shapes.push(umlViewShape(node, box));
 		else if (node.type === 'association') {

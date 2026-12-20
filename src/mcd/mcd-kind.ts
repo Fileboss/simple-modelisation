@@ -2,6 +2,7 @@ import { useCanvas } from '../canvas/canvas-context';
 import type { CanvasKind } from '../canvas/DiagramCanvas';
 import { dataType } from '@simple-modelisation/model/data-types.ts';
 import { estimatedSize, noteSize } from '@simple-modelisation/model/layout.ts';
+import { measureNote } from '../canvas/measure-text';
 import { NoteNode } from '../canvas/NoteNode';
 import { AREA_ITEM, NOTE_ITEM } from '../canvas/palette-drag';
 import { AREA_DEFAULT, NEW_VIEW_SQL, READABLE_TYPES } from '@simple-modelisation/model/project.ts';
@@ -64,6 +65,7 @@ export const mcdKind: CanvasKind = {
 			types: getTypesShown(diagramId),
 			names: SVG_NAMES,
 			measured,
+			measureNote,
 			transparent
 		}),
 	drop: (project, diagramId, item, x, y) => {
