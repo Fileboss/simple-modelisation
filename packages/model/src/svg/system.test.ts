@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENGLISH_NAMES } from '../names.ts';
+import { TYPE_LOOKS } from '../looks.ts';
 import { ProjectDocument } from '../project.ts';
 import { estimatedSize } from '../layout.ts';
 import { nodeBox } from '../zones.ts';
@@ -107,6 +108,21 @@ describe('systemSvg', () => {
 		expect(svg).toContain('<title>Runtime: Bun</title>');
 	});
 
+	it('keeps a Job apart from a Service of the same Runtime: its own glyph, the Runtime a badge', () => {
+		const project = new ProjectDocument();
+		const d = project.addDiagram('system');
+		const job = project.addComponent(d, 'job', 'Printer', 0, 0);
+		project.setRuntime(d, job, 'python');
+		const draw = () => systemSvg(project.nodes(d), [], { names: ENGLISH_NAMES, legend: false });
+		expect(draw()).toContain('>Job</text>');
+		expect(draw()).toContain(`d="${TYPE_LOOKS.job.glyph}" fill="none" stroke="#4d7c0f"`);
+		expect(draw()).toContain('<title>Runtime: Python</title>');
+		project.setSkin(d, job, 'celery');
+		expect(draw()).toContain('>Celery</text>');
+		expect(draw()).toContain('<title>Runtime: Python</title>');
+		expect(systemSvg(project.nodes(d), [], { names: ENGLISH_NAMES })).toContain('>Python</text>');
+	});
+
 	it('draws a Skin without a brand as its line glyph', () => {
 		const project = new ProjectDocument();
 		const d = project.addDiagram('system');
@@ -133,6 +149,51 @@ describe('systemSvg', () => {
 		// A Flow without a label still gets its pill.
 		expect(svg).toContain('<tspan fill="#7c3aed">Read/Write</tspan></text>');
 		expect(svg).not.toContain('<marker id="arrow"');
+	});
+
+	it('dashes an asynchronous Connection, in its color and up to its arrowhead', () => {
+		const project = new ProjectDocument();
+		const d = project.addDiagram('system');
+		const [api, queue, log] = ['API', 'Orders', 'Log'].map((name, i) =>
+			project.addComponent(d, 'service', name, i * 400, 0)
+		);
+		const sent = project.addConnection(d, api, queue)!;
+		project.setConnectionFlow(d, sent, 'write');
+		project.setConnectionAsync(d, sent, true);
+		project.addConnection(d, queue, log);
+		const svg = systemSvg(project.nodes(d), project.edges(d), { names: ENGLISH_NAMES });
+		expect(svg).toMatch(
+			/pathLength="\d+" stroke-dasharray="8 5" marker-end="url\(#arrow-ea580c\)"/
+		);
+		expect(svg).toMatch(/stroke="#475569" stroke-width="1.5" marker-end="url\(#arrow\)"/);
+		// What a peer wrote: not a dash.
+		const odd = project.edges(d).map((e) => ({ ...e, async: 'yes' }));
+		expect(systemSvg(project.nodes(d), odd, { names: ENGLISH_NAMES })).not.toContain('dasharray');
+	});
+
+	it('gives two asynchronous Connections going each way on a line dashes that match, at any length', () => {
+		for (let gap = 60; gap < 260; gap++) {
+			const project = new ProjectDocument();
+			const d = project.addDiagram('system');
+			const a = project.addComponent(d, 'service', 'A', 0, 0);
+			const b = project.addComponent(d, 'queue', 'B', 150 + gap, 0);
+			for (const [from, to] of [
+				[a, b],
+				[b, a]
+			]) {
+				project.setConnectionAsync(d, project.addConnection(d, from, to)!, true);
+			}
+			const svg = systemSvg(project.nodes(d), project.edges(d), {
+				names: ENGLISH_NAMES,
+				legend: false
+			});
+			const lengths = [...svg.matchAll(/pathLength="(\d+)"/g)].map((m) => Number(m[1]));
+			expect(lengths).toHaveLength(2);
+			expect(lengths[0]).toBe(lengths[1]);
+			// A line of whole 8 5 periods and a last dash reads the same from both ends.
+			expect(lengths[0] % 13).toBe(8);
+			expect(Math.abs(lengths[0] - gap)).toBeLessThanOrEqual(6.5);
+		}
 	});
 
 	it('draws a Person as a silhouette: a disc in its role color, its name and role, no badges', () => {
@@ -214,6 +275,24 @@ describe('systemSvg', () => {
 			]);
 			// Its badges are not titled again: the Legend prints their names.
 			expect(svg.match(/<title>Provider: OVHcloud<\/title>/g)).toHaveLength(3);
+		});
+
+		it('names asynchronous Connections when one is drawn, with an arrowhead of its own', () => {
+			const project = new ProjectDocument();
+			const d = project.addDiagram('system');
+			const api = project.addComponent(d, 'service', 'API', 0, 0);
+			const queue = project.addComponent(d, 'queue', 'Orders', 400, 0);
+			const sent = project.addConnection(d, api, queue)!;
+			project.setConnectionFlow(d, sent, 'write');
+			const draw = (legend = true) =>
+				systemSvg(project.nodes(d), project.edges(d), { names: ENGLISH_NAMES, legend });
+			expect(keyTexts(draw())).toEqual(['Flow', 'Write']);
+			project.setConnectionAsync(d, sent, true);
+			expect(keyTexts(draw())).toEqual(['Flow', 'Write', 'Connection', 'Asynchronous']);
+			expect(draw()).toContain('<marker id="arrow"');
+			// Its entry is dashed as the Connection is.
+			expect(draw().match(/stroke-dasharray="8 5"/g)).toHaveLength(2);
+			expect(draw(false)).not.toContain('<marker id="arrow"');
 		});
 
 		it('leaves out what is not drawn as a mark', () => {

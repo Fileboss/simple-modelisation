@@ -99,8 +99,33 @@ describe('MCP endpoint', () => {
 		);
 		const empty = await act('set_connection', { connection: kdp });
 		expect(empty.error).toBe(
-			'Give a label, a flow, a label_position, from, to, from_anchor or to_anchor.'
+			'Give a label, a flow, async, a label_position, from, to, from_anchor or to_anchor.'
 		);
+	});
+
+	it('marks a Connection asynchronous, at its creation or later, and no longer', async () => {
+		const { client, id } = await setup();
+		const act = on(client, { project: id, diagram: 'Architecture' });
+		await act('add_component', { type: 'service', name: 'API' });
+		await act('add_component', { type: 'queue', name: 'Orders' });
+		await act('add_component', { type: 'service', name: 'Printer' });
+		await act('connect_components', { from: 'API', to: 'Orders', flow: 'write', async: true });
+		const { id: reads } = await act('connect_components', { from: 'Printer', to: 'Orders' });
+		const read = async () =>
+			(await act('get_diagram')).connections.map((c: { flow: string | null; async: boolean }) => [
+				c.flow,
+				c.async
+			]);
+		expect(await read()).toEqual([
+			['write', true],
+			[null, false]
+		]);
+		await act('set_connection', { connection: reads, async: true });
+		// Left out, it stays.
+		await act('set_connection', { connection: reads, flow: 'read' });
+		expect((await read())[1]).toEqual(['read', true]);
+		await act('set_connection', { connection: reads, async: false });
+		expect((await read())[1]).toEqual(['read', false]);
 	});
 
 	it('reads a Shared Project from its Share link', async () => {
@@ -1377,6 +1402,46 @@ describe('MCP set_component', () => {
 		});
 	});
 
+	it('adds a Job with its Runtime, and says a Runtime is no Skin', async () => {
+		const { client, id } = await setup();
+		const job = { ...at(id), type: 'job', name: 'Nightly export' };
+		const refused = await call(client, 'add_component', { ...job, skin: 'python' });
+		expect(refused.error).toContain(`"python" is a job's runtime: set it with runtime.`);
+		await call(client, 'add_component', { ...job, skin: 'airflow', runtime: 'python' });
+		expect(await read(client, id, 'Nightly export')).toMatchObject({
+			type: 'job',
+			skin: 'airflow',
+			runtime: 'python'
+		});
+	});
+
+	it('makes a Job of a Service and back, its Runtime kept', async () => {
+		const { client, id } = await setup();
+		const set = (args: object) =>
+			call(client, 'set_component', { ...at(id), component: 'Printer', ...args });
+		await call(client, 'add_component', {
+			...at(id),
+			type: 'service',
+			name: 'Printer',
+			runtime: 'python',
+			hosting: 'vm'
+		});
+		await set({ type: 'job', skin: 'celery' });
+		const kept = { runtime: 'python', hosting: 'vm' };
+		expect(await read(client, id, 'Printer')).toMatchObject({
+			type: 'job',
+			skin: 'celery',
+			...kept
+		});
+		expect((await set({ skin: 'stripe' })).error).toMatch(/^No "stripe" Skin for a job\./);
+		await set({ type: 'service', skin: 'stripe' });
+		expect(await read(client, id, 'Printer')).toMatchObject({
+			type: 'service',
+			skin: 'stripe',
+			...kept
+		});
+	});
+
 	it('checks against the type the call gives, and writes nothing when refused', async () => {
 		const { client, id } = await setup();
 		await call(client, 'add_component', { ...at(id), type: 'service', name: 'Api' });
@@ -1386,7 +1451,7 @@ describe('MCP set_component', () => {
 		expect(await refused({ type: 'person', hosting: 'vm' })).toBe('A person has no hosting.');
 		expect(await refused({ type: 'person', provider: 'aws' })).toBe('A person has no provider.');
 		expect(await refused({ type: 'database', runtime: 'go' })).toBe(
-			'Only a service has a runtime.'
+			'Only a service or a job has a runtime.'
 		);
 		expect(await refused({ disk_kind: 'ssd' })).toBe('Only a disk has a disk_kind.');
 		expect(await refused({ type: 'database', skin: 'nextjs' })).toMatch(/^No "nextjs" Skin for a/);

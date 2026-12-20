@@ -1,4 +1,4 @@
-import { connectionRoute, routedPath, type Box, type Point } from '../geometry.ts';
+import { connectionRoute, routedPath, routeLength, type Box, type Point } from '../geometry.ts';
 import {
 	LABEL_LINE_HEIGHT,
 	pillSize,
@@ -9,8 +9,15 @@ import {
 } from '../label-placement.ts';
 import { estimatedSize, type Size } from '../layout.ts';
 import { bounds, escape, fit, FONT, noteShape, own, TEXT, withNotePaper } from './shapes.ts';
-import { FALLBACK_COMPONENT_TYPE, isPerson } from '../component-types.ts';
 import {
+	FALLBACK_COMPONENT_TYPE,
+	isPerson,
+	isRuntimeBadge,
+	takesRuntime
+} from '../component-types.ts';
+import {
+	ASYNC_DASH,
+	asyncDashLength,
 	FLOW_COLORS,
 	HOSTING_MARKS,
 	PROVIDER_MARKS,
@@ -56,6 +63,7 @@ export type SvgOptions = {
 /** The marks a drawn image shows that its Legend names. */
 type Shown = {
 	flows: Set<Flow>;
+	async: boolean;
 	providers: Set<Provider>;
 	hostings: Set<Hosting>;
 	runtimes: Set<Runtime>;
@@ -91,6 +99,7 @@ export function systemSvg(
 ): string {
 	const shown: Shown = {
 		flows: new Set(),
+		async: false,
 		providers: new Set(),
 		hostings: new Set(),
 		runtimes: new Set()
@@ -158,8 +167,13 @@ export function systemSvg(
 		const color = flow ? FLOW_COLORS[flow] : EDGE;
 		colors.add(color);
 		if (flow) shown.flows.add(flow);
+		const dashes =
+			edge.async === true
+				? ` pathLength="${asyncDashLength(routeLength(route))}" stroke-dasharray="${ASYNC_DASH}"`
+				: '';
+		if (dashes) shown.async = true;
 		parts.push(
-			`<path d="${routedPath(route)}" fill="none" stroke="${color}" stroke-width="1.5" marker-end="url(#${arrowId(color)})"/>`
+			`<path d="${routedPath(route)}" fill="none" stroke="${color}" stroke-width="1.5"${dashes} marker-end="url(#${arrowId(color)})"/>`
 		);
 		const at = labels.get(edge.id);
 		if (at && text) {
@@ -206,6 +220,8 @@ export function systemSvg(
 		if (key) {
 			parts.push(key.svg);
 			extent.push(key.box);
+			// Its entry for asynchronous Connections is drawn in the neutral color.
+			if (shown.async) colors.add(EDGE);
 		}
 	}
 	const frame = bounds(extent);
@@ -266,10 +282,11 @@ function componentShape(
 			? own(SKIN_LOOKS, component.skin)
 			: undefined;
 	if (isPerson(known)) return personShape(component, box, skin, typeLook, names);
-	const runtime = known === 'service' ? own(RUNTIME_LOOKS, component.runtime) : undefined;
-	if (skin && runtime) shown.runtimes.add(component.runtime as Runtime);
-	// The Skin's logo, else the Runtime's: a Runtime beside a Skin is a badge.
-	const look = skin ?? runtime;
+	const runtime = takesRuntime(known) ? own(RUNTIME_LOOKS, component.runtime) : undefined;
+	const badgedRuntime = isRuntimeBadge(known, skin !== undefined) ? runtime : undefined;
+	if (badgedRuntime) shown.runtimes.add(component.runtime as Runtime);
+	// The Skin's logo, else the Runtime's where it is no badge.
+	const look = skin ?? (badgedRuntime ? undefined : runtime);
 	const color = look?.color ?? typeLook.color;
 	const name = String(component.name ?? '');
 	const diskKind = type === 'disk' ? (component.diskKind as DiskKind | undefined) : undefined;
@@ -297,7 +314,7 @@ function componentShape(
 	}
 	// Badges in the top-right corner, read left to right: on what, at whom, then how it runs.
 	const badges: string[] = [];
-	if (skin && runtime) badges.push(runtimeBadge(runtime, names));
+	if (badgedRuntime) badges.push(runtimeBadge(badgedRuntime, names));
 	if (badged) {
 		badges.push(providerBadge(badged, 0, 0, BADGE, names));
 		shown.providers.add(badged);
@@ -428,6 +445,8 @@ const KEY_HEAD = 18;
 const KEY_ROW = 26;
 const KEY_GAP = 14;
 const KEY_ARROW = 24;
+// Long enough for two dashes before the arrowhead.
+const KEY_DASHED_ARROW = 34;
 // Its entries wrap past the content's width, but no narrower than this.
 const KEY_MIN_WIDTH = 280;
 
@@ -437,7 +456,7 @@ type KeyEntry = { mark: (x: number, middle: number) => string; markWidth: number
  * The Legend: a framed box a gap under the content, its right edge on the
  * content's, naming the marks drawn, a section per kind in badge order and the
  * entries in each catalog's order; a Flow's arrowhead is already defined by
- * the Connections drawn in it. Null with nothing to name.
+ * the Connections drawn in it, the neutral one is the caller's to define. Null with nothing to name.
  */
 function legendShape(
 	shown: Shown,
@@ -458,6 +477,19 @@ function legendShape(
 					markWidth: KEY_ARROW,
 					label: names.flows[flow]
 				}))
+		},
+		{
+			title: names.titles.connection,
+			entries: shown.async
+				? [
+						{
+							mark: (x: number, middle: number) =>
+								`<path d="M${x} ${middle} L${x + KEY_DASHED_ARROW} ${middle}" fill="none" stroke="${EDGE}" stroke-width="1.5" stroke-dasharray="${ASYNC_DASH}" marker-end="url(#${arrowId(EDGE)})"/>`,
+							markWidth: KEY_DASHED_ARROW,
+							label: names.asynchronous
+						}
+					]
+				: []
 		},
 		{
 			title: names.titles.provider,

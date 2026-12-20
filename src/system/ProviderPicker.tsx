@@ -3,7 +3,7 @@ import { useCanvas } from '../canvas/canvas-context';
 import { strings } from '../ui/strings';
 import { ChoiceGrid } from './ChoiceGrid';
 import type { InheritedProvider } from './inherited-provider';
-import { PROVIDER_LOOKS, providerLook, RECOMMENDED_PROVIDERS } from './provider-catalog';
+import { COMMON_PROVIDERS, PROVIDER_LOOKS, providerLook } from './provider-catalog';
 import { ProviderIcon } from './ProviderIcon';
 
 type Props = {
@@ -39,7 +39,7 @@ export function ProviderPicker({ nodeId, current, inherited }: Props) {
 					label: look.label,
 					icon: <ProviderIcon look={look} size={20} />
 				}))}
-				recommended={RECOMMENDED_PROVIDERS}
+				common={COMMON_PROVIDERS}
 				current={current}
 				onChoose={(id) => choose(id as Provider | null)}
 			/>

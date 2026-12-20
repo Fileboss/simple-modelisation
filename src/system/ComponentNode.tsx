@@ -6,7 +6,11 @@ import { EditableText } from '../canvas/EditableText';
 import type { ComponentNode as ComponentData } from '@simple-modelisation/model/project.ts';
 import { strings } from '../ui/strings';
 import { componentTypeInfo, findRuntime, findSkin } from './catalog';
-import { isPerson } from '@simple-modelisation/model/component-types.ts';
+import {
+	isPerson,
+	isRuntimeBadge,
+	takesRuntime
+} from '@simple-modelisation/model/component-types.ts';
 import { GenericIcon, LineGlyph, SkinLogo } from './ComponentIcon';
 import { hostingLook } from './hosting-catalog';
 import { HostingIcon } from './HostingIcon';
@@ -61,15 +65,18 @@ function SoftwareNode({ id, data, selected }: NodeProps) {
 	const component = data as ComponentData;
 	const info = componentTypeInfo(component.componentType);
 	const skin = findSkin(component.componentType, component.skin);
-	const runtime =
-		component.componentType === 'service' ? findRuntime(component.runtime) : undefined;
-	// The Skin's logo, else the Runtime's: a Runtime beside a Skin is a badge.
-	const look = skin ?? runtime;
+	const runtime = takesRuntime(component.componentType)
+		? findRuntime(component.runtime)
+		: undefined;
+	const runtimeBadge = isRuntimeBadge(component.componentType, skin !== undefined)
+		? runtime
+		: undefined;
+	// The Skin's logo, else the Runtime's where it is no badge.
+	const look = skin ?? (runtimeBadge ? undefined : runtime);
 	const color = look?.color ?? info.color;
 	// A Disk shows its kind (SSD…) where other Components show their Skin.
 	const diskKind = component.componentType === 'disk' ? component.diskKind : undefined;
 	const kind = look?.name ?? (diskKind && strings.disk.names[diskKind]) ?? info.label;
-	const runtimeBadge = skin && runtime;
 	const hosting = hostingLook(component.hosting);
 	// An External service is its own provider: a Provider set before stays stored, unshown.
 	const inherited = inheritedProvider(component);

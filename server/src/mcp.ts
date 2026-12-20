@@ -226,7 +226,7 @@ export function createMcpHandler(options: Options) {
 					.boolean()
 					.optional()
 					.describe(
-						'Draw a Legend under a System design diagram naming its Flows, Providers, Hostings and Runtimes (default true); MCDs have none.'
+						'Draw a Legend under a System design diagram naming its Flows, asynchronous Connections, Providers, Hostings and Runtimes (default true); MCDs have none.'
 					)
 			},
 			async ({ project, diagram, legend, notation, types }) => {

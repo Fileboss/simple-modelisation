@@ -131,7 +131,7 @@
           "type": "component",
           "x": 947,
           "y": 470,
-          "componentType": "service",
+          "componentType": "job",
           "name": "Ticket printer",
           "skin": null,
           "hosting": "docker",
@@ -154,7 +154,7 @@
           "y": -130,
           "componentType": "service",
           "name": "Stripe",
-          "skin": null,
+          "skin": "stripe",
           "hosting": "external"
         },
         {
@@ -292,7 +292,8 @@
           "source": "a2407d99-31ba-4440-97f5-4410fc83ce10",
           "target": "7aa00a80-89af-4171-b291-f9c83a71e84d",
           "label": "Order paid",
-          "flow": "write"
+          "flow": "write",
+          "async": true
         },
         {
           "id": "72c3909d-a2e0-44b6-95f2-3ab19d06cf72",
@@ -328,7 +329,8 @@
           "source": "25c655f0-4f3c-4996-8c64-d9a4011a204c",
           "target": "7aa00a80-89af-4171-b291-f9c83a71e84d",
           "label": "Order paid",
-          "flow": "read"
+          "flow": "read",
+          "async": true
         },
         {
           "id": "56fb965c-6e70-442f-838a-16e426a31489",

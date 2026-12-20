@@ -1,16 +1,25 @@
 import {
 	siAdguard,
 	siAkamai,
+	siAlgolia,
 	siAlibabacloud,
 	siAndroid,
 	siAngular,
+	siAnthropic,
+	siApacheairflow,
 	siApachekafka,
+	siApachespark,
 	siApple,
+	siAuth0,
+	siBrevo,
 	siBun,
 	siCaddy,
+	siCelery,
 	siCeph,
+	siClerk,
 	siClevercloud,
 	siCloudflare,
+	siDatadog,
 	siDigitalocean,
 	siDjango,
 	siDocker,
@@ -21,14 +30,18 @@ import {
 	siFlydotio,
 	siGithub,
 	siGo,
+	siGoogleanalytics,
 	siGooglecloud,
 	siGooglecloudstorage,
+	siGooglemaps,
 	siHetzner,
 	siIonos,
 	siKiwix,
 	siKong,
 	siKubernetes,
 	siLaravel,
+	siLaravelhorizon,
+	siMailgun,
 	siMinio,
 	siMongodb,
 	siMysql,
@@ -39,8 +52,10 @@ import {
 	siNginx,
 	siNodedotjs,
 	siNuxt,
+	siOkta,
 	siOpenjdk,
 	siOvh,
+	siPaypal,
 	siPhp,
 	siPostgresql,
 	siPython,
@@ -50,13 +65,19 @@ import {
 	siReact,
 	siRedis,
 	siRender,
+	siResend,
 	siRuby,
 	siRubyonrails,
 	siRust,
 	siScaleway,
+	siSentry,
+	siSidekiq,
+	siSpring,
 	siSpringboot,
+	siStripe,
 	siSvelte,
 	siTailscale,
+	siTemporal,
 	siTraefikproxy,
 	siVaultwarden,
 	siVercel,
@@ -150,6 +171,35 @@ export const SKIN_LOOKS: Record<SkinId, SkinLook> = {
 	vaultwarden: fromIcon(siVaultwarden),
 	kiwix: fromIcon(siKiwix),
 	github: fromIcon(siGithub),
+	// Slack, Twilio, SendGrid and OpenAI have left Simple Icons: initials, on their last color there
+	// (SendGrid's darker blue, on which white reads).
+	stripe: fromIcon(siStripe),
+	paypal: fromIcon(siPaypal),
+	auth0: fromIcon(siAuth0),
+	okta: fromIcon(siOkta),
+	clerk: fromIcon(siClerk),
+	sendgrid: { name: 'SendGrid', color: '#1a82e2' },
+	mailgun: fromIcon(siMailgun),
+	resend: fromIcon(siResend),
+	brevo: fromIcon(siBrevo),
+	twilio: { name: 'Twilio', color: '#f22f46' },
+	slack: { name: 'Slack', color: '#4a154b' },
+	sentry: fromIcon(siSentry),
+	datadog: fromIcon(siDatadog),
+	'google-analytics': fromIcon(siGoogleanalytics),
+	algolia: fromIcon(siAlgolia),
+	'google-maps': fromIcon(siGooglemaps),
+	openai: { name: 'OpenAI', color: '#412991' },
+	anthropic: fromIcon(siAnthropic),
+	celery: fromIcon(siCelery),
+	sidekiq: fromIcon(siSidekiq),
+	bullmq: { name: 'BullMQ', color: '#028a02' },
+	'laravel-horizon': fromIcon(siLaravelhorizon),
+	hangfire: { name: 'Hangfire', color: '#045cbc' },
+	'spring-batch': fromIcon(siSpring, 'Spring Batch'),
+	temporal: fromIcon(siTemporal),
+	airflow: fromIcon(siApacheairflow, 'Airflow'),
+	spark: fromIcon(siApachespark),
 	postgresql: fromIcon(siPostgresql),
 	mysql: fromIcon(siMysql),
 	mongodb: fromIcon(siMongodb),
@@ -170,7 +220,7 @@ export const SKIN_LOOKS: Record<SkinId, SkinLook> = {
 	ceph: fromIcon(siCeph)
 };
 
-// A Runtime is the Service's logo when it has no Skin, else a badge beside it.
+// A Runtime is a Service's logo when it has no Skin, else a badge; always a badge on a Job.
 export const RUNTIME_LOOKS: Record<Runtime, SkinLook & { logo: string }> = {
 	nodejs: fromIcon(siNodedotjs),
 	bun: fromIcon(siBun),
@@ -200,11 +250,30 @@ export const FLOW_COLORS: Record<Flow, string> = {
 	'read-write': '#7c3aed'
 };
 
+/** An asynchronous Connection's dashes: longer than a Zone's border (6 4), to tell them apart. */
+const DASH = { on: 8, off: 5 };
+export const ASYNC_DASH = `${DASH.on} ${DASH.off}`;
+
+/**
+ * The `pathLength` to give a dashed line about `length` long: one that ends on a
+ * whole dash as it starts. Two Connections going each way on one line then draw
+ * the same dashes, instead of filling each other's gaps.
+ */
+export function asyncDashLength(length: number): number {
+	const period = DASH.on + DASH.off;
+	return Math.max(1, Math.round((length - DASH.on) / period)) * period + DASH.on;
+}
+
 /** Every Component type's generic look, in the palette's order. */
 export const TYPE_LOOKS: Record<ComponentType, TypeLook> = {
 	person: { color: '#a21caf', glyph: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
 	client: { color: '#64748b', glyph: 'M3 5h18v11H3zM8 20h8M12 16v4' },
 	service: { color: '#2563eb', glyph: 'M4 4h16v6H4zM4 14h16v6H4zM7 7h.01M7 17h.01' },
+	// A clock in a turning arrow: on a schedule, again and again.
+	job: {
+		color: '#4d7c0f',
+		glyph: 'M20.5 12a8.5 8.5 0 1 1-2.5-6M18.5 2.5V6.5h-4M12 7.5V12l3 2'
+	},
 	database: {
 		color: '#0f766e',
 		glyph:

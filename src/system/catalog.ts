@@ -1,7 +1,7 @@
 import { RUNTIMES, type ComponentType, type Runtime } from '@simple-modelisation/model/project.ts';
 import { RUNTIME_LOOKS, SKIN_LOOKS, TYPE_LOOKS } from '@simple-modelisation/model/looks.ts';
 import { strings } from '../ui/strings';
-import { SERVICE_FRAMEWORKS, SKIN_IDS } from '@simple-modelisation/model/skins.ts';
+import { SERVICE_FRAMEWORKS, SERVICE_SAAS, SKIN_IDS } from '@simple-modelisation/model/skins.ts';
 import { FALLBACK_COMPONENT_TYPE } from '@simple-modelisation/model/component-types.ts';
 
 /** A product or framework a Component can wear, or a Runtime; its look comes from the model's looks. */
@@ -13,7 +13,7 @@ export type Skin = {
 	logo?: string;
 	/** A line glyph on a 24×24 box, for what no brand stands for (Web browser). */
 	glyph?: string;
-	/** The panel's section: a Service's Skins are frameworks or products. */
+	/** The panel's section: a Service's Skins are frameworks, products or external services. */
 	group?: string;
 };
 
@@ -30,6 +30,7 @@ const TYPES: { type: ComponentType; label: string; color: string }[] = [
 	{ type: 'person', label: strings.types.person, color: TYPE_LOOKS.person.color },
 	{ type: 'client', label: strings.types.client, color: TYPE_LOOKS.client.color },
 	{ type: 'service', label: strings.types.service, color: TYPE_LOOKS.service.color },
+	{ type: 'job', label: strings.types.job, color: TYPE_LOOKS.job.color },
 	{ type: 'database', label: strings.types.database, color: TYPE_LOOKS.database.color },
 	{ type: 'cache', label: strings.types.cache, color: TYPE_LOOKS.cache.color },
 	{ type: 'queue', label: strings.types.queue, color: TYPE_LOOKS.queue.color },
@@ -51,10 +52,9 @@ export const COMPONENT_TYPES: ComponentTypeInfo[] = TYPES.map((info) => ({
 
 function skinGroup(type: ComponentType, id: string): string | undefined {
 	if (type !== 'service') return undefined;
-	const frameworks: readonly string[] = SERVICE_FRAMEWORKS;
-	return frameworks.includes(id)
-		? strings.system.skinGroups.frameworks
-		: strings.system.skinGroups.products;
+	const { frameworks, products, saas } = strings.system.skinGroups;
+	if ((SERVICE_FRAMEWORKS as readonly string[]).includes(id)) return frameworks;
+	return (SERVICE_SAAS as readonly string[]).includes(id) ? saas : products;
 }
 
 /** Every Runtime with its look, in the model's order. */
@@ -63,19 +63,12 @@ export const RUNTIME_CHOICES: (Skin & { id: Runtime; logo: string })[] = RUNTIME
 	...RUNTIME_LOOKS[id]
 }));
 
-/** A Service's Runtime look; an unknown id (a newer file) means none. */
+/** A Service's or a Job's Runtime look; an unknown id (a newer file) means none. */
 export const findRuntime = (runtime: string | null | undefined) =>
 	RUNTIME_CHOICES.find((r) => r.id === runtime);
 
 /** The Runtimes the panel shows first. */
-export const RECOMMENDED_RUNTIMES: readonly Runtime[] = [
-	'nodejs',
-	'bun',
-	'python',
-	'go',
-	'java',
-	'rust'
-];
+export const COMMON_RUNTIMES: readonly Runtime[] = ['nodejs', 'python', 'java', 'go', 'bun'];
 
 export function componentTypeInfo(type: ComponentType): ComponentTypeInfo {
 	return (
@@ -90,16 +83,19 @@ export function findSkin(type: ComponentType, skinId: string | null): Skin | und
 }
 
 /**
- * The Skins the panel shows first, the most common, for the types with many;
- * the others are one click away. A type not listed shows all its Skins.
+ * The Skins the panel shows first, the most common, in each section of more than
+ * MOST_SHOWN; the others are a search or a click away. Shorter sections show whole.
  */
-const RECOMMENDED: { [T in ComponentType]?: readonly (typeof SKIN_IDS)[T][number][] } = {
-	service: ['nextjs', 'react', 'nestjs', 'express', 'spring-boot', 'django', 'caddy'],
+const COMMON: { [T in ComponentType]?: readonly (typeof SKIN_IDS)[T][number][] } = {
+	service: [
+		...(['nextjs', 'react', 'express', 'spring-boot', 'django'] as const),
+		...(['stripe', 'auth0', 'sendgrid', 'slack', 'openai'] as const)
+	],
+	job: ['celery', 'sidekiq', 'bullmq', 'airflow', 'temporal'],
 	gateway: ['nginx', 'traefik', 'caddy', 'kong', 'tailscale']
 };
 
-export const recommendedSkins = (type: ComponentType): readonly string[] =>
-	RECOMMENDED[type] ?? SKIN_IDS[type];
+export const commonSkins = (type: ComponentType): readonly string[] => COMMON[type] ?? [];
 
 /** What the palette drags to draw a Zone, beside the Component types. */
 export const ZONE_ITEM = 'zone';

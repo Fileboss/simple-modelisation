@@ -12,15 +12,24 @@ export const ENGLISH_NAMES: {
 	hostings: Record<Hosting, string>;
 	providers: Record<Provider, string>;
 	flows: Record<Flow, string>;
+	/** A Connection whose caller does not wait for an answer. */
+	asynchronous: string;
 	/** As UML lines print them; `(n)` stands for a length. */
 	dataTypes: Record<DataTypeKind, string>;
 	/** What badges are named by, before their value ("Hosting: Docker"), and the Legend's headings. */
-	titles: { flow: string; hosting: string; provider: string; runtime: string };
+	titles: {
+		flow: string;
+		connection: string;
+		hosting: string;
+		provider: string;
+		runtime: string;
+	};
 } = {
 	types: {
 		person: 'Person',
 		client: 'Client',
 		service: 'Service',
+		job: 'Job',
 		database: 'Database',
 		cache: 'Cache',
 		queue: 'Message queue',
@@ -60,6 +69,7 @@ export const ENGLISH_NAMES: {
 		railway: 'Railway'
 	},
 	flows: { read: 'Read', write: 'Write', 'read-write': 'Read/Write' },
+	asynchronous: 'Asynchronous',
 	dataTypes: {
 		integer: 'Integer',
 		bigint: 'Big integer',
@@ -74,5 +84,11 @@ export const ENGLISH_NAMES: {
 		blob: 'Blob',
 		serial: 'Auto-increment'
 	},
-	titles: { flow: 'Flow', hosting: 'Hosting', provider: 'Provider', runtime: 'Runtime' }
+	titles: {
+		flow: 'Flow',
+		connection: 'Connection',
+		hosting: 'Hosting',
+		provider: 'Provider',
+		runtime: 'Runtime'
+	}
 };

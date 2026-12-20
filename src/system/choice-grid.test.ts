@@ -1,30 +1,47 @@
 import { describe, expect, it } from 'vitest';
-import { groupedChoices, visibleChoices } from './choice-grid';
+import { groupedChoices, shownSections } from './choice-grid';
 
-const choices = ['Node.js', 'Spring Boot', 'Go', 'Bun', 'Python', 'Rust', 'Café'].map((label) => ({
-	id: label.toLowerCase(),
-	label
-}));
-const labels = (list: { label: string }[]) => list.map((c) => c.label);
+const named = (labels: string[], group?: string) =>
+	labels.map((label) => ({ id: label.toLowerCase(), label, group }));
+const runtimes = named(['Node.js', 'Spring Boot', 'Go', 'Bun', 'Python', 'Rust', 'Café']);
+const short = named(['Caddy', 'GitHub'], 'Products');
+const labels = (sections: { choices: { label: string }[] }[]) =>
+	sections.map((s) => s.choices.map((c) => c.label));
 
-describe('visibleChoices', () => {
-	it('shows the recommended choices and the current one when folded, in the catalog order', () => {
-		expect(labels(visibleChoices(choices, ['go', 'node.js'], null, false))).toEqual([
-			'Node.js',
-			'Go'
+describe('shownSections', () => {
+	it('shows the common choices of a long section, then the current one, and folds the others', () => {
+		const common = ['go', 'node.js'];
+		const [section] = shownSections(runtimes, common, null, []);
+		expect(section).toMatchObject({ total: 7, folds: true });
+		expect(labels([section])).toEqual([['Go', 'Node.js']]);
+		expect(labels(shownSections(runtimes, common, 'rust', []))).toEqual([
+			['Go', 'Node.js', 'Rust']
 		]);
-		expect(labels(visibleChoices(choices, ['go', 'node.js'], 'rust', false))).toEqual([
-			'Node.js',
-			'Go',
-			'Rust'
+		// Unfolded, the common ones stay on top.
+		expect(labels(shownSections(runtimes, common, 'rust', [undefined]))).toEqual([
+			['Go', 'Node.js', 'Spring Boot', 'Bun', 'Python', 'Rust', 'Café']
 		]);
 	});
 
-	it('shows every choice unfolded, filtered by name ignoring case and accents', () => {
-		expect(visibleChoices(choices, ['go'], null, true)).toHaveLength(choices.length);
-		expect(labels(visibleChoices(choices, ['go'], null, true, '  PYT '))).toEqual(['Python']);
-		expect(labels(visibleChoices(choices, ['go'], null, true, 'cafe'))).toEqual(['Café']);
-		expect(visibleChoices(choices, ['go'], null, true, 'cobol')).toEqual([]);
+	it('shows a short section whole, and unfolds one section at a time', () => {
+		const [a, b] = ['Frameworks', 'Services'].map((group) =>
+			named(['One', 'Two', 'Three', 'Four', 'Five', 'Six'], group)
+		);
+		const sections = shownSections([...a, ...short, ...b], ['one'], null, ['Services']);
+		expect(sections.map((s) => [s.group, s.choices.length, s.folds])).toEqual([
+			['Frameworks', 1, true],
+			['Products', 2, false],
+			['Services', 6, true]
+		]);
+	});
+
+	it('searches every section by name, folded or not, ignoring case and accents', () => {
+		const search = (query: string) =>
+			labels(shownSections([...runtimes, ...short], ['go'], null, [], query));
+		expect(search('  PYT ')).toEqual([['Python']]);
+		expect(search('cafe')).toEqual([['Café']]);
+		expect(search('d')).toEqual([['Node.js'], ['Caddy']]);
+		expect(search('cobol')).toEqual([]);
 	});
 });
 

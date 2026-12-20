@@ -1,6 +1,10 @@
 import { ANCHORS } from '@simple-modelisation/model/anchors.ts';
 import { areasInOrder, withoutAreas } from '@simple-modelisation/model/areas.ts';
-import { isPerson, type ComponentType } from '@simple-modelisation/model/component-types.ts';
+import {
+	isPerson,
+	takesRuntime,
+	type ComponentType
+} from '@simple-modelisation/model/component-types.ts';
 import { dataType, isDataType, type DataType } from '@simple-modelisation/model/data-types.ts';
 import {
 	AREA_COLORS,
@@ -46,7 +50,12 @@ import {
 	MAX_CHECK,
 	MAX_COMMENT
 } from '@simple-modelisation/model/sql/constraints.ts';
-import { SERVICE_FRAMEWORKS, SKIN_IDS, skinFits } from '@simple-modelisation/model/skins.ts';
+import {
+	SERVICE_FRAMEWORKS,
+	SERVICE_SAAS,
+	SKIN_IDS,
+	skinFits
+} from '@simple-modelisation/model/skins.ts';
 import {
 	cleanViewSql,
 	ENGLISH_VIEW_PROBLEMS,
@@ -80,12 +89,17 @@ const providerArgument = z
 const componentTypeArgument = z
 	.enum(COMPONENT_TYPE_IDS)
 	.describe(
-		'person: someone who uses or runs the system (Skins: customer, admin, partner, support; no hosting or provider). client: what the end user runs it in (browser, phone). The others are software or storage.'
+		'person: someone who uses or runs the system (Skins: customer, admin, partner, support; no hosting or provider). client: what the end user runs it in (browser, phone). service: software that answers calls, a web app or an external service included. job: software that runs on a schedule or on work it is given (a cron, a batch, a queue worker). The others are software or storage.'
 	);
 const flowArgument = z
 	.enum(FLOWS)
 	.describe(
 		'What the data does, seen from the Component the arrow starts at (who initiates): read (it comes back), write (it goes to the target), read-write.'
+	);
+const asyncArgument = z
+	.boolean()
+	.describe(
+		'Whether the caller does not wait for an answer (an event, a message on a queue): drawn dashed. It goes with any Flow.'
 	);
 const labelPosition = z
 	.number()
@@ -102,7 +116,7 @@ const anchorArgument = z
 const runtimeArgument = z
 	.enum(RUNTIMES)
 	.describe(
-		`What runs a service's code on the server: ${RUNTIMES.join(', ')} (go and rust for native binaries). A service takes it whether or not it has a Skin.`
+		`What runs a service's or a job's code on the server: ${RUNTIMES.join(', ')} (go and rust for native binaries). They take it whether or not they have a Skin.`
 	);
 /** Room an Area drawn around elements leaves, under its label. */
 const AREA_MARGIN = { top: 44, side: 24 };
@@ -356,8 +370,8 @@ function skinRefusal(skin: string, type: ComponentType): string {
 	if (offered.length === 0) return `A ${type} takes no Skin.`;
 	// Runtimes were Service Skins once: point an agent that remembers them to the right field.
 	const runtime =
-		type === 'service' && (RUNTIMES as readonly string[]).includes(skin)
-			? ` "${skin}" is a service's runtime: set it with runtime.`
+		takesRuntime(type) && (RUNTIMES as readonly string[]).includes(skin)
+			? ` "${skin}" is a ${type}'s runtime: set it with runtime.`
 			: '';
 	return `No "${skin}" Skin for a ${type}.${runtime} Skins: ${['generic', ...offered].join(', ')}.`;
 }
@@ -385,8 +399,8 @@ function requireLook(type: ComponentType, look: Look) {
 	if (gives(look.disk_kind) && type !== 'disk') {
 		throw new ToolError('Only a disk has a disk_kind.');
 	}
-	if (gives(look.runtime) && type !== 'service') {
-		throw new ToolError('Only a service has a runtime.');
+	if (gives(look.runtime) && !takesRuntime(type)) {
+		throw new ToolError('Only a service or a job has a runtime.');
 	}
 	if (gives(look.hosting) && isPerson(type)) throw new ToolError('A person has no hosting.');
 	if (gives(look.provider) && isPerson(type)) throw new ToolError('A person has no provider.');
@@ -446,7 +460,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				.string()
 				.optional()
 				.describe(
-					`A product or framework, e.g. postgresql, redis, kafka, nginx. A service's Skin is its framework (${SERVICE_FRAMEWORKS.join(', ')}) or a product (caddy, vaultwarden…); a web app, front end included, is a service. A client is what the end user runs it in: browser, android, ios, desktop.`
+					`A product or framework, e.g. postgresql, redis, kafka, nginx. A service's Skin is its framework (${SERVICE_FRAMEWORKS.join(', ')}), a product (caddy, vaultwarden…) or an external service (${SERVICE_SAAS.join(', ')}), which leaves its hosting to you; a web app, front end included, is a service. A job's is what runs it: ${SKIN_IDS.job.join(', ')}. A client is what the end user runs it in: browser, android, ios, desktop.`
 				),
 			runtime: runtimeArgument.optional(),
 			hosting: hostingArgument.optional(),
@@ -552,7 +566,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 
 	tool(
 		'set_component',
-		'Changes a Component in place, keeping its id and Connections; fields left out stay as they are, but a new type drops what it does not take: a Skin it lacks, the runtime off service, the disk_kind off disk, hosting and provider to or from person. Its place: x and y, or a zone to move it into (after its content, the Zone growing), or zone "none" to move it out of every Zone; a position or a zone, not both.',
+		'Changes a Component in place, keeping its id and Connections; fields left out stay as they are, but a new type drops what it does not take: a Skin it lacks, the runtime off service and job, the disk_kind off disk, hosting and provider to or from person. Its place: x and y, or a zone to move it into (after its content, the Zone growing), or zone "none" to move it out of every Zone; a position or a zone, not both.',
 		{
 			project: projectArgument,
 			diagram: diagramArgument,
@@ -563,12 +577,12 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				.string()
 				.optional()
 				.describe(
-					'A product or framework its type offers (a refusal lists them), or "generic". What runs a service is its runtime.'
+					'A product or framework its type offers (a refusal lists them), or "generic". What runs a service or a job is its runtime.'
 				),
 			runtime: z
 				.enum([...RUNTIMES, 'none'])
 				.optional()
-				.describe(`Services only. ${runtimeArgument.description} "none" clears it.`),
+				.describe(`Services and jobs only. ${runtimeArgument.description} "none" clears it.`),
 			hosting: z
 				.enum([...HOSTINGS, 'none'])
 				.optional()
@@ -645,7 +659,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 
 	tool(
 		'connect_components',
-		'Draws a directed Connection between two Components, from the one that initiates (the caller, the client) to the one it reaches, with an optional label (HTTP, gRPC…) and Flow.',
+		'Draws a directed Connection between two Components, from the one that initiates (the caller, the client) to the one it reaches, with an optional label (HTTP, gRPC…) and Flow, dashed when asynchronous.',
 		{
 			project: projectArgument,
 			diagram: diagramArgument,
@@ -653,11 +667,22 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 			to: z.string().describe('Component id or exact name.'),
 			label: z.string().max(200).optional(),
 			flow: flowArgument.optional(),
+			async: asyncArgument.optional(),
 			label_position: labelPosition.optional(),
 			from_anchor: anchorArgument.optional(),
 			to_anchor: anchorArgument.optional()
 		},
-		({ project, diagram, from, to, label, flow, label_position: position, ...anchors }) =>
+		({
+			project,
+			diagram,
+			from,
+			to,
+			label,
+			flow,
+			async: isAsync,
+			label_position: position,
+			...anchors
+		}) =>
 			access.write(project, (p) => {
 				const d = pickDiagram(p, diagram, 'system');
 				const components = nodesOf(p, d.id, 'component');
@@ -667,6 +692,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				if (!id) throw new ToolError('A Component cannot connect to itself.');
 				if (label) p.setEdgeLabel(d.id, id, label);
 				if (flow) p.setConnectionFlow(d.id, id, flow);
+				if (isAsync) p.setConnectionAsync(d.id, id, true);
 				if (position !== undefined) p.setLabelPosition(d.id, id, position);
 				const { from_anchor: fromAnchor, to_anchor: toAnchor } = anchors;
 				if (fromAnchor) p.attachConnection(d.id, id, 'source', source.id, fromAnchor);
@@ -677,7 +703,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 
 	tool(
 		'set_connection',
-		'Changes a Connection in place: its label ("" clears it), its Flow ("none" clears it), where its label is, and what its ends are attached to: from or to moves an end to another Component, at an automatic place unless its anchor is given.',
+		'Changes a Connection in place: its label ("" clears it), its Flow ("none" clears it), whether it is asynchronous, where its label is, and what its ends are attached to: from or to moves an end to another Component, at an automatic place unless its anchor is given.',
 		{
 			project: projectArgument,
 			diagram: diagramArgument,
@@ -689,6 +715,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				.describe(
 					'What the data does, seen from the Component the arrow starts at (who initiates): read (it comes back), write (it goes to the target), read-write; none clears it.'
 				),
+			async: asyncArgument.optional(),
 			label_position: labelPosition.nullable().optional(),
 			from: z.string().optional().describe('Component id or exact name it starts at.'),
 			to: z.string().optional().describe('Component id or exact name it reaches.'),
@@ -701,6 +728,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 			connection,
 			label,
 			flow,
+			async: isAsync,
 			label_position: position,
 			from,
 			to,
@@ -708,10 +736,10 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 		}) =>
 			access.write(project, (p) => {
 				const { from_anchor: fromAnchor, to_anchor: toAnchor } = anchors;
-				const given = [label, flow, position, from, to, fromAnchor, toAnchor];
+				const given = [label, flow, isAsync, position, from, to, fromAnchor, toAnchor];
 				if (given.every((v) => v === undefined)) {
 					throw new ToolError(
-						'Give a label, a flow, a label_position, from, to, from_anchor or to_anchor.'
+						'Give a label, a flow, async, a label_position, from, to, from_anchor or to_anchor.'
 					);
 				}
 				const d = pickDiagram(p, diagram, 'system');
@@ -748,6 +776,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				);
 				if (label !== undefined) p.setEdgeLabel(d.id, target.id, label);
 				if (flow) p.setConnectionFlow(d.id, target.id, orNull(flow));
+				if (isAsync !== undefined) p.setConnectionAsync(d.id, target.id, isAsync);
 				if (position !== undefined) p.setLabelPosition(d.id, target.id, position);
 				return { id: target.id };
 			})

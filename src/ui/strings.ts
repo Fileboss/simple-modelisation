@@ -135,6 +135,9 @@ export const strings = {
 		pasteFailed: 'Paste failed: the browser refused the clipboard. Try Edit > Paste.'
 	},
 	connection: {
+		asynchronous: ENGLISH_NAMES.asynchronous,
+		asynchronousHint:
+			'The caller does not wait for an answer: an event, a message on a queue. Drawn dashed.',
 		moveLabel: 'Drag along the line',
 		automaticLabel: 'Place the Label Automatically',
 		moveEnd: 'Drag to another point, or to another Component',
@@ -209,7 +212,7 @@ export const strings = {
 	choices: {
 		showAll: (count: number) => `Show All (${count})`,
 		showLess: 'Show Less',
-		search: 'Search',
+		search: (count: number) => `Search ${count} choices`,
 		noMatch: 'Nothing matches.'
 	},
 	types: ENGLISH_NAMES.types,
@@ -268,8 +271,8 @@ export const strings = {
 		skin: 'Skin',
 		role: 'Role',
 		generic: 'Generic',
-		skinGroups: { frameworks: 'Frameworks', products: 'Products' },
-		connection: 'Connection'
+		skinGroups: { frameworks: 'Frameworks', products: 'Products', saas: 'External services' },
+		connection: ENGLISH_NAMES.titles.connection
 	},
 	mcd: {
 		palette: 'MCD',

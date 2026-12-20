@@ -1,3 +1,4 @@
+import { takesRuntime } from '@simple-modelisation/model/component-types.ts';
 import type {
 	CifNode,
 	AreaNode,
@@ -123,7 +124,7 @@ export function describeDiagram(project: ProjectDocument, reference: string) {
 				hosting: c.hosting ?? null,
 				...providerOf(c.id),
 				...(c.componentType === 'disk' && { disk_kind: c.diskKind ?? null }),
-				...(c.componentType === 'service' && { runtime: c.runtime ?? null }),
+				...(takesRuntime(c.componentType) && { runtime: c.runtime ?? null }),
 				zone: zoneOf(c.id),
 				...box(c)
 			})),
@@ -134,6 +135,7 @@ export function describeDiagram(project: ProjectDocument, reference: string) {
 				to: nameOf(c.target),
 				label: c.label,
 				flow: c.flow ?? null,
+				async: c.async === true,
 				label_position: c.labelPosition ?? null,
 				from_anchor: c.sourceAnchor ?? null,
 				to_anchor: c.targetAnchor ?? null

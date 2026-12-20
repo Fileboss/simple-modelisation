@@ -13,9 +13,6 @@ tags: [backlog]
 - Model cleanups: edges() without reading every node again, pasteable once per paste, one bounding-box helper
 - MCP bookkeeping: reads that store the document again, MCP loads outside the sync's document count, one shared size check for MCP writes and the sync
 - Numbered steps on Connections (1, 2, 3), to read a journey through the system
-- A Job Component type (cron, batch, worker)
-- Asynchronous Connections, drawn dashed (events, queues)
-- SaaS Skins for external services (Stripe, Auth0, SendGrid, Slack…)
 - PNG from export_diagram, so agents can see the diagram they drew (a server-side rasterizer)
 - SQL generation options (ON DELETE / ON UPDATE) and other databases
 - Custom Skins
@@ -28,6 +25,7 @@ tags: [backlog]
 
 ## Done
 
+- [async-jobs-saas](docs/specs/async-jobs-saas/): asynchronous Connections drawn dashed, a Job Component type, Skins of external services, also over MCP
 - transparent-export: a Transparent Background choice in the Export menu, for the PNG, the SVG and the zip
 - deleted-project-note-overflow: a Project deleted just before a reload stays deleted, instead of coming back, sometimes empty; a Note's text stays on its paper in images, wrapped as on screen
 - [diagram-tabs](docs/specs/diagram-tabs/): the Diagrams' tabs redrawn: the kind as a picture, a clear open tab, deleting no longer looks like closing
