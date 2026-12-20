@@ -56,6 +56,8 @@ export type SvgOptions = {
 	margin?: number;
 	/** A Legend under the content, bottom right, naming the marks drawn; on by default. */
 	legend?: boolean;
+	/** Without the white page behind the drawing; the shapes and labels keep their own fill. */
+	transparent?: boolean;
 };
 
 /** The marks a drawn image shows that its Legend names. */
@@ -78,7 +80,7 @@ const NAME_CHAR = 8.6;
 
 /**
  * A System design diagram as plain SVG shapes (rects, paths, text), framed on
- * its content with a margin, on white: Zones, Connections with their arrows
+ * its content with a margin, on white unless `transparent`: Zones, Connections with their arrows
  * and labels, Components with their logo, name, subtitle and badges. Opens in
  * browsers, design tools and slides alike.
  */
@@ -91,7 +93,8 @@ export function systemSvg(
 		measure = roughWidth,
 		measureNote,
 		margin = 32,
-		legend = true
+		legend = true,
+		transparent = false
 	}: SvgOptions
 ): string {
 	const shown: Shown = {
@@ -234,7 +237,9 @@ export function systemSvg(
 					`<marker id="${arrowId(color)}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${color}"/></marker>`
 			)
 			.join('')}</defs>`,
-		`<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#fff"/>`,
+		...(transparent
+			? []
+			: [`<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#fff"/>`]),
 		...parts,
 		'</svg>'
 	].join('\n');

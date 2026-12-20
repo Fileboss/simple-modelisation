@@ -7,11 +7,11 @@ import { EditableText } from '../canvas/EditableText';
 import { mcdKind } from '../mcd/mcd-kind';
 import { systemKind } from '../system/system-kind';
 import type { ImageFormat } from '../canvas/export-image';
-import { exportOpenDiagram } from '../canvas/exporter';
+import { exportOpenDiagram, type ExportOptions } from '../canvas/exporter';
 import { copyText } from '../ui/clipboard';
 import { downloadBlob, downloadText } from '../ui/download';
 import { allDiagramsZip, fileName } from '../canvas/export-all';
-import { readIncludeLegend, saveIncludeLegend } from './legend-preference';
+import { readExportOptions, saveExportOptions } from './export-preference';
 import { AddLabel } from '../ui/AddLabel';
 import { strings } from '../ui/strings';
 import { useTransientNote } from '../ui/transient-note';
@@ -395,14 +395,15 @@ type StopSharingProps = {
 	onCopied: (copyId: string) => void;
 };
 
-/** Export: the Project as JSON, the open Diagram as an image, with a Legend or not. */
+/** Export: the Project as JSON, its Diagrams as images, drawn as the checkboxes say. */
 function ExportMenu({ project }: { project: ProjectDocument }) {
 	const menu = useRef<HTMLDetailsElement>(null);
 	const [note, setNote] = useTransientNote();
-	const [legend, setLegend] = useState(readIncludeLegend);
-	const toggleLegend = (include: boolean) => {
-		setLegend(include);
-		saveIncludeLegend(include);
+	const [options, setOptions] = useState(readExportOptions);
+	const choose = (change: Partial<ExportOptions>) => {
+		const next = { ...options, ...change };
+		setOptions(next);
+		saveExportOptions(next);
 	};
 
 	// Closes on a click elsewhere or on Escape, like a menu.
@@ -412,7 +413,7 @@ function ExportMenu({ project }: { project: ProjectDocument }) {
 			// Every image at the model's estimates, as over MCP, the open Diagram included: its
 			// own SVG export, at the sizes the canvas measured, may differ slightly.
 			const zip = await allDiagramsZip(project, (d, nodes) =>
-				KINDS[d.kind].drawSvg(d.id, nodes, project.edges(d.id), () => undefined, legend)
+				KINDS[d.kind].drawSvg(d.id, nodes, project.edges(d.id), () => undefined, options)
 			);
 			if (!zip) return setNote(strings.project.nothingToZip);
 			downloadBlob(`${fileName(project.name())}.zip`, zip);
@@ -424,7 +425,7 @@ function ExportMenu({ project }: { project: ProjectDocument }) {
 
 	const exportImage = async (format: ImageFormat) => {
 		try {
-			if (!(await exportOpenDiagram(format, { legend }))) setNote(strings.project.nothingToExport);
+			if (!(await exportOpenDiagram(format, options))) setNote(strings.project.nothingToExport);
 		} catch (error) {
 			console.error('Image export failed', error);
 			setNote(strings.project.exportFailed);
@@ -454,15 +455,24 @@ function ExportMenu({ project }: { project: ProjectDocument }) {
 						</button>
 					))}
 					<button onClick={() => void exportAll()}>{strings.project.exportAll}</button>
-					{/* A setting, not an action: checking it leaves the menu open. */}
+					{/* Settings, not actions: checking one leaves the menu open. */}
 					<label className="export-check" onClick={(e) => e.stopPropagation()}>
 						<input
 							type="checkbox"
 							name="include-legend"
-							checked={legend}
-							onChange={(e) => toggleLegend(e.target.checked)}
+							checked={options.legend}
+							onChange={(e) => choose({ legend: e.target.checked })}
 						/>
 						{strings.project.includeLegend}
+					</label>
+					<label className="export-check" onClick={(e) => e.stopPropagation()}>
+						<input
+							type="checkbox"
+							name="transparent-background"
+							checked={options.transparent}
+							onChange={(e) => choose({ transparent: e.target.checked })}
+						/>
+						{strings.project.transparentBackground}
 					</label>
 				</div>
 			</details>

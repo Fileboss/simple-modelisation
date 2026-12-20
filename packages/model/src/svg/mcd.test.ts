@@ -43,6 +43,18 @@ describe('mcdSvg in Merise', () => {
 		expect(svg).not.toContain('Legend');
 	});
 
+	it('leaves out the white page alone when transparent, in either Notation', () => {
+		const { nodes, edges } = mcd();
+		for (const notation of ['merise', 'uml'] as const) {
+			const options = { notation, names: ENGLISH_NAMES };
+			const onWhite = mcdSvg(nodes, edges, options).split('\n');
+			const page = onWhite.findIndex((line) => /^<rect [^>]*fill="#fff"\/>$/.test(line));
+			expect(mcdSvg(nodes, edges, { ...options, transparent: true }).split('\n')).toEqual(
+				onWhite.toSpliced(page, 1)
+			);
+		}
+	});
+
 	it('draws Entities in Looping colors, the Identifier underlined, and Associations with their Attributes', () => {
 		const { nodes, edges } = mcd();
 		const svg = draw(nodes, edges);

@@ -1,7 +1,12 @@
 import type { ImageFormat } from './export-image';
 
-/** How to draw the image: with a Legend or without (kinds without one ignore it). */
-export type ExportOptions = { legend: boolean };
+/** How to draw the image. */
+export type ExportOptions = {
+	/** With a Legend or without; kinds without one ignore it. */
+	legend: boolean;
+	/** On nothing rather than on white. */
+	transparent: boolean;
+};
 
 /** Exports the Diagram as an image; false when there is nothing to export. */
 type Exporter = (format: ImageFormat, options: ExportOptions) => Promise<boolean>;

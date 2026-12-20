@@ -24,13 +24,14 @@ export const systemKind: CanvasKind = {
 	// Connection labels are placed together, so that none overlaps another or a box.
 	useLayout: () => placeConnectionLabels,
 	derive: withInheritedProviders,
-	drawSvg: (_diagramId, nodes, edges, measured, legend) =>
+	drawSvg: (_diagramId, nodes, edges, measured, { legend, transparent }) =>
 		systemSvg(nodes, edges, {
 			names: SVG_NAMES,
 			sizeOf: (node) => measured(node) ?? estimatedSize(node),
 			measure: measureInPage,
 			measureNote,
-			legend
+			legend,
+			transparent
 		}),
 	dropPreview: (item) => {
 		if (item === ZONE_ITEM) return { ...ZONE_DEFAULT, label: strings.system.zone };

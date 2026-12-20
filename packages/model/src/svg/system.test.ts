@@ -47,6 +47,15 @@ describe('systemSvg', () => {
 		expect(systemSvg(nodes, edges, { names })).toBe(systemSvg(nodes, edges, { names }));
 	});
 
+	it('leaves out the white page alone when transparent', () => {
+		const { nodes, edges } = diagram();
+		const onWhite = systemSvg(nodes, edges, { names: ENGLISH_NAMES }).split('\n');
+		const page = onWhite.findIndex((line) => /^<rect [^>]*fill="#fff"\/>$/.test(line));
+		expect(
+			systemSvg(nodes, edges, { names: ENGLISH_NAMES, transparent: true }).split('\n')
+		).toEqual(onWhite.toSpliced(page, 1));
+	});
+
 	it('frames an empty Diagram without failing', () => {
 		expect(systemSvg([], [], { names: ENGLISH_NAMES })).toContain('</svg>');
 	});

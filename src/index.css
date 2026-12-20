@@ -1537,6 +1537,7 @@ span.attribute.typed.identifier {
 	display: flex;
 	flex-direction: column;
 	min-width: 170px;
+	white-space: nowrap;
 	padding: 4px;
 	border: 1px solid var(--border);
 	border-radius: 8px;
@@ -1563,6 +1564,11 @@ span.attribute.typed.identifier {
 	color: var(--muted);
 	font-size: 0.9rem;
 	cursor: pointer;
+}
+
+.export-check + .export-check {
+	margin-top: 0;
+	border-top: none;
 }
 
 .export-note {

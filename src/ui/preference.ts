@@ -1,12 +1,13 @@
 // Per-browser preferences, never stored in the Project. Blocked storage (private
 // browsing, a policy) reads as the default and forgets changes at reload.
 
-/** A stored on/off preference; true unless turned off. */
-export function readFlag(key: string): boolean {
+/** A stored on/off preference; `byDefault` (on) until one is stored. */
+export function readFlag(key: string, byDefault = true): boolean {
 	try {
-		return localStorage.getItem(key) !== 'false';
+		const stored = localStorage.getItem(key);
+		return byDefault ? stored !== 'false' : stored === 'true';
 	} catch {
-		return true;
+		return byDefault;
 	}
 }
 

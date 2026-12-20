@@ -56,6 +56,7 @@ export const strings = {
 		exportImage: { png: 'Diagram as PNG', svg: 'Diagram as SVG' },
 		exportAll: 'All Diagrams (SVG, .zip)',
 		includeLegend: 'Include Legend',
+		transparentBackground: 'Transparent Background',
 		nothingToZip: 'Nothing to export: every Diagram is empty',
 		nothingToExport: 'Nothing to export: open a Diagram with something in it',
 		exportFailed: 'Image export failed',
