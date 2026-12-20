@@ -14,9 +14,6 @@ tags: [backlog]
 - Model cleanups: edges() without reading every node again, pasteable once per paste, one bounding-box helper
 - MCP bookkeeping: reads that store the document again, MCP loads outside the sync's document count, one shared size check for MCP writes and the sync
 - Numbered steps on Connections (1, 2, 3), to read a journey through the system
-- A Job Component type (cron, batch, worker)
-- Asynchronous Connections, drawn dashed (events, queues)
-- SaaS Skins for external services (Stripe, Auth0, SendGrid, Slack…)
 - PNG from export_diagram, so agents can see the diagram they drew (a server-side rasterizer)
 - SQL generation options (ON DELETE / ON UPDATE) and other databases
 - Custom Skins
@@ -29,6 +26,7 @@ tags: [backlog]
 
 ## Done
 
+- [async-jobs-saas](docs/specs/async-jobs-saas/): asynchronous Connections drawn dashed, a Job Component type, Skins of external services, also over MCP
 - [diagram-tabs](docs/specs/diagram-tabs/): the Diagrams' tabs redrawn: the kind as a picture, a clear open tab, deleting no longer looks like closing
 - [example-project](docs/specs/example-project/): `EXAMPLE_PROJECT=on` gives each browser its own example Project, a festival's ticketing in both kinds of Diagram
 - peer-drag-jump: a node dragged or resized here keeps its place and size through a peer's edit, until the drop saves it

@@ -53,12 +53,16 @@ A box on a System design diagram standing for one part of the system; it has a C
 _Avoid_: Node, block, service (a Service is one Component type)
 
 **Component type**:
-The generic role of a Component: Client, Service, Database, Cache, Message queue, Gateway, Object storage or Disk.
+The generic role of a Component: Person, Client, Service, Job, Database, Cache, Message queue, Gateway, Object storage or Disk.
 _Avoid_: Category, kind
 
 **Service** and **Client**:
 Diagrams take the server's point of view. A Service is software the system runs, a web app included, even a front end; a Client is what the end user runs it in: a web browser, a phone, a desktop.
 _Avoid_: Front end, back end (a front end served by Node.js is a Service)
+
+**Job**:
+A Component type for software that runs on a schedule or on work it is given (a cron, a batch, a queue worker) rather than answering calls, which a Service does. Its Skin is what runs it (Celery, Airflow), its Runtime what executes its code.
+_Avoid_: Task, worker, cron (kinds of Job)
 
 **Person**:
 A Component type for someone who uses or runs the system (a customer, an admin, a partner, support), drawn as a silhouette rather than a box; its Skins are roles. A Person has no Hosting, Provider or Runtime; the device or software it uses is a Client.
@@ -69,11 +73,11 @@ A Component type for physical storage attached to a machine (an HDD, an SSD, an 
 _Avoid_: Volume, drive, storage (Object storage is another Component type)
 
 **Skin**:
-A product or a framework applied to a Component (PostgreSQL on a Database, Next.js or Vaultwarden on a Service, Android on a Client), changing its logo, color and displayed name but not its Component type.
+A product or a framework applied to a Component (PostgreSQL on a Database, Next.js, Vaultwarden or Stripe on a Service, Android on a Client), changing its logo, color and displayed name but not its Component type.
 _Avoid_: Theme, technology, vendor
 
 **Runtime**:
-What executes a Service's code on the server: Node.js, Bun, Java, .NET, Python, PHP, Ruby, or the language for a native binary (Go, Rust). Shown as the Service's logo when it has no Skin, else as a badge beside its Skin (Next.js on Bun).
+What executes the code of a Service or a Job on the server: Node.js, Bun, Java, .NET, Python, PHP, Ruby, or the language for a native binary (Go, Rust). Shown as a Service's logo when it has no Skin, else as a badge beside its Skin (Next.js on Bun); always a badge on a Job.
 _Avoid_: Language, platform, stack
 
 **Hosting**:
@@ -96,6 +100,10 @@ _Avoid_: Comment (a remark on a document), annotation, label (a Connection's tex
 A directed arrow between two Components, from the one that initiates (the caller, the client) to the one it reaches, with an optional label such as the protocol and an optional Flow.
 _Avoid_: Link, edge, flow (a Flow is what a Connection's data does)
 
+**Asynchronous Connection**:
+A Connection whose initiator does not wait for an answer (an event, a message on a queue), drawn dashed; whatever its Flow and its label.
+_Avoid_: Event, stream, dashed line
+
 **Anchor**:
 One of twelve points on a Component's border, three per side, that an end of a Connection can be attached to; without one, the end goes where the sides face each other.
 _Avoid_: Port, handle
@@ -109,7 +117,7 @@ Arranging a whole Diagram automatically in layers along its Connections or Legs,
 _Avoid_: Auto-layout, arrange (the code's word), format
 
 **Legend**:
-The key in an exported image of a System design diagram, naming the Flows, Providers, Hostings and Runtimes its marks stand for; only those the image shows.
+The key in an exported image of a System design diagram, naming the Flows, the dashes of asynchronous Connections, the Providers, Hostings and Runtimes its marks stand for; only those the image shows.
 _Avoid_: Key, caption
 
 ## Data modeling (Merise)
