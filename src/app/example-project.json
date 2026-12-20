@@ -165,7 +165,7 @@
           "y": 640,
           "componentType": "service",
           "name": "Email service",
-          "skin": null,
+          "skin": "sendgrid",
           "hosting": "external"
         },
         {
@@ -312,7 +312,8 @@
           "label": "Payment confirmed",
           "flow": "write",
           "sourceAnchor": "left-bottom",
-          "targetAnchor": "top"
+          "targetAnchor": "top",
+          "async": true
         },
         {
           "id": "49b8b99e-716c-4ac2-a214-07b1ac653963",
