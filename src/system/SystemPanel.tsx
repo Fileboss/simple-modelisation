@@ -16,12 +16,12 @@ import type {
 import { HelpHeading } from '../ui/HelpHeading';
 import { strings } from '../ui/strings';
 import {
+	COMMON_RUNTIMES,
+	commonSkins,
 	COMPONENT_TYPES,
 	componentTypeInfo,
 	findRuntime,
 	findSkin,
-	RECOMMENDED_RUNTIMES,
-	recommendedSkins,
 	RUNTIME_CHOICES
 } from './catalog';
 import { ChoiceGrid } from './ChoiceGrid';
@@ -83,7 +83,7 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 								label: runtime.name,
 								icon: <SkinLogo skin={runtime} />
 							}))}
-							recommended={RECOMMENDED_RUNTIMES}
+							common={COMMON_RUNTIMES}
 							current={findRuntime(component.runtime)?.id}
 							onChoose={(runtime) => {
 								project.stopCapturing();
@@ -131,7 +131,7 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 					<>
 						{/* A Person's Skins are roles. */}
 						<h3>{isPerson(info.type) ? strings.system.role : strings.system.skin}</h3>
-						{/* Keyed by Component and type: each list starts folded, without search. */}
+						{/* Keyed by Component and type: each list starts folded, its search empty. */}
 						<ChoiceGrid
 							key={`${component.id}:${info.type}`}
 							none={{
@@ -144,7 +144,7 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 								icon: <SkinLogo skin={skin} />,
 								group: skin.group
 							}))}
-							recommended={recommendedSkins(info.type)}
+							common={commonSkins(info.type)}
 							current={current?.id}
 							onChoose={choose}
 						/>

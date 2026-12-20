@@ -1,5 +1,5 @@
-/** Beyond this many choices, the unfolded grid gets a search field. */
-export const SEARCH_FROM = 8;
+/** Beyond this many choices, a section shows its most common ones first, and its grid a search field. */
+export const MOST_SHOWN = 5;
 
 /** Lower case, without accents: "Café" and "cafe" match. */
 const folded = (text: string) =>
@@ -24,19 +24,43 @@ export function groupedChoices<T extends { group?: string }>(
 	return sections;
 }
 
+/** A section as a grid shows it: `total` choices, some of them behind "Show all" when it `folds`. */
+export type ShownSection<T> = {
+	group: string | undefined;
+	choices: T[];
+	total: number;
+	folds: boolean;
+};
+
 /**
- * The choices a grid shows: folded, the recommended ones and the current one
- * (so the choice made always shows); unfolded, all of them matching `query`.
- * The catalog's order is kept.
+ * What a grid shows. A section of more than `MOST_SHOWN` choices has its `common`
+ * ones on top, in that order, then the others once `unfolded`; folded, only the
+ * current one among them, so that the choice made always shows. A `query` looks
+ * through every section, folded or not, and leaves out those without a match.
  */
-export function visibleChoices<T extends { id: string; label: string }>(
+export function shownSections<T extends { id: string; label: string; group?: string }>(
 	choices: T[],
-	recommended: readonly string[],
+	common: readonly string[],
 	current: string | null | undefined,
-	expanded: boolean,
+	unfolded: readonly (string | undefined)[],
 	query = ''
-): T[] {
-	if (!expanded) return choices.filter((c) => recommended.includes(c.id) || c.id === current);
+): ShownSection<T>[] {
 	const wanted = folded(query.trim());
-	return wanted ? choices.filter((c) => folded(c.label).includes(wanted)) : choices;
+	const sections = groupedChoices(choices);
+	if (wanted) {
+		return sections
+			.map(({ group, choices: all }) => {
+				const matching = all.filter((c) => folded(c.label).includes(wanted));
+				return { group, choices: matching, total: all.length, folds: false };
+			})
+			.filter((s) => s.choices.length > 0);
+	}
+	return sections.map(({ group, choices: all }) => {
+		const total = all.length;
+		if (total <= MOST_SHOWN) return { group, choices: all, total, folds: false };
+		const first = common.flatMap((id) => all.filter((c) => c.id === id));
+		const others = all.filter((c) => !common.includes(c.id));
+		const rest = unfolded.includes(group) ? others : others.filter((c) => c.id === current);
+		return { group, choices: [...first, ...rest], total, folds: true };
+	});
 }

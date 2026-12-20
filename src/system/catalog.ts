@@ -68,14 +68,7 @@ export const findRuntime = (runtime: string | null | undefined) =>
 	RUNTIME_CHOICES.find((r) => r.id === runtime);
 
 /** The Runtimes the panel shows first. */
-export const RECOMMENDED_RUNTIMES: readonly Runtime[] = [
-	'nodejs',
-	'bun',
-	'python',
-	'go',
-	'java',
-	'rust'
-];
+export const COMMON_RUNTIMES: readonly Runtime[] = ['nodejs', 'python', 'java', 'go', 'bun'];
 
 export function componentTypeInfo(type: ComponentType): ComponentTypeInfo {
 	return (
@@ -90,27 +83,19 @@ export function findSkin(type: ComponentType, skinId: string | null): Skin | und
 }
 
 /**
- * The Skins the panel shows first, the most common, for the types with many;
- * the others are one click away. A type not listed shows all its Skins.
+ * The Skins the panel shows first, the most common, in each section of more than
+ * MOST_SHOWN; the others are a search or a click away. Shorter sections show whole.
  */
-const RECOMMENDED: { [T in ComponentType]?: readonly (typeof SKIN_IDS)[T][number][] } = {
+const COMMON: { [T in ComponentType]?: readonly (typeof SKIN_IDS)[T][number][] } = {
 	service: [
-		'nextjs',
-		'react',
-		'nestjs',
-		'express',
-		'spring-boot',
-		'django',
-		'caddy',
-		'stripe',
-		'auth0',
-		'sendgrid'
+		...(['nextjs', 'react', 'express', 'spring-boot', 'django'] as const),
+		...(['stripe', 'auth0', 'sendgrid', 'slack', 'openai'] as const)
 	],
+	job: ['celery', 'sidekiq', 'bullmq', 'airflow', 'temporal'],
 	gateway: ['nginx', 'traefik', 'caddy', 'kong', 'tailscale']
 };
 
-export const recommendedSkins = (type: ComponentType): readonly string[] =>
-	RECOMMENDED[type] ?? SKIN_IDS[type];
+export const commonSkins = (type: ComponentType): readonly string[] => COMMON[type] ?? [];
 
 /** What the palette drags to draw a Zone, beside the Component types. */
 export const ZONE_ITEM = 'zone';

@@ -12,15 +12,13 @@ export const PROVIDER_LOOKS: ProviderLook[] = PROVIDERS.map((provider) => ({
 	...PROVIDER_MARKS[provider]
 }));
 
-/** The Providers the panel shows first; the others are one click away. */
-export const RECOMMENDED_PROVIDERS: readonly Provider[] = [
+/** The Providers the panel shows first; a search or a click away for the others. */
+export const COMMON_PROVIDERS: readonly Provider[] = [
 	'self-hosted',
 	'aws',
 	'google-cloud',
 	'azure',
-	'ovhcloud',
-	'scaleway',
-	'hetzner'
+	'ovhcloud'
 ];
 
 const BY_PROVIDER = new Map(PROVIDER_LOOKS.map((look) => [look.provider, look]));

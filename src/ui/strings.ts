@@ -212,7 +212,7 @@ export const strings = {
 	choices: {
 		showAll: (count: number) => `Show All (${count})`,
 		showLess: 'Show Less',
-		search: 'Search',
+		search: (count: number) => `Search ${count} choices`,
 		noMatch: 'Nothing matches.'
 	},
 	types: ENGLISH_NAMES.types,

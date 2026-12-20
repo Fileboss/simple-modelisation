@@ -38,9 +38,15 @@ A System design diagram draws a message on a queue like a call that waits for it
 
 ### SaaS Skins
 
-- On the Service type, under "External services": Stripe, PayPal; Auth0, Okta, Clerk; SendGrid, Mailgun, Resend, Brevo; Twilio, Slack; Sentry, Datadog, Google Analytics; Algolia, Google Maps; OpenAI, Anthropic. Stripe, Auth0 and SendGrid show without unfolding the list.
+- On the Service type, under "External services": Stripe, PayPal; Auth0, Okta, Clerk; SendGrid, Mailgun, Resend, Brevo; Twilio, Slack; Sentry, Datadog, Google Analytics; Algolia, Google Maps; OpenAI, Anthropic.
 - Logos from Simple Icons, like the others. It no longer has Slack, Twilio, SendGrid and OpenAI, nor BullMQ and Hangfire: those show their initials.
 - Choosing one changes the Skin only. A Hosting, External included, stays a choice of its own.
+
+### Choosing among many
+
+- A section of more than 5 choices shows its 5 most common on top, plus the current one; its own "Show All" opens the others under them. One of 5 or fewer shows whole. This holds for Skins, Runtimes and Providers.
+- The search field shows as soon as a list has more than 5 choices, without unfolding it, and looks through all its sections. Choosing a result empties it.
+- Replaces what [skin-picker](../skin-picker/spec.md) set: 10 Service Skins, 6 Runtimes and 7 Providers shown, a search in the unfolded list only.
 
 ### MCP
 

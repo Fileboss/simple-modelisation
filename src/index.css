@@ -1775,6 +1775,7 @@ span.attribute.typed.identifier {
 .choice-search {
 	width: 100%;
 	margin-bottom: 6px;
+	border-color: var(--border);
 }
 
 .choice-more {
