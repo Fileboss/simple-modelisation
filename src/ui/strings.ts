@@ -135,12 +135,15 @@ export const strings = {
 		pasteFailed: 'Paste failed: the browser refused the clipboard. Try Edit > Paste.'
 	},
 	connection: {
+		call: 'Call',
+		synchronous: 'Synchronous',
 		asynchronous: ENGLISH_NAMES.asynchronous,
 		asynchronousHint:
-			'The caller does not wait for an answer: an event, a message on a queue. Drawn dashed.',
+			'Asynchronous: the caller does not wait for an answer, as for an event or a message on a queue. Drawn dashed.',
 		moveLabel: 'Drag along the line',
 		automaticLabel: 'Place the Label Automatically',
 		moveEnd: 'Drag to another point, or to another Component',
+		endsTitle: 'Ends',
 		ends: {
 			source: (component: string) => `Leaves ${component} from`,
 			target: (component: string) => `Reaches ${component} at`
@@ -212,10 +215,17 @@ export const strings = {
 	choices: {
 		showAll: (count: number) => `Show All (${count})`,
 		showLess: 'Show Less',
-		search: (count: number) => `Search ${count} choices`,
+		/** A section is searched by its name: "Search 25 products". */
+		search: (count: number, section = 'choices') => `Search ${count} ${section.toLowerCase()}`,
 		noMatch: 'Nothing matches.'
 	},
 	types: ENGLISH_NAMES.types,
+	jobKind: {
+		title: 'Kind',
+		unset: 'Not specified',
+		hint: 'Cron: runs on a schedule. Worker: takes messages from a queue, all the time. Batch: runs through a batch of work, then stops.',
+		names: ENGLISH_NAMES.jobKinds
+	},
 	disk: {
 		title: 'Kind',
 		unset: 'Not specified',
@@ -271,7 +281,22 @@ export const strings = {
 		skin: 'Skin',
 		role: 'Role',
 		generic: 'Generic',
-		skinGroups: { frameworks: 'Frameworks', products: 'Products', saas: 'External services' },
+		skinGroups: {
+			frameworks: 'Frameworks',
+			products: 'Products',
+			saas: 'External services',
+			kinds: 'Kinds'
+		},
+		/** What each kind of Database is searched by. */
+		databaseWords: {
+			sql: ['sql', 'relational'],
+			nosql: ['nosql', 'document'],
+			graph: ['graph'],
+			search: ['search', 'full-text'],
+			vector: ['vector', 'ai', 'embeddings'],
+			'time-series': ['time series', 'metrics'],
+			analytics: ['analytics', 'warehouse']
+		},
 		connection: ENGLISH_NAMES.titles.connection
 	},
 	mcd: {

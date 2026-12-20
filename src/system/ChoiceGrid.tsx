@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { strings } from '../ui/strings';
-import { MOST_SHOWN, shownSections, type ShownSection } from './choice-grid';
+import { shownSections, type ShownSection } from './choice-grid';
 
 export type Choice = {
 	id: string;
@@ -8,6 +8,8 @@ export type Choice = {
 	icon: ReactNode;
 	/** Its section's heading (Frameworks, Products); a grid without groups has no headings. */
 	group?: string;
+	/** Words the search finds it by besides its label. */
+	keywords?: readonly string[];
 };
 
 type Props = {
@@ -22,17 +24,17 @@ type Props = {
 
 /**
  * A grid of logo tiles, under their sections' headings when they have some. A
- * section with many shows its most common choices, the rest behind its own
- * "Show all"; a search field on top looks through them all. The first tile, or
- * the current one again, clears the choice.
+ * section with many has its own search field and shows its most common choices,
+ * the rest behind "Show all". The first tile, or the current one again, clears
+ * the choice.
  */
 export function ChoiceGrid({ none, choices, common, current, onChoose }: Props) {
 	const [unfolded, setUnfolded] = useState<readonly (string | undefined)[]>([]);
-	const [query, setQuery] = useState('');
-	const sections = shownSections(choices, common, current, unfolded, query);
+	const [queries, setQueries] = useState<Readonly<Record<string, string>>>({});
+	const sections = shownSections(choices, common, current, unfolded, queries);
 	const choose = (id: string | null) => {
 		// Found: back to the common choices, the one made among them.
-		setQuery('');
+		setQueries({});
 		onChoose(id);
 	};
 	const noneTile = (
@@ -60,8 +62,26 @@ export function ChoiceGrid({ none, choices, common, current, onChoose }: Props) 
 			</button>
 		);
 	};
-	const toggle = ({ group, total, folds }: ShownSection<Choice>) => {
-		if (!folds) return null;
+	const search = ({ group, total, long }: ShownSection<Choice>) => {
+		if (!long) return null;
+		const label = strings.choices.search(total, group);
+		return (
+			<input
+				className="choice-search"
+				type="search"
+				name="choice-search"
+				autoComplete="off"
+				spellCheck={false}
+				placeholder={label}
+				aria-label={label}
+				value={queries[group ?? ''] ?? ''}
+				onChange={(e) => setQueries({ ...queries, [group ?? '']: e.target.value })}
+			/>
+		);
+	};
+	const toggle = ({ group, total, long }: ShownSection<Choice>) => {
+		// A search shows all it finds.
+		if (!long || queries[group ?? '']?.trim()) return null;
 		const isUnfolded = unfolded.includes(group);
 		return (
 			<button
@@ -79,32 +99,20 @@ export function ChoiceGrid({ none, choices, common, current, onChoose }: Props) 
 
 	return (
 		<>
-			{choices.length > MOST_SHOWN && (
-				<input
-					className="choice-search"
-					type="search"
-					name="choice-search"
-					autoComplete="off"
-					spellCheck={false}
-					placeholder={strings.choices.search(choices.length)}
-					aria-label={strings.choices.search(choices.length)}
-					value={query}
-					onChange={(e) => setQuery(e.target.value)}
-				/>
-			)}
 			{/* Clearing belongs to no section: it comes first, on its own when there are several. */}
-			{(grouped || sections.length === 0) && <div className="skin-grid">{noneTile}</div>}
+			{grouped && <div className="skin-grid">{noneTile}</div>}
 			{sections.map((section) => (
 				<section key={section.group ?? ''} aria-label={section.group}>
 					{section.group && <h4 className="choice-group">{section.group}</h4>}
+					{search(section)}
 					<div className="skin-grid">
 						{!grouped && noneTile}
 						{section.choices.map(tile)}
 					</div>
+					{section.choices.length === 0 && <p className="panel-hint">{strings.choices.noMatch}</p>}
 					{toggle(section)}
 				</section>
 			))}
-			{sections.length === 0 && <p className="panel-hint">{strings.choices.noMatch}</p>}
 		</>
 	);
 }

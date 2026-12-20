@@ -135,7 +135,8 @@
           "name": "Ticket printer",
           "skin": null,
           "hosting": "docker",
-          "runtime": "python"
+          "runtime": "python",
+          "jobKind": "worker"
         },
         {
           "id": "ffbafe9a-a302-443d-aec5-7b162555c782",

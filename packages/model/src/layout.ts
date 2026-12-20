@@ -723,7 +723,7 @@ export function estimatedSize(node: DiagramNode, drawing?: Notation | 'merise-ty
 	}
 	if (node.type === 'component') {
 		// The Skin's name, a Service's Runtime or a Disk's kind shows under the name.
-		const subtitle = node.skin || node.runtime || node.diskKind ? 20 : 0;
+		const subtitle = node.skin || node.runtime || node.diskKind || node.jobKind ? 20 : 0;
 		return { width: Math.max(150, name.length * 8 + 80 + subtitle), height: 64 };
 	}
 	const merise = Math.max(

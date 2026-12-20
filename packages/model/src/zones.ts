@@ -1,4 +1,4 @@
-import { isPerson } from './component-types.ts';
+import { takesProvider } from './component-types.ts';
 import type { DiagramNode, Provider } from './project.ts';
 
 type Size = { width: number; height: number };
@@ -89,10 +89,10 @@ export function effectiveProviders(
 	const result = new Map<string, EffectiveProvider>();
 	for (const node of nodes) {
 		if (node.type !== 'component' && node.type !== 'zone') continue;
-		// An External service is its own provider; a Person runs on no one's infrastructure.
+		// An External service is its own provider; a Person or a Client runs on no one's infrastructure.
 		if (
 			node.type === 'component' &&
-			(node.hosting === 'external' || isPerson(node.componentType))
+			(node.hosting === 'external' || !takesProvider(node.componentType))
 		) {
 			continue;
 		}

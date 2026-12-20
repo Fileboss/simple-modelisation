@@ -169,3 +169,55 @@ describe('The line of a Connection with Anchors', () => {
 		expect((performance.now() - started) / 500).toBeLessThan(2);
 	});
 });
+
+describe('The line of a Connection without Anchors', () => {
+	const route = (target: Box) => connectionRoute(A, target);
+
+	it('steps halfway between the sides that face each other', () => {
+		expect(route(at(400, 200))).toEqual([
+			{ x: 160, y: 32 },
+			{ x: 280, y: 32 },
+			{ x: 280, y: 232 },
+			{ x: 400, y: 232 }
+		]);
+	});
+
+	it('takes the other sides when these leave no room between them', () => {
+		// Its left side right above the end of the other's right one, then under it, then past it.
+		for (const x of [160, 150, 170, -200, -210]) {
+			for (const y of [-140, 140]) {
+				const [start, ...rest] = route(at(x, y));
+				expect(start).toEqual({ x: 80, y: y < 0 ? 0 : 64 });
+				expect(rest.at(-1)).toEqual({ x: x + 100, y: y < 0 ? y + 64 : y });
+			}
+		}
+		// Under it but too close: from the side, where there is room.
+		expect(route(at(240, 70, 100, 300))[0]).toEqual({ x: 160, y: 32 });
+	});
+
+	it('never goes back through its own boxes while they are apart', () => {
+		for (let x = -420; x <= 420; x += 10) {
+			for (let y = -200; y <= 200; y += 10) {
+				const target = at(x, y);
+				const apart = x >= 160 || x <= -200 || y >= 64 || y <= -64;
+				if (!apart) continue;
+				const line = route(target);
+				line.slice(1).forEach((b, i) => {
+					for (const box of [A, target]) expect(crosses(line[i], b, box)).toBe(false);
+				});
+			}
+		}
+	});
+
+	it('is straight when the boxes are level but for a few pixels, on either axis', () => {
+		expect(route(at(400, 3))).toEqual([
+			{ x: 160, y: 33.5 },
+			{ x: 400, y: 33.5 }
+		]);
+		expect(route(at(-25, 300))).toEqual([
+			{ x: 77.5, y: 64 },
+			{ x: 77.5, y: 300 }
+		]);
+		expect(route(at(400, 8))).toHaveLength(4);
+	});
+});

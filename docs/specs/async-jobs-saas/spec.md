@@ -45,7 +45,7 @@ A System design diagram draws a message on a queue like a call that waits for it
 ### Choosing among many
 
 - A section of more than 5 choices shows its 5 most common on top, plus the current one; its own "Show All" opens the others under them. One of 5 or fewer shows whole. This holds for Skins, Runtimes and Providers.
-- The search field shows as soon as a list has more than 5 choices, without unfolding it, and looks through all its sections. Choosing a result empties it.
+- Such a section has its own search field, under its heading, without unfolding it; it looks through that section. Choosing a result empties it.
 - Replaces what [skin-picker](../skin-picker/spec.md) set: 10 Service Skins, 6 Runtimes and 7 Providers shown, a search in the unfolded list only.
 
 ### MCP

@@ -27,3 +27,10 @@ export const isRuntimeBadge = (type: unknown, hasSkin: boolean) => hasSkin || ty
 
 /** Someone, not software: no Hosting, no Provider, drawn as a silhouette. */
 export const isPerson = (type: unknown) => type === 'person';
+
+/** What runs somewhere has a Hosting: not someone, nor what the end user holds, nor a Disk, which is hardware. */
+export const takesHosting = (type: unknown) =>
+	type !== 'person' && type !== 'client' && type !== 'disk';
+
+/** What runs on someone's infrastructure has a Provider: all but a Person and a Client. */
+export const takesProvider = (type: unknown) => type !== 'person' && type !== 'client';

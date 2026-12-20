@@ -681,8 +681,11 @@ select {
 	align-items: center;
 	gap: 2px;
 	min-width: 100px;
-	padding: 6px 10px;
-	border-radius: 12px;
+	padding: 6px 8px;
+	border: 2px solid;
+	border-radius: 10px;
+	background: var(--surface);
+	box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
 	text-align: center;
 }
 
@@ -695,11 +698,10 @@ select {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 44px;
-	height: 44px;
+	width: 40px;
+	height: 40px;
 	margin-bottom: 4px;
 	border-radius: 50%;
-	box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
 }
 
 .component-text {
@@ -768,6 +770,16 @@ select {
 .connection-end-moving {
 	cursor: grabbing;
 	background: var(--accent);
+}
+
+/* A Connection can be clicked: it has a label, a Flow and more. Its width is set inline. */
+.react-flow__edge-connection:hover .react-flow__edge-path {
+	stroke-width: 3px !important;
+}
+
+/* The properties panel has the same choice, named, and covers no Connection. */
+.workspace-panel .hosting-toolbar {
+	display: none;
 }
 
 .edge-label {
@@ -1765,6 +1777,11 @@ span.attribute.typed.identifier {
 .choice-row button {
 	padding: 3px 8px;
 	font-size: 0.8rem;
+}
+
+.choice-row svg {
+	vertical-align: middle;
+	margin-right: 6px;
 }
 
 .choice-row-current {

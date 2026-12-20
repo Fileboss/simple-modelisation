@@ -12,7 +12,7 @@ describe('shownSections', () => {
 	it('shows the common choices of a long section, then the current one, and folds the others', () => {
 		const common = ['go', 'node.js'];
 		const [section] = shownSections(runtimes, common, null, []);
-		expect(section).toMatchObject({ total: 7, folds: true });
+		expect(section).toMatchObject({ total: 7, long: true });
 		expect(labels([section])).toEqual([['Go', 'Node.js']]);
 		expect(labels(shownSections(runtimes, common, 'rust', []))).toEqual([
 			['Go', 'Node.js', 'Rust']
@@ -28,20 +28,21 @@ describe('shownSections', () => {
 			named(['One', 'Two', 'Three', 'Four', 'Five', 'Six'], group)
 		);
 		const sections = shownSections([...a, ...short, ...b], ['one'], null, ['Services']);
-		expect(sections.map((s) => [s.group, s.choices.length, s.folds])).toEqual([
+		expect(sections.map((s) => [s.group, s.choices.length, s.long])).toEqual([
 			['Frameworks', 1, true],
 			['Products', 2, false],
 			['Services', 6, true]
 		]);
 	});
 
-	it('searches every section by name, folded or not, ignoring case and accents', () => {
+	it('searches a long section by name, folded or not, ignoring case and accents', () => {
 		const search = (query: string) =>
-			labels(shownSections([...runtimes, ...short], ['go'], null, [], query));
-		expect(search('  PYT ')).toEqual([['Python']]);
-		expect(search('cafe')).toEqual([['Café']]);
-		expect(search('d')).toEqual([['Node.js'], ['Caddy']]);
-		expect(search('cobol')).toEqual([]);
+			labels(shownSections([...runtimes, ...short], ['go'], null, [], { '': query }));
+		expect(search('  PYT ')).toEqual([['Python'], ['Caddy', 'GitHub']]);
+		expect(search('cafe')[0]).toEqual(['Café']);
+		// The section stays, to say that nothing matches.
+		expect(search('cobol')).toEqual([[], ['Caddy', 'GitHub']]);
+		expect(search('  ')[0]).toEqual(['Go']);
 	});
 });
 

@@ -7,6 +7,8 @@ import {
 	siAngular,
 	siAnthropic,
 	siApacheairflow,
+	siApachecassandra,
+	siApachecouchdb,
 	siApachekafka,
 	siApachespark,
 	siApple,
@@ -18,23 +20,30 @@ import {
 	siCeph,
 	siClerk,
 	siClevercloud,
+	siClickhouse,
 	siCloudflare,
+	siCockroachlabs,
 	siDatadog,
 	siDigitalocean,
 	siDjango,
 	siDocker,
 	siDotnet,
+	siDuckdb,
+	siElasticsearch,
 	siExpress,
 	siFastapi,
 	siFastify,
+	siFirebase,
 	siFlydotio,
 	siGithub,
 	siGo,
 	siGoogleanalytics,
+	siGooglebigquery,
 	siGooglecloud,
 	siGooglecloudstorage,
 	siGooglemaps,
 	siHetzner,
+	siInfluxdb,
 	siIonos,
 	siKiwix,
 	siKong,
@@ -42,10 +51,14 @@ import {
 	siLaravel,
 	siLaravelhorizon,
 	siMailgun,
+	siMariadb,
+	siMeilisearch,
+	siMilvus,
 	siMinio,
 	siMongodb,
 	siMysql,
 	siNatsdotio,
+	siNeo4j,
 	siNestjs,
 	siNetlify,
 	siNextdotjs,
@@ -54,11 +67,13 @@ import {
 	siNuxt,
 	siOkta,
 	siOpenjdk,
+	siOpensearch,
 	siOvh,
 	siPaypal,
 	siPhp,
 	siPostgresql,
 	siPython,
+	siQdrant,
 	siQuarkus,
 	siRabbitmq,
 	siRailway,
@@ -72,12 +87,16 @@ import {
 	siScaleway,
 	siSentry,
 	siSidekiq,
+	siSnowflake,
 	siSpring,
 	siSpringboot,
+	siSqlite,
 	siStripe,
+	siSupabase,
 	siSvelte,
 	siTailscale,
 	siTemporal,
+	siTimescale,
 	siTraefikproxy,
 	siVaultwarden,
 	siVercel,
@@ -86,7 +105,7 @@ import {
 	type SimpleIcon
 } from 'simple-icons';
 import type { ComponentType } from './component-types.ts';
-import type { AreaColor, Flow, Hosting, NoteColor, Provider, Runtime } from './project.ts';
+import type { AreaColor, Flow, Hosting, JobKind, NoteColor, Provider, Runtime } from './project.ts';
 import type { SkinId } from './skins.ts';
 
 /*
@@ -116,11 +135,18 @@ export type ProviderMark = {
 		| { kind: 'monogram'; text: string; ink: string };
 };
 
-const fromIcon = (icon: SimpleIcon, name: string = icon.title): SkinLook & { logo: string } => ({
+const fromIcon = (
+	icon: SimpleIcon,
+	name: string = icon.title,
+	color = `#${icon.hex}`
+): SkinLook & { logo: string } => ({
 	name,
-	color: `#${icon.hex}`,
+	color,
 	logo: icon.path
 });
+
+/** The Database type's color, which its kinds share. */
+const DATABASE = '#0f766e';
 
 // The look of every Skin the model knows; the type makes a missing one a compile error.
 export const SKIN_LOOKS: Record<SkinId, SkinLook> = {
@@ -200,9 +226,53 @@ export const SKIN_LOOKS: Record<SkinId, SkinLook> = {
 	temporal: fromIcon(siTemporal),
 	airflow: fromIcon(siApacheairflow, 'Airflow'),
 	spark: fromIcon(siApachespark),
+	// Kinds have no brand: line glyphs, in the Database type's color.
+	sql: { name: 'SQL', color: DATABASE, glyph: 'M4 5h16v14H4zM4 10h16M4 14.5h16M10 10v9' },
+	nosql: {
+		name: 'NoSQL',
+		color: DATABASE,
+		glyph:
+			'M9 4C7 4 6.5 5 6.5 7v2.5c0 1.5-1 2.5-2.5 2.5 1.5 0 2.5 1 2.5 2.5V17c0 2 .5 3 2.5 3M15 4c2 0 2.5 1 2.5 3v2.5c0 1.5 1 2.5 2.5 2.5-1.5 0-2.5 1-2.5 2.5V17c0 2-.5 3-2.5 3'
+	},
+	graph: {
+		name: 'Graph',
+		color: DATABASE,
+		glyph:
+			'M6 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM10 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.5 7.4l7 1.2M6.9 9.3l2.2 6.4M16.4 10.9l-4.7 5.2'
+	},
+	vector: { name: 'Vector', color: DATABASE, glyph: 'M4 4v16h16M4 20 14.5 9.5M9.5 9.5h5v5' },
+	'time-series': {
+		name: 'Time series',
+		color: DATABASE,
+		glyph: 'M4 4v16h16M7.5 15l3.5-4.5 3.5 2.5L19.5 7'
+	},
 	postgresql: fromIcon(siPostgresql),
 	mysql: fromIcon(siMysql),
+	mariadb: fromIcon(siMariadb),
+	sqlite: fromIcon(siSqlite),
+	// SQL Server, Oracle and DynamoDB have left Simple Icons: their last color there, and initials.
+	'sql-server': { name: 'SQL Server', color: '#cc2927' },
+	oracle: { name: 'Oracle', color: '#e00000' },
+	cockroachdb: fromIcon(siCockroachlabs, 'CockroachDB'),
+	// Where a brand's color is too light for text on white, a darker one of the same hue.
+	supabase: fromIcon(siSupabase, undefined, '#218358'),
 	mongodb: fromIcon(siMongodb),
+	dynamodb: { name: 'DynamoDB', color: '#4053d6' },
+	cassandra: fromIcon(siApachecassandra, 'Cassandra'),
+	firebase: fromIcon(siFirebase),
+	couchdb: fromIcon(siApachecouchdb, 'CouchDB'),
+	neo4j: fromIcon(siNeo4j),
+	elasticsearch: fromIcon(siElasticsearch),
+	opensearch: fromIcon(siOpensearch),
+	meilisearch: fromIcon(siMeilisearch, undefined, '#d6297a'),
+	qdrant: fromIcon(siQdrant),
+	milvus: fromIcon(siMilvus, undefined, '#0079b0'),
+	influxdb: fromIcon(siInfluxdb, undefined, '#0b7bb8'),
+	timescale: fromIcon(siTimescale, undefined, '#a86400'),
+	clickhouse: fromIcon(siClickhouse, undefined, '#8f6b00'),
+	snowflake: fromIcon(siSnowflake, undefined, '#1180ab'),
+	bigquery: fromIcon(siGooglebigquery, 'BigQuery', '#2f6fdb'),
+	duckdb: fromIcon(siDuckdb, undefined, '#7a6a00'),
 	redis: fromIcon(siRedis),
 	valkey: { name: 'Valkey', color: '#4a62d8' },
 	memcached: { name: 'Memcached', color: '#2a7a3b' },
@@ -263,6 +333,13 @@ export function asyncDashLength(length: number): number {
 	const period = DASH.on + DASH.off;
 	return Math.max(1, Math.round((length - DASH.on) / period)) * period + DASH.on;
 }
+
+/** Each kind of Job's line glyph: a clock in a turning arrow, an inbox, a stack. */
+export const JOB_KIND_GLYPHS: Record<JobKind, string> = {
+	cron: 'M20.5 12a8.5 8.5 0 1 1-2.5-6M18.5 2.5V6.5h-4M12 7.5V12l3 2',
+	worker: 'M3 13h5l1.5 3h5l1.5-3h5M5.5 5h13L21 13v6H3v-6z',
+	batch: 'M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5'
+};
 
 /** Every Component type's generic look, in the palette's order. */
 export const TYPE_LOOKS: Record<ComponentType, TypeLook> = {

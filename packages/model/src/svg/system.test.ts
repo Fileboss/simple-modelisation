@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENGLISH_NAMES } from '../names.ts';
-import { TYPE_LOOKS } from '../looks.ts';
+import { JOB_KIND_GLYPHS, TYPE_LOOKS } from '../looks.ts';
 import { ProjectDocument } from '../project.ts';
 import { estimatedSize } from '../layout.ts';
 import { nodeBox } from '../zones.ts';
@@ -123,6 +123,18 @@ describe('systemSvg', () => {
 		expect(systemSvg(project.nodes(d), [], { names: ENGLISH_NAMES })).toContain('>Python</text>');
 	});
 
+	it("writes a Job's kind before its Skin, and draws the kind's glyph without one", () => {
+		const project = new ProjectDocument();
+		const d = project.addDiagram('system');
+		const job = project.addComponent(d, 'job', 'Mailer', 0, 0);
+		const draw = () => systemSvg(project.nodes(d), [], { names: ENGLISH_NAMES, legend: false });
+		project.setJobKind(d, job, 'worker');
+		expect(draw()).toContain('>Worker</text>');
+		expect(draw()).toContain(`d="${JOB_KIND_GLYPHS.worker}"`);
+		project.setSkin(d, job, 'celery');
+		expect(draw()).toContain('>Worker · Celery</text>');
+	});
+
 	it('draws a Skin without a brand as its line glyph', () => {
 		const project = new ProjectDocument();
 		const d = project.addDiagram('system');
@@ -196,7 +208,7 @@ describe('systemSvg', () => {
 		}
 	});
 
-	it('draws a Person as a silhouette: a disc in its role color, its name and role, no badges', () => {
+	it('draws a Person as a silhouette in a box: its role color, its name and role, no badges', () => {
 		const project = new ProjectDocument();
 		const d = project.addDiagram('system');
 		const zone = project.addZone(d, 0, 0, 400, 300, 'AWS');
@@ -205,6 +217,8 @@ describe('systemSvg', () => {
 		const svg = systemSvg(project.nodes(d), [], { names: ENGLISH_NAMES });
 		expect(svg).toContain('<circle');
 		expect(svg).toContain('fill="#db2777"');
+		// Connections reach its border, not thin air.
+		expect(svg).toMatch(/<rect x="41" y="61"[^>]*fill="#fff" stroke="#db2777"/);
 		expect(svg).toContain('>Buyer</text>');
 		expect(svg).toContain('>Customer</text>');
 		// The Zone's Provider is drawn on the Zone only: a Person takes none.

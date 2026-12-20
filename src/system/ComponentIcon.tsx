@@ -32,8 +32,17 @@ export function LineGlyph({
 	);
 }
 
-export function GenericIcon({ type, color }: { type: ComponentType; color: string }) {
-	return <LineGlyph path={TYPE_LOOKS[type].glyph} color={color} />;
+/** A type's generic glyph, or the one given (a Job's kind). */
+export function GenericIcon({
+	type,
+	color,
+	glyph
+}: {
+	type: ComponentType;
+	color: string;
+	glyph?: string;
+}) {
+	return <LineGlyph path={glyph ?? TYPE_LOOKS[type].glyph} color={color} />;
 }
 
 /** A product's logo or line glyph, or its initials on its color when Simple Icons has no logo for it. */

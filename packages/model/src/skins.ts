@@ -42,6 +42,29 @@ export const SERVICE_SAAS = [
 	'anthropic'
 ] as const;
 
+/** The Database Skins that name a kind rather than a product, for one not chosen yet. */
+export const DATABASE_KINDS = ['sql', 'nosql', 'graph', 'vector', 'time-series'] as const;
+
+/** The Database products, by what they are mostly used as. */
+export const DATABASE_PRODUCTS = {
+	sql: [
+		'postgresql',
+		'mysql',
+		'mariadb',
+		'sqlite',
+		'sql-server',
+		'oracle',
+		'cockroachdb',
+		'supabase'
+	],
+	nosql: ['mongodb', 'dynamodb', 'cassandra', 'firebase', 'couchdb'],
+	graph: ['neo4j'],
+	search: ['elasticsearch', 'opensearch', 'meilisearch'],
+	vector: ['qdrant', 'milvus'],
+	'time-series': ['influxdb', 'timescale'],
+	analytics: ['clickhouse', 'snowflake', 'bigquery', 'duckdb']
+} as const;
+
 /**
  * The Skins each Component type can wear, by id. The app's catalog gives them
  * names, colors and logos; tools that only validate (the MCP server) use this.
@@ -65,7 +88,17 @@ export const SKIN_IDS = {
 		'airflow',
 		'spark'
 	],
-	database: ['postgresql', 'mysql', 'mongodb'],
+	// Kinds, then products.
+	database: [
+		...DATABASE_KINDS,
+		...DATABASE_PRODUCTS.sql,
+		...DATABASE_PRODUCTS.nosql,
+		...DATABASE_PRODUCTS.graph,
+		...DATABASE_PRODUCTS.search,
+		...DATABASE_PRODUCTS.vector,
+		...DATABASE_PRODUCTS['time-series'],
+		...DATABASE_PRODUCTS.analytics
+	],
 	cache: ['redis', 'valkey', 'memcached'],
 	queue: ['kafka', 'rabbitmq', 'nats'],
 	gateway: ['nginx', 'traefik', 'kong', 'caddy', 'tailscale', 'adguard'],

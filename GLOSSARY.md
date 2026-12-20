@@ -57,23 +57,23 @@ The generic role of a Component: Person, Client, Service, Job, Database, Cache, 
 _Avoid_: Category, kind
 
 **Service** and **Client**:
-Diagrams take the server's point of view. A Service is software the system runs or calls: a web app, even a front end, or an external service such as Stripe; a Client is what the end user runs it in: a web browser, a phone, a desktop.
+Diagrams take the server's point of view. A Service is software the system runs or calls: a web app, even a front end, or an external service such as Stripe; a Client is what the end user runs it in: a web browser, a phone, a desktop. A Client has no Hosting nor Provider: it is in its user's hands.
 _Avoid_: Front end, back end (a front end served by Node.js is a Service)
 
 **Job**:
-A Component type for software that runs on a schedule or on work it is given (a cron, a batch, a queue worker) rather than answering calls, which a Service does. Its Skin is what runs it (Celery, Airflow), its Runtime what executes its code.
+A Component type for software that runs on a schedule or on work it is given (a cron, a batch, a queue worker) rather than answering calls, which a Service does. Its Job kind says what sets it to work: Cron (the clock), Worker (messages on a queue, running all the time) or Batch (a batch of work, then it stops). Its Skin is what runs it (Celery, Airflow), its Runtime what executes its code.
 _Avoid_: Task, worker, cron (kinds of Job)
 
 **Person**:
-A Component type for someone who uses or runs the system (a customer, an admin, a partner, support), drawn as a silhouette rather than a box; its Skins are roles. A Person has no Hosting, Provider or Runtime; the device or software it uses is a Client.
+A Component type for someone who uses or runs the system (a customer, an admin, a partner, support), drawn as a silhouette over its name; its Skins are roles. A Person has no Hosting, Provider or Runtime; the device or software it uses is a Client.
 _Avoid_: User (also an account or a table), actor
 
 **Disk**:
-A Component type for physical storage attached to a machine (an HDD, an SSD, an NVMe drive, a USB disk), as opposed to Object storage reached over the network; its Disk kind says which.
+A Component type for physical storage attached to a machine (an HDD, an SSD, an NVMe drive, a USB disk), as opposed to Object storage reached over the network; its Disk kind says which. Hardware, it has a Provider but no Hosting.
 _Avoid_: Volume, drive, storage (Object storage is another Component type)
 
 **Skin**:
-A product or a framework applied to a Component (PostgreSQL on a Database, Next.js, Vaultwarden or Stripe on a Service, Android on a Client), changing its logo, color and displayed name but not its Component type.
+A product or a framework applied to a Component (PostgreSQL on a Database, Next.js, Vaultwarden or Stripe on a Service, Android on a Client), or the kind of a Database whose product is not chosen (SQL, Graph), changing its logo, color and displayed name but not its Component type.
 _Avoid_: Theme, technology, vendor
 
 **Runtime**:

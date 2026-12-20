@@ -124,6 +124,7 @@ export function describeDiagram(project: ProjectDocument, reference: string) {
 				hosting: c.hosting ?? null,
 				...providerOf(c.id),
 				...(c.componentType === 'disk' && { disk_kind: c.diskKind ?? null }),
+				...(c.componentType === 'job' && { job_kind: c.jobKind ?? null }),
 				...(takesRuntime(c.componentType) && { runtime: c.runtime ?? null }),
 				zone: zoneOf(c.id),
 				...box(c)
