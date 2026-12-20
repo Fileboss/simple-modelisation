@@ -1,7 +1,7 @@
 import { IndexeddbPersistence } from 'y-indexeddb';
 import * as Y from 'yjs';
 import { ProjectDocument } from '@simple-modelisation/model/project.ts';
-import { ProjectRegistry } from '../document/registry';
+import { ProjectRegistry, type ProjectSummary } from '../document/registry';
 import { joinTabs } from './tab-channel';
 
 const PREFIX = 'simple-modelisation';
@@ -33,15 +33,15 @@ export async function openRegistry(): Promise<{ registry: ProjectRegistry; close
 }
 
 /**
- * Whether the stored Project list holds a Project just added to the open one: it is
- * written in the background, and a full quota goes unsaid. A read opened after the
+ * A Project's entry in the stored list, which the open one may be ahead of: it is
+ * written in the background, and a full quota goes unsaid. A read opened after a
  * write is ordered after it by IndexedDB.
  */
-export async function isStoredInList(id: string): Promise<boolean> {
+export async function storedInList(id: string): Promise<ProjectSummary | undefined> {
 	const { registry, close } = await openRegistry();
-	const listed = registry.get(id) !== undefined;
+	const project = registry.get(id);
 	close();
-	return listed;
+	return project;
 }
 
 /** Loads a Project's document from the browser and keeps it saved until `close`. */
@@ -49,8 +49,15 @@ export function openProjectDoc(id: string): Promise<{ doc: Y.Doc; close: () => v
 	return openStored(projectDbName(id));
 }
 
-export async function deleteProjectDoc(id: string): Promise<void> {
-	await new IndexeddbPersistence(projectDbName(id), new Y.Doc()).clearData();
+/** Deletes a Project's stored document; resolves once it is gone. */
+export const deleteProjectDoc = (id: string): Promise<void> => deleteDatabase(projectDbName(id));
+
+/** y-indexeddb's own deletion does not wait for it; this does, unless a connection blocks it. */
+function deleteDatabase(name: string): Promise<void> {
+	return new Promise((resolve) => {
+		const request = indexedDB.deleteDatabase(name);
+		request.onsuccess = request.onerror = request.onblocked = () => resolve();
+	});
 }
 
 /** Renames a Project that is not open, in its stored document. */
@@ -74,13 +81,9 @@ const openIndexedDb: OpenStorage = (name, doc) => {
 	return {
 		whenSynced: persistence.whenSynced,
 		destroy: () => persistence.destroy(),
-		// y-indexeddb does not wait for the database to be deleted: this does.
 		clearData: async () => {
 			await persistence.destroy();
-			await new Promise<void>((resolve) => {
-				const request = indexedDB.deleteDatabase(name);
-				request.onsuccess = request.onerror = request.onblocked = () => resolve();
-			});
+			await deleteDatabase(name);
 		}
 	};
 };
