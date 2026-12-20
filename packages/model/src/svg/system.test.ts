@@ -148,9 +148,9 @@ describe('systemSvg', () => {
 		project.setNoteColor(d, note, 'green');
 		const svg = systemSvg(project.nodes(d), [], { names: ENGLISH_NAMES });
 		expect(svg).toContain('fill="#dcfce7"');
-		// 22 characters a line at the Note's width.
-		expect(svg).toContain('>Syncs every night at 2</text>');
-		expect(svg).toContain('>a.m. from KDP &amp;</text>');
+		// As many characters a line as surely fit the Note's width.
+		expect(svg).toContain('>Syncs every night at</text>');
+		expect(svg).toContain('>2 a.m. from KDP &amp;</text>');
 		expect(svg).toContain('>getImage</text>');
 	});
 

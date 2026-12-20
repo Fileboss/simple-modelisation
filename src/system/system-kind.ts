@@ -1,6 +1,7 @@
 import type { CanvasKind } from '../canvas/DiagramCanvas';
 import { ZONE_DEFAULT, type ComponentType } from '@simple-modelisation/model/project.ts';
 import { estimatedSize, noteSize } from '@simple-modelisation/model/layout.ts';
+import { measureNote } from '../canvas/measure-text';
 import { NoteNode } from '../canvas/NoteNode';
 import { NOTE_ITEM } from '../canvas/palette-drag';
 import { componentTypeInfo, ZONE_ITEM } from './catalog';
@@ -28,6 +29,7 @@ export const systemKind: CanvasKind = {
 			names: SVG_NAMES,
 			sizeOf: (node) => measured(node) ?? estimatedSize(node),
 			measure: measureInPage,
+			measureNote,
 			legend
 		}),
 	dropPreview: (item) => {
