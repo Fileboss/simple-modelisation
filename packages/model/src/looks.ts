@@ -171,13 +171,14 @@ export const SKIN_LOOKS: Record<SkinId, SkinLook> = {
 	vaultwarden: fromIcon(siVaultwarden),
 	kiwix: fromIcon(siKiwix),
 	github: fromIcon(siGithub),
-	// Slack, Twilio, SendGrid and OpenAI have left Simple Icons: their last color there, and initials.
+	// Slack, Twilio, SendGrid and OpenAI have left Simple Icons: initials, on their last color there
+	// (SendGrid's darker blue, on which white reads).
 	stripe: fromIcon(siStripe),
 	paypal: fromIcon(siPaypal),
 	auth0: fromIcon(siAuth0),
 	okta: fromIcon(siOkta),
 	clerk: fromIcon(siClerk),
-	sendgrid: { name: 'SendGrid', color: '#51a9e3' },
+	sendgrid: { name: 'SendGrid', color: '#1a82e2' },
 	mailgun: fromIcon(siMailgun),
 	resend: fromIcon(siResend),
 	brevo: fromIcon(siBrevo),

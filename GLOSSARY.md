@@ -57,7 +57,7 @@ The generic role of a Component: Person, Client, Service, Job, Database, Cache, 
 _Avoid_: Category, kind
 
 **Service** and **Client**:
-Diagrams take the server's point of view. A Service is software the system runs, a web app included, even a front end; a Client is what the end user runs it in: a web browser, a phone, a desktop.
+Diagrams take the server's point of view. A Service is software the system runs or calls: a web app, even a front end, or an external service such as Stripe; a Client is what the end user runs it in: a web browser, a phone, a desktop.
 _Avoid_: Front end, back end (a front end served by Node.js is a Service)
 
 **Job**:

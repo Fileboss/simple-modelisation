@@ -1402,6 +1402,19 @@ describe('MCP set_component', () => {
 		});
 	});
 
+	it('adds a Job with its Runtime, and says a Runtime is no Skin', async () => {
+		const { client, id } = await setup();
+		const job = { ...at(id), type: 'job', name: 'Nightly export' };
+		const refused = await call(client, 'add_component', { ...job, skin: 'python' });
+		expect(refused.error).toContain(`"python" is a job's runtime: set it with runtime.`);
+		await call(client, 'add_component', { ...job, skin: 'airflow', runtime: 'python' });
+		expect(await read(client, id, 'Nightly export')).toMatchObject({
+			type: 'job',
+			skin: 'airflow',
+			runtime: 'python'
+		});
+	});
+
 	it('makes a Job of a Service and back, its Runtime kept', async () => {
 		const { client, id } = await setup();
 		const set = (args: object) =>
