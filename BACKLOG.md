@@ -28,6 +28,7 @@ tags: [backlog]
 
 ## Done
 
+- transparent-export: a Transparent Background choice in the Export menu, for the PNG, the SVG and the zip
 - deleted-project-note-overflow: a Project deleted just before a reload stays deleted, instead of coming back, sometimes empty; a Note's text stays on its paper in images, wrapped as on screen
 - [diagram-tabs](docs/specs/diagram-tabs/): the Diagrams' tabs redrawn: the kind as a picture, a clear open tab, deleting no longer looks like closing
 - [example-project](docs/specs/example-project/): `EXAMPLE_PROJECT=on` gives each browser its own example Project, a festival's ticketing in both kinds of Diagram
