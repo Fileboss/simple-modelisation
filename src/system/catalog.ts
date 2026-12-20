@@ -1,7 +1,7 @@
 import { RUNTIMES, type ComponentType, type Runtime } from '@simple-modelisation/model/project.ts';
 import { RUNTIME_LOOKS, SKIN_LOOKS, TYPE_LOOKS } from '@simple-modelisation/model/looks.ts';
 import { strings } from '../ui/strings';
-import { SERVICE_FRAMEWORKS, SKIN_IDS } from '@simple-modelisation/model/skins.ts';
+import { SERVICE_FRAMEWORKS, SERVICE_SAAS, SKIN_IDS } from '@simple-modelisation/model/skins.ts';
 import { FALLBACK_COMPONENT_TYPE } from '@simple-modelisation/model/component-types.ts';
 
 /** A product or framework a Component can wear, or a Runtime; its look comes from the model's looks. */
@@ -13,7 +13,7 @@ export type Skin = {
 	logo?: string;
 	/** A line glyph on a 24×24 box, for what no brand stands for (Web browser). */
 	glyph?: string;
-	/** The panel's section: a Service's Skins are frameworks or products. */
+	/** The panel's section: a Service's Skins are frameworks, products or external services. */
 	group?: string;
 };
 
@@ -52,10 +52,9 @@ export const COMPONENT_TYPES: ComponentTypeInfo[] = TYPES.map((info) => ({
 
 function skinGroup(type: ComponentType, id: string): string | undefined {
 	if (type !== 'service') return undefined;
-	const frameworks: readonly string[] = SERVICE_FRAMEWORKS;
-	return frameworks.includes(id)
-		? strings.system.skinGroups.frameworks
-		: strings.system.skinGroups.products;
+	const { frameworks, products, saas } = strings.system.skinGroups;
+	if ((SERVICE_FRAMEWORKS as readonly string[]).includes(id)) return frameworks;
+	return (SERVICE_SAAS as readonly string[]).includes(id) ? saas : products;
 }
 
 /** Every Runtime with its look, in the model's order. */
@@ -95,7 +94,18 @@ export function findSkin(type: ComponentType, skinId: string | null): Skin | und
  * the others are one click away. A type not listed shows all its Skins.
  */
 const RECOMMENDED: { [T in ComponentType]?: readonly (typeof SKIN_IDS)[T][number][] } = {
-	service: ['nextjs', 'react', 'nestjs', 'express', 'spring-boot', 'django', 'caddy'],
+	service: [
+		'nextjs',
+		'react',
+		'nestjs',
+		'express',
+		'spring-boot',
+		'django',
+		'caddy',
+		'stripe',
+		'auth0',
+		'sendgrid'
+	],
 	gateway: ['nginx', 'traefik', 'caddy', 'kong', 'tailscale']
 };
 

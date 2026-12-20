@@ -20,6 +20,28 @@ export const SERVICE_FRAMEWORKS = [
 	'rails'
 ] as const;
 
+/** The Service Skins that are external services, sold online: payment, sign-in, email, messaging, monitoring, search and maps, AI. */
+export const SERVICE_SAAS = [
+	'stripe',
+	'paypal',
+	'auth0',
+	'okta',
+	'clerk',
+	'sendgrid',
+	'mailgun',
+	'resend',
+	'brevo',
+	'twilio',
+	'slack',
+	'sentry',
+	'datadog',
+	'google-analytics',
+	'algolia',
+	'google-maps',
+	'openai',
+	'anthropic'
+] as const;
+
 /**
  * The Skins each Component type can wear, by id. The app's catalog gives them
  * names, colors and logos; tools that only validate (the MCP server) use this.
@@ -29,8 +51,8 @@ export const SKIN_IDS = {
 	person: ['customer', 'admin', 'partner', 'support'],
 	// What the end user runs the system in; a web app is a Service.
 	client: ['browser', 'android', 'ios', 'desktop'],
-	// Frameworks, then products; what runs them is the Service's Runtime.
-	service: [...SERVICE_FRAMEWORKS, 'caddy', 'vaultwarden', 'kiwix', 'github'],
+	// Frameworks, then products, then external services; what runs them is the Service's Runtime.
+	service: [...SERVICE_FRAMEWORKS, 'caddy', 'vaultwarden', 'kiwix', 'github', ...SERVICE_SAAS],
 	// Job libraries, by language, then orchestrators.
 	job: [
 		'celery',

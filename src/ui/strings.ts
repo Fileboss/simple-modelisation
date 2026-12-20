@@ -270,7 +270,7 @@ export const strings = {
 		skin: 'Skin',
 		role: 'Role',
 		generic: 'Generic',
-		skinGroups: { frameworks: 'Frameworks', products: 'Products' },
+		skinGroups: { frameworks: 'Frameworks', products: 'Products', saas: 'External services' },
 		connection: ENGLISH_NAMES.titles.connection
 	},
 	mcd: {

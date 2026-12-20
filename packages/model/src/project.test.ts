@@ -1204,6 +1204,18 @@ describe('Skins read', () => {
 		project.setSkin(d, db, 'postgresql');
 		expect(project.nodes(d)[0].skin).toBe('postgresql');
 	});
+
+	it('changes nothing but the look: an external service has the Hosting it was given', () => {
+		const project = new ProjectDocument();
+		const d = project.addDiagram('system');
+		const pay = project.addComponent(d, 'service', 'Payments', 0, 0);
+		project.setSkin(d, pay, 'stripe');
+		expect(project.nodes(d)[0]).toMatchObject({ skin: 'stripe' });
+		expect(project.nodes(d)[0]).not.toHaveProperty('hosting');
+		project.setHosting(d, pay, 'external');
+		project.setSkin(d, pay, 'paypal');
+		expect(project.nodes(d)[0]).toMatchObject({ skin: 'paypal', hosting: 'external' });
+	});
 });
 
 describe('Component type change', () => {

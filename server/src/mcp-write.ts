@@ -50,7 +50,12 @@ import {
 	MAX_CHECK,
 	MAX_COMMENT
 } from '@simple-modelisation/model/sql/constraints.ts';
-import { SERVICE_FRAMEWORKS, SKIN_IDS, skinFits } from '@simple-modelisation/model/skins.ts';
+import {
+	SERVICE_FRAMEWORKS,
+	SERVICE_SAAS,
+	SKIN_IDS,
+	skinFits
+} from '@simple-modelisation/model/skins.ts';
 import {
 	cleanViewSql,
 	ENGLISH_VIEW_PROBLEMS,
@@ -84,7 +89,7 @@ const providerArgument = z
 const componentTypeArgument = z
 	.enum(COMPONENT_TYPE_IDS)
 	.describe(
-		'person: someone who uses or runs the system (Skins: customer, admin, partner, support; no hosting or provider). client: what the end user runs it in (browser, phone). service: software that answers calls, a web app included. job: software that runs on a schedule or on work it is given (a cron, a batch, a queue worker). The others are software or storage.'
+		'person: someone who uses or runs the system (Skins: customer, admin, partner, support; no hosting or provider). client: what the end user runs it in (browser, phone). service: software that answers calls, a web app or an external service included. job: software that runs on a schedule or on work it is given (a cron, a batch, a queue worker). The others are software or storage.'
 	);
 const flowArgument = z
 	.enum(FLOWS)
@@ -455,7 +460,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				.string()
 				.optional()
 				.describe(
-					`A product or framework, e.g. postgresql, redis, kafka, nginx. A service's Skin is its framework (${SERVICE_FRAMEWORKS.join(', ')}) or a product (caddy, vaultwarden…); a web app, front end included, is a service. A job's is what runs it: ${SKIN_IDS.job.join(', ')}. A client is what the end user runs it in: browser, android, ios, desktop.`
+					`A product or framework, e.g. postgresql, redis, kafka, nginx. A service's Skin is its framework (${SERVICE_FRAMEWORKS.join(', ')}), a product (caddy, vaultwarden…) or an external service (${SERVICE_SAAS.join(', ')}), which leaves its hosting to you; a web app, front end included, is a service. A job's is what runs it: ${SKIN_IDS.job.join(', ')}. A client is what the end user runs it in: browser, android, ios, desktop.`
 				),
 			runtime: runtimeArgument.optional(),
 			hosting: hostingArgument.optional(),

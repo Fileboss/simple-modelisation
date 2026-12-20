@@ -1420,11 +1420,11 @@ describe('MCP set_component', () => {
 			skin: 'celery',
 			...kept
 		});
-		expect((await set({ skin: 'nextjs' })).error).toMatch(/^No "nextjs" Skin for a job\./);
-		await set({ type: 'service', skin: 'nextjs' });
+		expect((await set({ skin: 'stripe' })).error).toMatch(/^No "stripe" Skin for a job\./);
+		await set({ type: 'service', skin: 'stripe' });
 		expect(await read(client, id, 'Printer')).toMatchObject({
 			type: 'service',
-			skin: 'nextjs',
+			skin: 'stripe',
 			...kept
 		});
 	});
