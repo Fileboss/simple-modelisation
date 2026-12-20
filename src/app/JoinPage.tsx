@@ -36,7 +36,7 @@ export function JoinPage() {
 				settle();
 				const name = new ProjectDocument(doc).name();
 				// Left and joined again at once, its former deletion may not be over.
-				void outsideDeletions(async () => {
+				void outsideDeletions(projectId, async () => {
 					await saveProjectDoc(projectId, doc);
 					doc.destroy();
 					if (left) return;
