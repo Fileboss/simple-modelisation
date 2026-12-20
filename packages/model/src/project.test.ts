@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
+import { copyElements } from './clipboard.ts';
 import type { DataType } from './data-types.ts';
 import { estimatedSize } from './layout.ts';
 import {
@@ -883,6 +884,57 @@ describe('Component and Connection fields', () => {
 		expect(ProjectDocument.fromFile(file).edges(d)[0].flow).toBeUndefined();
 		project.setConnectionFlow(d, c, null);
 		expect(flow()).toBeUndefined();
+	});
+
+	it('marks a Connection asynchronous whatever its Flow, in one undo step, kept by a file and copies', () => {
+		const project = new ProjectDocument();
+		const d = project.addDiagram('system');
+		const api = project.addComponent(d, 'service', 'API', 0, 0);
+		const queue = project.addComponent(d, 'queue', 'Orders', 300, 0);
+		const c = project.addConnection(d, api, queue)!;
+		project.setConnectionFlow(d, c, 'write');
+		project.stopCapturing();
+		project.setConnectionAsync(d, c, true);
+		expect(project.edges(d)[0]).toMatchObject({ flow: 'write', async: true });
+
+		const file = JSON.parse(JSON.stringify(project.toFile()));
+		expect(ProjectDocument.fromFile(file).toFile().diagrams).toEqual(project.toFile().diagrams);
+		expect(project.edges(project.duplicateDiagram(d))[0].async).toBe(true);
+		const clip = copyElements(project.nodes(d), project.edges(d), [api, queue], 'system');
+		project.paste(d, clip, 0, 200);
+		expect(project.edges(d).map((e) => e.async)).toEqual([true, true]);
+		project.undo();
+
+		project.setConnectionAsync(d, c, false);
+		expect(project.edges(d)[0]).not.toHaveProperty('async');
+		project.undo();
+		expect(project.edges(d)[0].async).toBe(true);
+	});
+
+	it('reads anything but true, or a mark on a Leg, as not asynchronous', () => {
+		const project = new ProjectDocument();
+		const d = project.addDiagram('system');
+		const [a, b] = ['A', 'B'].map((n) => project.addComponent(d, 'service', n, 0, 0));
+		const c = project.addConnection(d, a, b)!;
+		const mcd = project.addDiagram('mcd');
+		const [e, f] = ['E', 'F'].map((n) => project.addEntity(mcd, 0, 0, n));
+		project.addAssociation(mcd, e, f);
+		const leg = project.edges(mcd)[0].id;
+		const edge = (diagram: string, id: string) =>
+			(project.doc.getMap('diagrams').get(diagram) as Y.Map<Y.Map<Y.Map<unknown>>>)
+				.get('edges')!
+				.get(id)!;
+		for (const bad of ['true', 1, {}, null, false]) {
+			edge(d, c).set('async', bad);
+			expect(project.edges(d)[0]).not.toHaveProperty('async');
+			const file = JSON.parse(JSON.stringify(project.toFile()));
+			file.diagrams[0].edges[0].async = bad;
+			expect(ProjectDocument.fromFile(file).edges(d)[0]).not.toHaveProperty('async');
+		}
+		project.setConnectionAsync(mcd, leg, true);
+		expect(edge(mcd, leg).has('async')).toBe(false);
+		edge(mcd, leg).set('async', true);
+		expect(project.edges(mcd)[0]).not.toHaveProperty('async');
 	});
 });
 

@@ -134,6 +134,9 @@ export const strings = {
 		pasteFailed: 'Paste failed: the browser refused the clipboard. Try Edit > Paste.'
 	},
 	connection: {
+		asynchronous: ENGLISH_NAMES.asynchronous,
+		asynchronousHint:
+			'The caller does not wait for an answer: an event, a message on a queue. Drawn dashed.',
 		moveLabel: 'Drag along the line',
 		automaticLabel: 'Place the Label Automatically',
 		moveEnd: 'Drag to another point, or to another Component',
@@ -268,7 +271,7 @@ export const strings = {
 		role: 'Role',
 		generic: 'Generic',
 		skinGroups: { frameworks: 'Frameworks', products: 'Products' },
-		connection: 'Connection'
+		connection: ENGLISH_NAMES.titles.connection
 	},
 	mcd: {
 		palette: 'MCD',

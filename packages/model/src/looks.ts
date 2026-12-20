@@ -200,6 +200,9 @@ export const FLOW_COLORS: Record<Flow, string> = {
 	'read-write': '#7c3aed'
 };
 
+/** An asynchronous Connection's dashes: longer than a Zone's border (6 4), to tell them apart. */
+export const ASYNC_DASH = '8 5';
+
 /** Every Component type's generic look, in the palette's order. */
 export const TYPE_LOOKS: Record<ComponentType, TypeLook> = {
 	person: { color: '#a21caf', glyph: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },

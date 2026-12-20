@@ -87,6 +87,11 @@ const flowArgument = z
 	.describe(
 		'What the data does, seen from the Component the arrow starts at (who initiates): read (it comes back), write (it goes to the target), read-write.'
 	);
+const asyncArgument = z
+	.boolean()
+	.describe(
+		'Whether the caller does not wait for an answer (an event, a message on a queue): drawn dashed. It goes with any Flow.'
+	);
 const labelPosition = z
 	.number()
 	.min(0)
@@ -645,7 +650,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 
 	tool(
 		'connect_components',
-		'Draws a directed Connection between two Components, from the one that initiates (the caller, the client) to the one it reaches, with an optional label (HTTP, gRPC…) and Flow.',
+		'Draws a directed Connection between two Components, from the one that initiates (the caller, the client) to the one it reaches, with an optional label (HTTP, gRPC…) and Flow, dashed when asynchronous.',
 		{
 			project: projectArgument,
 			diagram: diagramArgument,
@@ -653,11 +658,22 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 			to: z.string().describe('Component id or exact name.'),
 			label: z.string().max(200).optional(),
 			flow: flowArgument.optional(),
+			async: asyncArgument.optional(),
 			label_position: labelPosition.optional(),
 			from_anchor: anchorArgument.optional(),
 			to_anchor: anchorArgument.optional()
 		},
-		({ project, diagram, from, to, label, flow, label_position: position, ...anchors }) =>
+		({
+			project,
+			diagram,
+			from,
+			to,
+			label,
+			flow,
+			async: isAsync,
+			label_position: position,
+			...anchors
+		}) =>
 			access.write(project, (p) => {
 				const d = pickDiagram(p, diagram, 'system');
 				const components = nodesOf(p, d.id, 'component');
@@ -667,6 +683,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				if (!id) throw new ToolError('A Component cannot connect to itself.');
 				if (label) p.setEdgeLabel(d.id, id, label);
 				if (flow) p.setConnectionFlow(d.id, id, flow);
+				if (isAsync) p.setConnectionAsync(d.id, id, true);
 				if (position !== undefined) p.setLabelPosition(d.id, id, position);
 				const { from_anchor: fromAnchor, to_anchor: toAnchor } = anchors;
 				if (fromAnchor) p.attachConnection(d.id, id, 'source', source.id, fromAnchor);
@@ -677,7 +694,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 
 	tool(
 		'set_connection',
-		'Changes a Connection in place: its label ("" clears it), its Flow ("none" clears it), where its label is, and what its ends are attached to: from or to moves an end to another Component, at an automatic place unless its anchor is given.',
+		'Changes a Connection in place: its label ("" clears it), its Flow ("none" clears it), whether it is asynchronous, where its label is, and what its ends are attached to: from or to moves an end to another Component, at an automatic place unless its anchor is given.',
 		{
 			project: projectArgument,
 			diagram: diagramArgument,
@@ -689,6 +706,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				.describe(
 					'What the data does, seen from the Component the arrow starts at (who initiates): read (it comes back), write (it goes to the target), read-write; none clears it.'
 				),
+			async: asyncArgument.optional(),
 			label_position: labelPosition.nullable().optional(),
 			from: z.string().optional().describe('Component id or exact name it starts at.'),
 			to: z.string().optional().describe('Component id or exact name it reaches.'),
@@ -701,6 +719,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 			connection,
 			label,
 			flow,
+			async: isAsync,
 			label_position: position,
 			from,
 			to,
@@ -708,10 +727,10 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 		}) =>
 			access.write(project, (p) => {
 				const { from_anchor: fromAnchor, to_anchor: toAnchor } = anchors;
-				const given = [label, flow, position, from, to, fromAnchor, toAnchor];
+				const given = [label, flow, isAsync, position, from, to, fromAnchor, toAnchor];
 				if (given.every((v) => v === undefined)) {
 					throw new ToolError(
-						'Give a label, a flow, a label_position, from, to, from_anchor or to_anchor.'
+						'Give a label, a flow, async, a label_position, from, to, from_anchor or to_anchor.'
 					);
 				}
 				const d = pickDiagram(p, diagram, 'system');
@@ -748,6 +767,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				);
 				if (label !== undefined) p.setEdgeLabel(d.id, target.id, label);
 				if (flow) p.setConnectionFlow(d.id, target.id, orNull(flow));
+				if (isAsync !== undefined) p.setConnectionAsync(d.id, target.id, isAsync);
 				if (position !== undefined) p.setLabelPosition(d.id, target.id, position);
 				return { id: target.id };
 			})

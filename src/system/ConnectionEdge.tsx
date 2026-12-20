@@ -26,7 +26,7 @@ import {
 } from '@simple-modelisation/model/project.ts';
 import { ConnectionEnds } from './ConnectionEnds';
 import { useEndDrag, type EndDrag } from './use-end-drag';
-import { FLOW_COLORS } from '@simple-modelisation/model/looks.ts';
+import { ASYNC_DASH, FLOW_COLORS } from '@simple-modelisation/model/looks.ts';
 import { useCoarsePointer } from '../ui/media';
 import { strings } from '../ui/strings';
 
@@ -117,7 +117,12 @@ function ConnectionLine(props: LineProps) {
 					stroke: color,
 					strokeWidth: remoteColor && !selected ? 3 : 1.5,
 					// Nowhere to go: released there, it stays as it was.
-					strokeDasharray: ends.drag && !ends.drag.over ? '5 4' : undefined
+					strokeDasharray:
+						ends.drag && !ends.drag.over
+							? '5 4'
+							: connection.async === true
+								? ASYNC_DASH
+								: undefined
 				}}
 			/>
 			{isOnlySelected && (

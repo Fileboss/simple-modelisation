@@ -206,6 +206,18 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 				)}
 				<AnchorPicker connection={connection} end="source" />
 				<AnchorPicker connection={connection} end="target" />
+				<label className="panel-check" title={strings.connection.asynchronousHint}>
+					<input
+						type="checkbox"
+						name="connection-async"
+						checked={connection.async === true}
+						onChange={(e) => {
+							project.stopCapturing();
+							project.setConnectionAsync(diagramId, connection.id, e.currentTarget.checked);
+						}}
+					/>
+					{strings.connection.asynchronous}
+				</label>
 				<HelpHeading level={3} title={strings.flow.title}>
 					<p>{strings.flow.hint}</p>
 				</HelpHeading>

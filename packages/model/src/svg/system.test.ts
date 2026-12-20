@@ -126,6 +126,24 @@ describe('systemSvg', () => {
 		expect(svg).not.toContain('<marker id="arrow"');
 	});
 
+	it('dashes an asynchronous Connection, in its color and up to its arrowhead', () => {
+		const project = new ProjectDocument();
+		const d = project.addDiagram('system');
+		const [api, queue, log] = ['API', 'Orders', 'Log'].map((name, i) =>
+			project.addComponent(d, 'service', name, i * 400, 0)
+		);
+		const sent = project.addConnection(d, api, queue)!;
+		project.setConnectionFlow(d, sent, 'write');
+		project.setConnectionAsync(d, sent, true);
+		project.addConnection(d, queue, log);
+		const svg = systemSvg(project.nodes(d), project.edges(d), { names: ENGLISH_NAMES });
+		expect(svg).toContain('stroke-dasharray="8 5" marker-end="url(#arrow-ea580c)"');
+		expect(svg).toMatch(/stroke="#475569" stroke-width="1.5" marker-end="url\(#arrow\)"/);
+		// What a peer wrote: not a dash.
+		const odd = project.edges(d).map((e) => ({ ...e, async: 'yes' }));
+		expect(systemSvg(project.nodes(d), odd, { names: ENGLISH_NAMES })).not.toContain('dasharray');
+	});
+
 	it('draws a Person as a silhouette: a disc in its role color, its name and role, no badges', () => {
 		const project = new ProjectDocument();
 		const d = project.addDiagram('system');
@@ -205,6 +223,22 @@ describe('systemSvg', () => {
 			]);
 			// Its badges are not titled again: the Legend prints their names.
 			expect(svg.match(/<title>Provider: OVHcloud<\/title>/g)).toHaveLength(3);
+		});
+
+		it('names asynchronous Connections when one is drawn, with an arrowhead of its own', () => {
+			const project = new ProjectDocument();
+			const d = project.addDiagram('system');
+			const api = project.addComponent(d, 'service', 'API', 0, 0);
+			const queue = project.addComponent(d, 'queue', 'Orders', 400, 0);
+			const sent = project.addConnection(d, api, queue)!;
+			project.setConnectionFlow(d, sent, 'write');
+			const draw = (legend = true) =>
+				systemSvg(project.nodes(d), project.edges(d), { names: ENGLISH_NAMES, legend });
+			expect(keyTexts(draw())).toEqual(['Flow', 'Write']);
+			project.setConnectionAsync(d, sent, true);
+			expect(keyTexts(draw())).toEqual(['Flow', 'Write', 'Connection', 'Asynchronous']);
+			expect(draw()).toContain('<marker id="arrow"');
+			expect(draw(false)).not.toContain('<marker id="arrow"');
 		});
 
 		it('leaves out what is not drawn as a mark', () => {

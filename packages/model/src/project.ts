@@ -138,6 +138,8 @@ export type ConnectionEdge = DiagramEdge &
 		label: string;
 		/** Absent when unspecified. */
 		flow?: Flow;
+		/** The caller does not wait for an answer (an event, a message on a queue); absent otherwise. */
+		async?: true;
 		/** How far along its line its label was put, from 0 to 1; absent: placed automatically. */
 		labelPosition?: number;
 		/** Where its ends are attached; absent: automatic. */
@@ -953,6 +955,14 @@ export class ProjectDocument {
 		}
 		if (flow === null) connection.delete('flow');
 		else if (FLOWS.includes(flow)) connection.set('flow', flow);
+	}
+
+	/** Marks a Connection asynchronous, or no longer; ignored on Legs. */
+	setConnectionAsync(diagramId: string, connectionId: string, on: boolean): void {
+		const connection = this.edgeMap(diagramId).get(connectionId);
+		if (connection?.get('type') !== 'connection') return;
+		if (!on) connection.delete('async');
+		else if (connection.get('async') !== true) connection.set('async', true);
 	}
 
 	/**
@@ -1983,6 +1993,7 @@ function withCompleteAttributes<T extends Record<string, unknown>>(node: T): Dia
 
 const OPTIONAL_EDGE_FIELDS = [
 	'flow',
+	'async',
 	'relative',
 	'fkName',
 	'labelPosition',
@@ -1990,7 +2001,7 @@ const OPTIONAL_EDGE_FIELDS = [
 	'targetAnchor'
 ];
 
-/** An edge as the app reads it: a Flow this version does not know (a newer file or peer) reads as unspecified. */
+/** An edge as the app reads it: a mark other than `true`, or a Flow this version does not know (a newer file or peer) reads as unspecified. */
 function readEdge(edge: Record<string, unknown>): DiagramEdge {
 	if (!OPTIONAL_EDGE_FIELDS.some((key) => key in edge)) {
 		return edge as DiagramEdge;
@@ -2005,6 +2016,7 @@ function readEdge(edge: Record<string, unknown>): DiagramEdge {
 		delete read.fkName;
 	}
 	if (read.type !== 'connection' || !FLOWS.includes(read.flow as Flow)) delete read.flow;
+	if (read.type !== 'connection' || read.async !== true) delete read.async;
 	// Only `true` on a 1,1 Leg, whatever a file or a peer wrote.
 	if (read.type !== 'leg' || read.relative !== true || read.cardinality !== '1,1') {
 		delete read.relative;
@@ -2099,6 +2111,7 @@ const EDGE_FIELDS: Record<string, readonly string[]> = {
 		'target',
 		'label',
 		'flow',
+		'async',
 		'labelPosition',
 		'sourceAnchor',
 		'targetAnchor',

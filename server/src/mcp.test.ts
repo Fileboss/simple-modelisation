@@ -99,8 +99,33 @@ describe('MCP endpoint', () => {
 		);
 		const empty = await act('set_connection', { connection: kdp });
 		expect(empty.error).toBe(
-			'Give a label, a flow, a label_position, from, to, from_anchor or to_anchor.'
+			'Give a label, a flow, async, a label_position, from, to, from_anchor or to_anchor.'
 		);
+	});
+
+	it('marks a Connection asynchronous, at its creation or later, and no longer', async () => {
+		const { client, id } = await setup();
+		const act = on(client, { project: id, diagram: 'Architecture' });
+		await act('add_component', { type: 'service', name: 'API' });
+		await act('add_component', { type: 'queue', name: 'Orders' });
+		await act('add_component', { type: 'service', name: 'Printer' });
+		await act('connect_components', { from: 'API', to: 'Orders', flow: 'write', async: true });
+		const { id: reads } = await act('connect_components', { from: 'Printer', to: 'Orders' });
+		const read = async () =>
+			(await act('get_diagram')).connections.map((c: { flow: string | null; async: boolean }) => [
+				c.flow,
+				c.async
+			]);
+		expect(await read()).toEqual([
+			['write', true],
+			[null, false]
+		]);
+		await act('set_connection', { connection: reads, async: true });
+		// Left out, it stays.
+		await act('set_connection', { connection: reads, flow: 'read' });
+		expect((await read())[1]).toEqual(['read', true]);
+		await act('set_connection', { connection: reads, async: false });
+		expect((await read())[1]).toEqual(['read', false]);
 	});
 
 	it('reads a Shared Project from its Share link', async () => {

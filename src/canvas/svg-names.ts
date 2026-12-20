@@ -8,9 +8,11 @@ export const SVG_NAMES: SvgNames = {
 	hostings: strings.hosting.names,
 	providers: strings.provider.names,
 	flows: strings.flow.names,
+	asynchronous: strings.connection.asynchronous,
 	dataTypes: strings.dataTypes.kinds,
 	titles: {
 		flow: strings.flow.title,
+		connection: strings.system.connection,
 		hosting: strings.hosting.title,
 		provider: strings.provider.title,
 		runtime: strings.runtime.title
