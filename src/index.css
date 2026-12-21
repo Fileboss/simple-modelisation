@@ -640,6 +640,16 @@ select {
 	background: #eff6ff;
 }
 
+/* Not for the other choice made (a Skin's Runtime): still clickable, it clears that one. */
+.skin-off {
+	color: var(--muted);
+}
+
+.skin-off > :first-child {
+	filter: grayscale(1);
+	opacity: 0.4;
+}
+
 .skin-initials {
 	display: inline-flex;
 	align-items: center;

@@ -10,6 +10,7 @@ import type { Selection } from '../canvas/DiagramCanvas';
 import { inheritedProvider } from './inherited-provider';
 import { PanelField } from '../canvas/PanelField';
 import { DISK_KINDS, FLOWS, JOB_KINDS } from '@simple-modelisation/model/project.ts';
+import { runsOn, skinRuntimes } from '@simple-modelisation/model/skins.ts';
 import { JOB_KIND_GLYPHS } from '@simple-modelisation/model/looks.ts';
 import { FLOW_COLORS } from '@simple-modelisation/model/looks.ts';
 import type {
@@ -43,10 +44,35 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 		const component = selection.node as ComponentNode;
 		const info = componentTypeInfo(component.componentType);
 		const current = findSkin(component.componentType, component.skin);
+		const runtime = findRuntime(component.runtime);
 		const choose = (skin: string | null) => {
 			project.stopCapturing();
 			project.setSkin(diagramId, component.id, skin);
 		};
+		const type = component.componentType;
+		const names = (runtimes: readonly string[]) => runtimes.map((r) => findRuntime(r)?.name ?? r);
+		// What the Skin runs on: null when it says nothing, empty when it takes no Runtime.
+		const ranOn = skinRuntimes(type, current?.id);
+		// A Skin that takes no Runtime hides the section, unless an older file left one to clear.
+		const showsRuntime = takesRuntime(type) && (ranOn?.length !== 0 || Boolean(runtime));
+		// A Skin that takes no Runtime goes with any: choosing it clears the Runtime all the same.
+		const skinFit = runtime && {
+			fits: (id: string) => !skinRuntimes(type, id)?.length || runsOn(type, id, runtime.id),
+			why: (id: string) =>
+				strings.runtime.skinOff(names(skinRuntimes(type, id) ?? []), runtime.name),
+			nothing: strings.runtime.noneRuns(runtime.name)
+		};
+		// A Skin that takes no Runtime fits none: one left by an older file can only be cleared
+		// without losing the Skin.
+		const runtimeFit = current &&
+			ranOn && {
+				fits: (id: string) => runsOn(type, current.id, id),
+				why: () =>
+					ranOn.length
+						? strings.runtime.runtimeOff(current.name, names(ranOn))
+						: strings.runtime.takesNone(current.name),
+				nothing: strings.runtime.noneFits(current.name)
+			};
 		return (
 			<>
 				<h2>{info.label}</h2>
@@ -94,7 +120,7 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 					</>
 				)}
 				{/* Only a Service or a Job has a Runtime: what runs its code on the server. */}
-				{takesRuntime(component.componentType) && (
+				{showsRuntime && (
 					<>
 						<HelpHeading level={3} title={strings.runtime.title}>
 							<p>{strings.runtime.hint}</p>
@@ -111,7 +137,8 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 								icon: <SkinLogo skin={runtime} />
 							}))}
 							common={COMMON_RUNTIMES}
-							current={findRuntime(component.runtime)?.id}
+							current={runtime?.id}
+							fit={runtimeFit || undefined}
 							onChoose={(runtime) => {
 								project.stopCapturing();
 								project.setRuntime(diagramId, component.id, runtime as Runtime | null);
@@ -174,6 +201,7 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 							common={commonSkins(info.type)}
 							current={current?.id}
 							onChoose={choose}
+							fit={skinFit || undefined}
 						/>
 					</>
 				)}

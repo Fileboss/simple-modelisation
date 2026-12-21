@@ -9,8 +9,10 @@ import {
 	type Cardinality,
 	type CifNode,
 	type InheritanceNode,
-	type LegEdge
+	type LegEdge,
+	type Runtime
 } from './project.ts';
+import { runsOn, skinRuntimes } from './skins.ts';
 import { effectiveProviders, zoneParents } from './zones.ts';
 import { systemSvg } from './svg/system.ts';
 import { ENGLISH_NAMES } from './names.ts';
@@ -1665,5 +1667,74 @@ describe('The ends of a Connection', () => {
 			file.diagrams[0].edges[0].sourceAnchor = bad;
 			expect(ProjectDocument.fromFile(file).edges(d)[0]).not.toHaveProperty('sourceAnchor');
 		}
+	});
+});
+
+describe('A Skin and a Runtime that go together', () => {
+	it('says what each Skin runs on, several for some, none for an external service', () => {
+		expect(skinRuntimes('service', 'nestjs')).toEqual(['nodejs', 'bun']);
+		expect(skinRuntimes('service', 'aspnet-core')).toEqual(['dotnet']);
+		expect(skinRuntimes('service', 'caddy')).toEqual(['go']);
+		expect(skinRuntimes('job', 'spark')).toEqual(['java', 'python']);
+		expect(skinRuntimes('job', 'temporal')).not.toContain('rust');
+		expect(skinRuntimes('service', 'stripe')).toEqual([]);
+		expect(skinRuntimes('service', 'github')).toEqual([]);
+		expect(skinRuntimes('service', null)).toBeNull();
+		expect(skinRuntimes('gateway', 'caddy')).toBeNull();
+		expect(runsOn('service', 'spring-boot', 'java')).toBe(true);
+		expect(runsOn('service', 'spring-boot', 'python')).toBe(false);
+		expect(runsOn('service', 'stripe', 'nodejs')).toBe(false);
+		expect(runsOn('service', 'stripe', null)).toBe(true);
+	});
+
+	const make = () => {
+		const project = new ProjectDocument();
+		const d = project.addDiagram('system');
+		const id = project.addComponent(d, 'service', 'API', 0, 0);
+		return { project, d, id, node: () => project.nodes(d)[0] };
+	};
+
+	it('drops the Runtime a new Skin does not run on, both back in one undo', () => {
+		const { project, d, id, node } = make();
+		project.setRuntime(d, id, 'java');
+		project.stopCapturing();
+		project.setSkin(d, id, 'nestjs');
+		expect(node()).toMatchObject({ skin: 'nestjs' });
+		expect(node().runtime).toBeUndefined();
+		project.undo();
+		expect(node()).toMatchObject({ skin: null, runtime: 'java' });
+	});
+
+	it('drops the Runtime for a Skin that takes none, keeps one that fits', () => {
+		const { project, d, id, node } = make();
+		project.setRuntime(d, id, 'bun');
+		project.setSkin(d, id, 'express');
+		expect(node()).toMatchObject({ skin: 'express', runtime: 'bun' });
+		project.setSkin(d, id, 'stripe');
+		expect(node().runtime).toBeUndefined();
+	});
+
+	it('drops the Skin a new Runtime does not suit, both back in one undo', () => {
+		const { project, d, id, node } = make();
+		project.setSkin(d, id, 'django');
+		project.setRuntime(d, id, 'python');
+		project.stopCapturing();
+		project.setRuntime(d, id, 'go');
+		expect(node()).toMatchObject({ skin: null, runtime: 'go' });
+		project.undo();
+		expect(node()).toMatchObject({ skin: 'django', runtime: 'python' });
+		project.setRuntime(d, id, 'cobol' as Runtime);
+		expect(node()).toMatchObject({ skin: 'django', runtime: 'python' });
+	});
+
+	it('leaves a pair from an older file as it is', () => {
+		const { project, d, id } = make();
+		project.setSkin(d, id, 'nestjs');
+		const file = JSON.parse(JSON.stringify(project.toFile()));
+		file.diagrams[0].nodes[0].runtime = 'java';
+		const opened = ProjectDocument.fromFile(file);
+		expect(opened.nodes(d)[0]).toMatchObject({ skin: 'nestjs', runtime: 'java' });
+		opened.renameNode(d, id, 'Orders');
+		expect(opened.nodes(d)[0]).toMatchObject({ skin: 'nestjs', runtime: 'java' });
 	});
 });

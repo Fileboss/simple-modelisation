@@ -20,6 +20,12 @@ type Props = {
 	common: readonly string[];
 	current: string | null | undefined;
 	onChoose: (id: string | null) => void;
+	/**
+	 * What goes with the other choice made (a Skin's Runtime): the rest is greyed, after
+	 * the choices that fit, still clickable with `why` it does not fit as its tooltip, and
+	 * `nothing` says so in a section where nothing fits.
+	 */
+	fit?: { fits: (id: string) => boolean; why: (id: string) => string; nothing: string };
 };
 
 /**
@@ -28,10 +34,10 @@ type Props = {
  * the rest behind "Show all". The first tile, or the current one again, clears
  * the choice.
  */
-export function ChoiceGrid({ none, choices, common, current, onChoose }: Props) {
+export function ChoiceGrid({ none, choices, common, current, onChoose, fit }: Props) {
 	const [unfolded, setUnfolded] = useState<readonly (string | undefined)[]>([]);
 	const [queries, setQueries] = useState<Readonly<Record<string, string>>>({});
-	const sections = shownSections(choices, common, current, unfolded, queries);
+	const sections = shownSections(choices, common, current, unfolded, queries, fit?.fits);
 	const choose = (id: string | null) => {
 		// Found: back to the common choices, the one made among them.
 		setQueries({});
@@ -49,11 +55,14 @@ export function ChoiceGrid({ none, choices, common, current, onChoose }: Props) 
 	);
 	const tile = (choice: Choice) => {
 		const isCurrent = choice.id === current;
+		const isOff = fit ? !fit.fits(choice.id) : false;
 		return (
 			<button
 				key={choice.id}
-				className={`skin ${isCurrent ? 'skin-current' : ''}`}
-				title={isCurrent ? strings.hosting.clear : undefined}
+				className={`skin ${isCurrent ? 'skin-current' : ''} ${isOff ? 'skin-off' : ''}`}
+				// Clicked again, the current one is cleared, whether it fits or not.
+				title={isCurrent ? strings.hosting.clear : isOff ? fit!.why(choice.id) : undefined}
+				aria-description={isOff && !isCurrent ? fit!.why(choice.id) : undefined}
 				aria-pressed={isCurrent}
 				onClick={() => choose(isCurrent ? null : choice.id)}
 			>
@@ -109,7 +118,10 @@ export function ChoiceGrid({ none, choices, common, current, onChoose }: Props) 
 						{!grouped && noneTile}
 						{section.choices.map(tile)}
 					</div>
-					{section.choices.length === 0 && <p className="panel-hint">{strings.choices.noMatch}</p>}
+					{fit && section.fitting === 0 && <p className="panel-hint">{fit.nothing}</p>}
+					{section.choices.length === 0 && queries[section.group ?? '']?.trim() && (
+						<p className="panel-hint">{strings.choices.noMatch}</p>
+					)}
 					{toggle(section)}
 				</section>
 			))}

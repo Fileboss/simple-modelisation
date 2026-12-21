@@ -15,7 +15,7 @@ import {
 	takesRuntime,
 	type ComponentType
 } from './component-types.ts';
-import { skinFits } from './skins.ts';
+import { runsOn, skinFits } from './skins.ts';
 import { cleanViewSql, MAX_VIEW_SQL, viewSqlProblem, ViewSqlError } from './sql/views.ts';
 
 export type DiagramKind = 'system' | 'mcd';
@@ -789,9 +789,18 @@ export class ProjectDocument {
 		});
 	}
 
-	/** Applies a Skin to a Component, or clears it with null (Generic). */
+	/**
+	 * Applies a Skin to a Component, or clears it with null (Generic). The Runtime goes with
+	 * it, in the same undo step, when the Skin does not run on it or takes none.
+	 */
 	setSkin(diagramId: string, componentId: string, skin: string | null): void {
-		this.nodeMap(diagramId).get(componentId)?.set('skin', skin);
+		const component = this.nodeMap(diagramId).get(componentId);
+		if (!component) return;
+		this.doc.transact(() => {
+			component.set('skin', skin);
+			const type = component.get('componentType') as string;
+			if (!runsOn(type, skin, component.get('runtime') as string)) component.delete('runtime');
+		});
 	}
 
 	/**
@@ -817,8 +826,16 @@ export class ProjectDocument {
 
 	/** Says what runs a Service or a Job, or clears it with null; ignored on other Components or for an unknown value. */
 	setRuntime(diagramId: string, componentId: string, runtime: Runtime | null): void {
-		if (!takesRuntime(this.nodeMap(diagramId).get(componentId)?.get('componentType'))) return;
-		this.setNodeChoice(diagramId, componentId, 'runtime', runtime, RUNTIMES);
+		const component = this.nodeMap(diagramId).get(componentId);
+		const type = component?.get('componentType');
+		if (!component || !takesRuntime(type)) return;
+		if (runtime !== null && !RUNTIMES.includes(runtime)) return;
+		// The Skin goes with it, in the same undo step, when it does not run on the new Runtime.
+		this.doc.transact(() => {
+			this.setNodeChoice(diagramId, componentId, 'runtime', runtime, RUNTIMES);
+			if (!runsOn(type as string, component.get('skin') as string, runtime))
+				component.set('skin', null);
+		});
 	}
 
 	/** Says where a Component runs, or clears it with null; an unknown value is ignored. */

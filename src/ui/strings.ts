@@ -128,7 +128,19 @@ export const strings = {
 	runtime: {
 		title: 'Runtime',
 		unset: 'Not specified',
-		hint: 'What runs it on the server, or its language for a native binary.'
+		hint: 'What runs it on the server, or its language for a native binary.',
+		/** On a Skin that does not run on the Runtime chosen: "Runs on Node.js, Bun: choosing it clears Java". */
+		skinOff: (runtimes: string[], runtime: string) =>
+			`Runs on ${runtimes.join(', ')}: choosing it clears ${runtime}`,
+		/** On a Runtime the Skin chosen does not run on. */
+		runtimeOff: (skin: string, runtimes: string[]) =>
+			`${skin} runs on ${runtimes.join(', ')}: choosing it clears ${skin}`,
+		/** On a Runtime, under a Skin that takes none (an external service). */
+		takesNone: (skin: string) => `${skin} takes no runtime: choosing one clears ${skin}`,
+		/** A section of Skins where none runs on the Runtime chosen. */
+		noneRuns: (runtime: string) => `None runs on ${runtime}.`,
+		/** The Runtime section where none fits the Skin chosen: one that takes none. */
+		noneFits: (skin: string) => `None fits ${skin}.`
 	},
 	clipboard: {
 		copyFailed: 'Copy failed: the browser refused the clipboard. Nothing was removed.',
