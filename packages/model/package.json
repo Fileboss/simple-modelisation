@@ -7,7 +7,7 @@
 		"./*": "./src/*"
 	},
 	"dependencies": {
-		"elkjs": "^0.12.1",
+		"elkjs": "^0.12.2",
 		"simple-icons": "^16.38.1",
 		"yjs": "^13.6.33"
 	}
