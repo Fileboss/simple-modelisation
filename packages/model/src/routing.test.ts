@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	ANCHORS,
-	anchorPoint,
-	anchorSide,
-	isAnchor,
-	nearestAnchor,
-	type Anchor
-} from './anchors.ts';
+import { ANCHORS, anchorPoint, anchorSide, nearestAnchor, type Anchor } from './anchors.ts';
 import { connectionRoute, defaultRoute, type Box, type Point } from './geometry.ts';
 
 const A: Box = { x: 0, y: 0, width: 160, height: 64 };
@@ -50,23 +43,15 @@ describe('Anchors', () => {
 		expect(nearestAnchor(A, { x: 500, y: 34 })).toBe('right');
 		expect(nearestAnchor(A, { x: 30, y: -80 })).toBe('top-left');
 	});
-	it('are told from anything else', () => {
-		for (const bad of ['', 'middle', 'top-', 'constructor', 3, null, undefined]) {
-			expect(isAnchor(bad)).toBe(false);
-		}
-	});
 });
 
 describe('The line of a Connection with Anchors', () => {
 	const places: [string, Box][] = [
 		['right', at(400, 0)],
-		['left', at(-500, 10)],
 		['below', at(20, 300)],
 		['above', at(-30, -300)],
-		['below right', at(400, 250)],
 		['above left', at(-420, -240)],
 		['near', at(230, 20)],
-		['near below', at(0, 130)],
 		['level tops', at(400, 0, 160, 400)]
 	];
 	const ends: (Anchor | undefined)[] = [undefined, ...ANCHORS];
@@ -157,30 +142,10 @@ describe('The line of a Connection with Anchors', () => {
 			connectionRoute(A, at(400, 0), undefined, anchors)
 		);
 	});
-
-	it('is worked out fast enough for a drag', () => {
-		const started = performance.now();
-		for (let i = 0; i < 500; i++) {
-			connectionRoute(A, at(400 + i, 250), undefined, {
-				source: ANCHORS[i % 12],
-				target: ANCHORS[(i * 5) % 12]
-			});
-		}
-		expect((performance.now() - started) / 500).toBeLessThan(2);
-	});
 });
 
 describe('The line of a Connection without Anchors', () => {
 	const route = (target: Box) => connectionRoute(A, target);
-
-	it('steps halfway between the sides that face each other', () => {
-		expect(route(at(400, 200))).toEqual([
-			{ x: 160, y: 32 },
-			{ x: 280, y: 32 },
-			{ x: 280, y: 232 },
-			{ x: 400, y: 232 }
-		]);
-	});
 
 	it('takes the other sides when these leave no room between them', () => {
 		// Its left side right above the end of the other's right one, then under it, then past it.

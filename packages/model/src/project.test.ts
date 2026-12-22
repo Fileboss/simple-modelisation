@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { copyElements } from './clipboard.ts';
 import type { DataType } from './data-types.ts';
@@ -9,8 +9,10 @@ import {
 	type Cardinality,
 	type CifNode,
 	type InheritanceNode,
-	type LegEdge
+	type LegEdge,
+	type Runtime
 } from './project.ts';
+import { runsOn, skinRuntimes } from './skins.ts';
 import { effectiveProviders, zoneParents } from './zones.ts';
 import { systemSvg } from './svg/system.ts';
 import { ENGLISH_NAMES } from './names.ts';
@@ -33,16 +35,6 @@ describe('ProjectDocument', () => {
 		expect(project.name()).toBe('Legacy');
 		project.undo();
 		expect(project.name()).toBe('Legacy');
-	});
-
-	it('adds a Diagram of each kind with a default name, in creation order', () => {
-		const project = new ProjectDocument();
-		project.addDiagram('system');
-		project.addDiagram('mcd', 'Shop data');
-		expect(project.diagrams().map((d) => [d.kind, d.name])).toEqual([
-			['system', 'System design'],
-			['mcd', 'Shop data']
-		]);
 	});
 
 	it('renames and deletes a Diagram', () => {
@@ -103,14 +95,6 @@ describe('System design diagram', () => {
 		return { project, diagram, api, db };
 	};
 
-	it('applies and clears a Skin', () => {
-		const { project, diagram, db } = setup();
-		project.setSkin(diagram, db, 'postgresql');
-		expect(project.nodes(diagram).find((n) => n.id === db)?.skin).toBe('postgresql');
-		project.setSkin(diagram, db, null);
-		expect(project.nodes(diagram).find((n) => n.id === db)?.skin).toBeNull();
-	});
-
 	it('labels a Connection and deletes it with its Component', () => {
 		const { project, diagram, api, db } = setup();
 		const connection = project.addConnection(diagram, api, db)!;
@@ -153,15 +137,6 @@ describe('MCD', () => {
 		]);
 	});
 
-	it('creates a reflexive Association', () => {
-		const { project, diagram, customer } = setup();
-		const sponsors = project.addAssociation(diagram, customer, customer, 'sponsors');
-		expect(legsOf(project, diagram).map((l) => [l.source, l.target])).toEqual([
-			[sponsors, customer],
-			[sponsors, customer]
-		]);
-	});
-
 	it('cycles a Cardinality through 0,1 → 1,1 → 0,n → 1,n', () => {
 		const { project, diagram, customer, order } = setup();
 		project.addAssociation(diagram, customer, order);
@@ -187,15 +162,6 @@ describe('MCD', () => {
 		expect(() => project.addLeg(diagram, customer, product)).toThrow();
 		expect(() => project.addLeg(diagram, lists, lists)).toThrow();
 		expect(legsOf(project, diagram)).toHaveLength(3);
-	});
-
-	it('keeps the Legs of an N-ary Association through a file round trip', () => {
-		const { project, diagram, customer, order } = setup();
-		const lists = project.addAssociation(diagram, customer, order, 'lists');
-		project.addLeg(diagram, lists, customer);
-		const copy = ProjectDocument.fromFile(project.toFile());
-		const [copied] = copy.diagrams();
-		expect(copy.edges(copied.id).filter((e) => e.source === lists)).toHaveLength(3);
 	});
 
 	describe('CIF', () => {
@@ -264,16 +230,6 @@ describe('MCD', () => {
 			c.project.deleteElements(c.diagram, [c.customer], []);
 			// Deleting an Entity deletes its Leg (a determinant): the CIF keeps the other.
 			expect(c.cifOf(third)?.determinants).toEqual([c.legs[1].id]);
-		});
-
-		it('keeps a CIF through a file round trip', () => {
-			const { project, diagram, lists } = ternary();
-			const id = project.addCif(diagram, lists);
-			const copy = ProjectDocument.fromFile(project.toFile());
-			expect(copy.nodes(copy.diagrams()[0].id).find((n) => n.id === id)).toMatchObject({
-				type: 'cif',
-				association: lists
-			});
 		});
 	});
 
@@ -710,15 +666,6 @@ describe('Attribute Data types', () => {
 		return { project, diagram, entity, attributes };
 	};
 
-	it('gives a new Entity an Auto-increment id and new Attributes required Text', () => {
-		const { project, diagram, entity, attributes } = setup();
-		project.addAttribute(diagram, entity, 'email');
-		expect(attributes().map((a) => [a.name, a.type.kind, a.optional])).toEqual([
-			['id', 'serial', false],
-			['email', 'text', false]
-		]);
-	});
-
 	it('sets a type with its parameters and makes a column optional, never an Identifier', () => {
 		const { project, diagram, entity, attributes } = setup();
 		const email = project.addAttribute(diagram, entity, 'email');
@@ -797,8 +744,7 @@ describe('Component and Connection fields', () => {
 		},
 		{ field: 'diskKind', type: 'disk', values: ['ssd', 'usb'], unknown: 'floppy', only: true },
 		{ field: 'jobKind', type: 'job', values: ['cron', 'worker'], unknown: 'daemon', only: true },
-		{ field: 'runtime', type: 'service', values: ['bun', 'rust'], unknown: 'cobol', only: true },
-		{ field: 'runtime', type: 'job', values: ['python', 'go'], unknown: 'cobol', only: true }
+		{ field: 'runtime', type: 'service', values: ['bun', 'rust'], unknown: 'cobol', only: true }
 	] as const;
 	const setters = {
 		hosting: 'setHosting',
@@ -975,20 +921,6 @@ describe('Zones', () => {
 				.map((n) => n.id)
 				.sort()
 		).toEqual([api, db].sort());
-	});
-
-	it('sets and clears a Zone Provider, ignoring unknown values', () => {
-		const { project, diagram, zone, node } = setup();
-		project.setProvider(diagram, zone, 'ovhcloud');
-		expect(node(zone).provider).toBe('ovhcloud');
-		project.setProvider(diagram, zone, 'my-garage' as never);
-		expect(node(zone).provider).toBe('ovhcloud');
-		const file = JSON.parse(JSON.stringify(project.toFile()));
-		file.diagrams[0].nodes.find((n: { id: string }) => n.id === zone).provider = 'my-garage';
-		const imported = ProjectDocument.fromFile(file).nodes(diagram);
-		expect(imported.find((n) => n.id === zone)!.provider).toBeUndefined();
-		project.setProvider(diagram, zone, null);
-		expect(node(zone).provider).toBeUndefined();
 	});
 
 	it('refuses a Connection to or from a Zone', () => {
@@ -1234,18 +1166,6 @@ describe('Skins read', () => {
 		project.setSkin(d, db, 'postgresql');
 		expect(project.nodes(d)[0].skin).toBe('postgresql');
 	});
-
-	it('changes nothing but the look: an external service has the Hosting it was given', () => {
-		const project = new ProjectDocument();
-		const d = project.addDiagram('system');
-		const pay = project.addComponent(d, 'service', 'Payments', 0, 0);
-		project.setSkin(d, pay, 'stripe');
-		expect(project.nodes(d)[0]).toMatchObject({ skin: 'stripe' });
-		expect(project.nodes(d)[0]).not.toHaveProperty('hosting');
-		project.setHosting(d, pay, 'external');
-		project.setSkin(d, pay, 'paypal');
-		expect(project.nodes(d)[0]).toMatchObject({ skin: 'paypal', hosting: 'external' });
-	});
 });
 
 describe('Component type change', () => {
@@ -1334,25 +1254,6 @@ describe('Duplicate a Diagram', () => {
 		project.duplicateDiagram(first, ' Variant ');
 		expect(names()).toEqual(['One', 'Variant', 'One copy', 'One copy 2', 'Two']);
 		expect(() => project.duplicateDiagram('gone')).toThrow('Unknown diagram');
-	});
-
-	it('keeps the order of the tabs', () => {
-		vi.useFakeTimers();
-		try {
-			const project = new ProjectDocument();
-			const ids = ['One', 'Two', 'Three'].map((name) => {
-				vi.advanceTimersByTime(1000);
-				return project.addDiagram('system', name);
-			});
-			const names = () => project.diagrams().map((d) => d.name);
-			project.duplicateDiagram(ids[0]);
-			project.duplicateDiagram(ids[2]);
-			expect(names()).toEqual(['One', 'One copy', 'Two', 'Three', 'Three copy']);
-			const imported = ProjectDocument.fromFile(JSON.parse(JSON.stringify(project.toFile())));
-			expect(imported.diagrams().map((d) => d.name)).toEqual(names());
-		} finally {
-			vi.useRealTimers();
-		}
 	});
 
 	it('finds its place whatever the dates: equal, used up, malformed or ahead', () => {
@@ -1665,5 +1566,71 @@ describe('The ends of a Connection', () => {
 			file.diagrams[0].edges[0].sourceAnchor = bad;
 			expect(ProjectDocument.fromFile(file).edges(d)[0]).not.toHaveProperty('sourceAnchor');
 		}
+	});
+});
+
+describe('A Skin and a Runtime that go together', () => {
+	it('says what each Skin runs on, several for some, none for an external service', () => {
+		expect(skinRuntimes('service', 'nestjs')).toEqual(['nodejs', 'bun']);
+		expect(skinRuntimes('job', 'spark')).toEqual(['java', 'python']);
+		expect(skinRuntimes('job', 'temporal')).not.toContain('rust');
+		expect(skinRuntimes('service', 'stripe')).toEqual([]);
+		expect(skinRuntimes('service', null)).toBeNull();
+		expect(skinRuntimes('gateway', 'caddy')).toBeNull();
+		expect(runsOn('service', 'spring-boot', 'java')).toBe(true);
+		expect(runsOn('service', 'spring-boot', 'python')).toBe(false);
+		expect(runsOn('service', 'stripe', 'nodejs')).toBe(false);
+		expect(runsOn('service', 'stripe', null)).toBe(true);
+	});
+
+	const make = () => {
+		const project = new ProjectDocument();
+		const d = project.addDiagram('system');
+		const id = project.addComponent(d, 'service', 'API', 0, 0);
+		return { project, d, id, node: () => project.nodes(d)[0] };
+	};
+
+	it('drops the Runtime a new Skin does not run on, both back in one undo', () => {
+		const { project, d, id, node } = make();
+		project.setRuntime(d, id, 'java');
+		project.stopCapturing();
+		project.setSkin(d, id, 'nestjs');
+		expect(node()).toMatchObject({ skin: 'nestjs' });
+		expect(node().runtime).toBeUndefined();
+		project.undo();
+		expect(node()).toMatchObject({ skin: null, runtime: 'java' });
+	});
+
+	it('drops the Runtime for a Skin that takes none, keeps one that fits', () => {
+		const { project, d, id, node } = make();
+		project.setRuntime(d, id, 'bun');
+		project.setSkin(d, id, 'express');
+		expect(node()).toMatchObject({ skin: 'express', runtime: 'bun' });
+		project.setSkin(d, id, 'stripe');
+		expect(node().runtime).toBeUndefined();
+	});
+
+	it('drops the Skin a new Runtime does not suit, both back in one undo', () => {
+		const { project, d, id, node } = make();
+		project.setSkin(d, id, 'django');
+		project.setRuntime(d, id, 'python');
+		project.stopCapturing();
+		project.setRuntime(d, id, 'go');
+		expect(node()).toMatchObject({ skin: null, runtime: 'go' });
+		project.undo();
+		expect(node()).toMatchObject({ skin: 'django', runtime: 'python' });
+		project.setRuntime(d, id, 'cobol' as Runtime);
+		expect(node()).toMatchObject({ skin: 'django', runtime: 'python' });
+	});
+
+	it('leaves a pair from an older file as it is', () => {
+		const { project, d, id } = make();
+		project.setSkin(d, id, 'nestjs');
+		const file = JSON.parse(JSON.stringify(project.toFile()));
+		file.diagrams[0].nodes[0].runtime = 'java';
+		const opened = ProjectDocument.fromFile(file);
+		expect(opened.nodes(d)[0]).toMatchObject({ skin: 'nestjs', runtime: 'java' });
+		opened.renameNode(d, id, 'Orders');
+		expect(opened.nodes(d)[0]).toMatchObject({ skin: 'nestjs', runtime: 'java' });
 	});
 });

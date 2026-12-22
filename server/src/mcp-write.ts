@@ -7,6 +7,7 @@ import {
 	type ComponentType
 } from '@simple-modelisation/model/component-types.ts';
 import { dataType, isDataType, type DataType } from '@simple-modelisation/model/data-types.ts';
+import { SKIN_LOOKS } from '@simple-modelisation/model/looks.ts';
 import {
 	AREA_COLORS,
 	AREA_MIN,
@@ -58,7 +59,9 @@ import {
 	SERVICE_FRAMEWORKS,
 	SERVICE_SAAS,
 	SKIN_IDS,
-	skinFits
+	skinFits,
+	skinRuntimes,
+	type SkinId
 } from '@simple-modelisation/model/skins.ts';
 import {
 	cleanViewSql,
@@ -125,7 +128,7 @@ const anchorArgument = z
 const runtimeArgument = z
 	.enum(RUNTIMES)
 	.describe(
-		`What runs a service's or a job's code on the server: ${RUNTIMES.join(', ')} (go and rust for native binaries). They take it whether or not they have a Skin.`
+		`What runs a service's or a job's code on the server: ${RUNTIMES.join(', ')} (go and rust for native binaries). They take it whether or not they have a Skin, but it must be one a framework or library Skin runs on (nestjs: nodejs or bun; django: python), and an external service takes none.`
 	);
 /** Room an Area drawn around elements leaves, under its label. */
 const AREA_MARGIN = { top: 44, side: 24 };
@@ -398,6 +401,29 @@ type Look = {
 	job_kind?: JobKind | 'none';
 };
 
+/**
+ * Refuses a Skin and a Runtime that do not go together once the call is applied, `was`
+ * being the Component's before it. Only a call that sets one of them is checked: an
+ * older pair that does not fit can still be renamed or moved.
+ */
+function requireFit(
+	type: ComponentType,
+	look: Look,
+	was: { skin?: string | null; runtime?: string }
+) {
+	if (!look.skin && !look.runtime) return;
+	const skin = look.skin ? (look.skin === 'generic' ? null : look.skin) : was.skin;
+	const runtime = look.runtime ? orNull(look.runtime) : was.runtime;
+	const runtimes = skinRuntimes(type, skin);
+	if (!runtime || runtimes === null || runtimes.includes(runtime as Runtime)) return;
+	const name = SKIN_LOOKS[skin as SkinId].name;
+	throw new ToolError(
+		runtimes.length === 0
+			? `${name} takes no runtime: give runtime "none" with it.`
+			: `${name} runs on ${runtimes.join(', ')}.${look.skin ? '' : ` Give skin "generic", or one that runs on ${runtime}, with it.`}`
+	);
+}
+
 /** Refuses what a Component of this type does not take, before anything is written. */
 function requireLook(type: ComponentType, look: Look) {
 	// Clearing is harmless: an agent resetting every Component must not stop at a Person.
@@ -493,6 +519,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				const d = pickDiagram(p, diagram, 'system');
 				// Checked before anything is drawn: a refused call leaves the Diagram as it was.
 				requireLook(type, look);
+				requireFit(type, look, {});
 				const zoneId = zone ? pick(nodesOf(p, d.id, 'zone'), zone, 'zone').id : undefined;
 				const size = estimatedSize({
 					id: '',
@@ -641,7 +668,14 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				const d = pickDiagram(p, diagram, 'system');
 				const target = pick(nodesOf(p, d.id, 'component'), component, 'component');
 				// With the type the call gives: a new type and what goes with it come together.
-				requireLook(type ?? (target.componentType as ComponentType), look);
+				const newType = type ?? (target.componentType as ComponentType);
+				requireLook(newType, look);
+				// What the new type keeps of the Component's Skin and Runtime.
+				const [skin, runtime] = [target.skin, target.runtime] as [unknown, unknown];
+				requireFit(newType, look, {
+					skin: typeof skin === 'string' && skinFits(newType, skin) ? skin : null,
+					runtime: typeof runtime === 'string' && takesRuntime(newType) ? runtime : undefined
+				});
 				const zones = nodesOf(p, d.id, 'zone');
 				// A Zone really named "none" wins over the "outside every Zone" meaning.
 				const outside = zone === 'none' && !zones.some((z) => z.id === zone || z.name === zone);

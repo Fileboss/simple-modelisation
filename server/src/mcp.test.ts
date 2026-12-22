@@ -1441,31 +1441,38 @@ describe('MCP set_component', () => {
 		});
 	});
 
-	it('makes a Job of a Service and back, its Runtime kept', async () => {
-		const { client, id } = await setup();
-		const set = (args: object) =>
-			call(client, 'set_component', { ...at(id), component: 'Printer', ...args });
-		await call(client, 'add_component', {
-			...at(id),
-			type: 'service',
-			name: 'Printer',
-			runtime: 'python',
-			hosting: 'vm'
-		});
-		await set({ type: 'job', skin: 'celery' });
-		const kept = { runtime: 'python', hosting: 'vm' };
-		expect(await read(client, id, 'Printer')).toMatchObject({
-			type: 'job',
-			skin: 'celery',
-			...kept
-		});
-		expect((await set({ skin: 'stripe' })).error).toMatch(/^No "stripe" Skin for a job\./);
-		await set({ type: 'service', skin: 'stripe' });
-		expect(await read(client, id, 'Printer')).toMatchObject({
-			type: 'service',
-			skin: 'stripe',
-			...kept
-		});
+	it('refuses a Skin and a Runtime that do not go together, an older pair still editable', async () => {
+		const { client, id, browser } = await setup();
+		const refused = async (tool: string, args: object) =>
+			(await call(client, tool, { ...at(id), ...args })).error;
+		const api = { type: 'service', name: 'Api' };
+		expect(await refused('add_component', { ...api, skin: 'nestjs', runtime: 'java' })).toBe(
+			'NestJS runs on nodejs, bun.'
+		);
+		expect(await refused('add_component', { ...api, skin: 'stripe', runtime: 'go' })).toBe(
+			'Stripe takes no runtime: give runtime "none" with it.'
+		);
+		await call(client, 'add_component', { ...at(id), ...api, runtime: 'java' });
+		const set = (args: object) => refused('set_component', { component: 'Api', ...args });
+		expect(await set({ skin: 'django' })).toBe('Django runs on python.');
+		expect(await set({ skin: 'stripe' })).toMatch(/^Stripe takes no runtime/);
+		expect(await read(client, id, 'Api')).toMatchObject({ skin: null, runtime: 'java' });
+		expect(await set({ skin: 'stripe', runtime: 'none' })).toBeUndefined();
+		expect(await set({ skin: 'spring-boot', runtime: 'java' })).toBeUndefined();
+		expect(await set({ runtime: 'go' })).toBe(
+			'Spring Boot runs on java. Give skin "generic", or one that runs on go, with it.'
+		);
+
+		// A pair from before the rule: renamed, moved or hosted, it stays as it is.
+		const d = browser.diagrams().find((x) => x.kind === 'system')!.id;
+		const node = browser.nodes(d).find((n) => n.name === 'Api')!;
+		const nodes = (browser.doc.getMap('diagrams').get(d) as Y.Map<unknown>).get('nodes');
+		(nodes as Y.Map<Y.Map<unknown>>).get(node.id)!.set('skin', 'nestjs');
+		await vi.waitFor(async () =>
+			expect(await read(client, id, 'Api')).toMatchObject({ skin: 'nestjs', runtime: 'java' })
+		);
+		expect(await set({ name: 'Orders', hosting: 'vm' })).toBeUndefined();
+		expect(await read(client, id, 'Orders')).toMatchObject({ skin: 'nestjs', runtime: 'java' });
 	});
 
 	it('checks against the type the call gives, and writes nothing when refused', async () => {

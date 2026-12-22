@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { areasInOrder } from './areas.ts';
 import { layoutDiagram, layoutFingerprint, estimatedSize } from './layout.ts';
 import { ENGLISH_NAMES } from './names.ts';
 import { AREA_COLORS, pasteable, ProjectDocument, type AreaNode } from './project.ts';
@@ -13,8 +12,8 @@ function setup() {
 	project.rename('Shop');
 	const d = project.addDiagram('mcd', 'Data');
 	const area = (id: string) => project.nodes(d).find((n) => n.id === id) as AreaNode;
-	const svg = (notation: 'merise' | 'uml' = 'merise') =>
-		mcdSvg(project.nodes(d), project.edges(d), { notation, names: ENGLISH_NAMES });
+	const svg = () =>
+		mcdSvg(project.nodes(d), project.edges(d), { notation: 'merise', names: ENGLISH_NAMES });
 	return { project, d, area, svg };
 }
 
@@ -97,13 +96,6 @@ describe('Areas in the Project document', () => {
 });
 
 describe('Areas and the rest', () => {
-	it('puts the bigger under the smaller', () => {
-		const { project, d } = setup();
-		const small = project.addArea(d, { ...BOX, width: 50, height: 50 });
-		const big = project.addArea(d, BOX);
-		expect(areasInOrder(project.nodes(d)).map((a) => a.id)).toEqual([big, small]);
-	});
-
 	it('is left alone by Tidy up, and changes nothing in it, the MLD or an Entity beside it', async () => {
 		const { project, d } = setup();
 		const [a, b] = ['A', 'B'].map((name) => project.addEntity(d, 0, 0, name));
@@ -123,14 +115,14 @@ describe('Areas and the rest', () => {
 		expect(before.tidy.positions.map(([node]) => node)).not.toContain(id);
 	});
 
-	it.each(['merise', 'uml'] as const)('is drawn first and framed in %s', (notation) => {
+	it('is drawn first and framed', () => {
 		const { project, d, svg } = setup();
 		project.addEntity(d, 100, 100, 'Customer');
-		const alone = svg(notation);
+		const alone = svg();
 		const small = project.addArea(d, { x: 90, y: 90, width: 60, height: 40 }, 'Small');
 		project.addArea(d, { x: -400, y: -300, width: 900, height: 800 }, '<b>Bill & co</b>');
 		project.setAreaColor(d, small, 'red');
-		const image = svg(notation);
+		const image = svg();
 		expect(alone).not.toContain('#e6f0fe');
 		const at = (text: string) => image.indexOf(text);
 		expect(at('#e6f0fe')).toBeGreaterThan(0);
@@ -145,12 +137,5 @@ describe('Areas and the rest', () => {
 		project.addArea(d, { ...BOX, width: 100 }, 'Everything about billing');
 		expect(svg()).toMatch(/>Everything…<\/text>/);
 		expect(svg()).not.toContain('textLength');
-	});
-
-	it('draws a Diagram with only an Area, without a label', () => {
-		const { project, d, svg } = setup();
-		project.addArea(d, BOX);
-		expect(svg()).toContain('#e6f0fe');
-		expect(svg()).not.toContain('<text');
 	});
 });

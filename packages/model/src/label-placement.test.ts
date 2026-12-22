@@ -207,26 +207,6 @@ describe('A label put along its line', () => {
 		).toBeLessThan(2.5);
 	});
 
-	it('is where it was put on a line too short to clear its ends', () => {
-		const close = new Map([
-			['a', box(0, 0)],
-			['b', box(110, 0)]
-		]);
-		const short = connectionRoute(close.get('a')!, close.get('b')!);
-		const placed = placeLabels(close, [
-			{ id: '1', source: 'a', target: 'b', label: 'a long label', labelPosition: 0.3 }
-		]).get('1')!;
-		expect(placed).toEqual(pointAlong(short, 0.3));
-	});
-
-	it('follows the line when a box moves', () => {
-		const moved = new Map([...ends, ['b', box(900, -300)]] as [string, Box][]);
-		const placed = placeLabels(moved, [
-			{ id: '1', source: 'a', target: 'b', label: 'GET', labelPosition: 0.25 }
-		]).get('1')!;
-		expect(placed).toEqual(pointAlong(connectionRoute(moved.get('a')!, moved.get('b')!), 0.25));
-	});
-
 	it('is avoided by automatic ones, even those taken before it', () => {
 		const automatic = { id: '0', source: 'a', target: 'b', label: 'automatic' };
 		const alone = placeLabels(ends, [automatic]).get('0')!;

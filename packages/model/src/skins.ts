@@ -1,4 +1,5 @@
 import type { ComponentType } from './component-types.ts';
+import type { Runtime } from './project.ts';
 
 /** The Service Skins that are frameworks, shown apart from the products. */
 export const SERVICE_FRAMEWORKS = [
@@ -16,8 +17,15 @@ export const SERVICE_FRAMEWORKS = [
 	'quarkus',
 	'django',
 	'fastapi',
+	'flask',
 	'laravel',
-	'rails'
+	'symfony',
+	'rails',
+	'aspnet-core',
+	'gin',
+	'echo',
+	'axum',
+	'actix-web'
 ] as const;
 
 /** The Service Skins that are external services, sold online: payment, sign-in, email, messaging, monitoring, search and maps, AI. */
@@ -112,3 +120,70 @@ export type SkinId = (typeof SKIN_IDS)[ComponentType][number];
 /** Whether a Component type offers a Skin; a type from an older file offers none. */
 export const skinFits = (type: string, skin: string): boolean =>
 	((SKIN_IDS as Record<string, readonly string[]>)[type] ?? []).includes(skin);
+
+const JAVASCRIPT: readonly Runtime[] = ['nodejs', 'bun'];
+
+/**
+ * The Runtimes a Service or Job Skin with a language runs on. A Skin of theirs missing
+ * here takes no Runtime: an external service, or a product nobody picks one for.
+ */
+const SKIN_RUNTIMES: Partial<Record<SkinId, readonly Runtime[]>> = {
+	nextjs: JAVASCRIPT,
+	nuxt: JAVASCRIPT,
+	sveltekit: JAVASCRIPT,
+	svelte: JAVASCRIPT,
+	react: JAVASCRIPT,
+	vue: JAVASCRIPT,
+	angular: JAVASCRIPT,
+	nestjs: JAVASCRIPT,
+	express: JAVASCRIPT,
+	fastify: JAVASCRIPT,
+	bullmq: JAVASCRIPT,
+	'spring-boot': ['java'],
+	quarkus: ['java'],
+	'spring-batch': ['java'],
+	django: ['python'],
+	fastapi: ['python'],
+	flask: ['python'],
+	celery: ['python'],
+	airflow: ['python'],
+	laravel: ['php'],
+	symfony: ['php'],
+	'laravel-horizon': ['php'],
+	rails: ['ruby'],
+	sidekiq: ['ruby'],
+	'aspnet-core': ['dotnet'],
+	hangfire: ['dotnet'],
+	gin: ['go'],
+	echo: ['go'],
+	caddy: ['go'],
+	axum: ['rust'],
+	'actix-web': ['rust'],
+	vaultwarden: ['rust'],
+	spark: ['java', 'python'],
+	temporal: ['nodejs', 'bun', 'java', 'dotnet', 'python', 'php', 'ruby', 'go']
+};
+
+/**
+ * What a Skin runs on: its Runtimes, an empty list when it takes none (an external
+ * service), or null when it says nothing (no Skin, or one with no Runtime anyway).
+ */
+export function skinRuntimes(
+	type: string,
+	skin: string | null | undefined
+): readonly Runtime[] | null {
+	if (type !== 'service' && type !== 'job') return null;
+	if (!skin || !skinFits(type, skin)) return null;
+	return SKIN_RUNTIMES[skin as SkinId] ?? [];
+}
+
+/** Whether a Skin and a Runtime go together; either missing always does. */
+export function runsOn(
+	type: string,
+	skin: string | null | undefined,
+	runtime: string | null | undefined
+): boolean {
+	if (!runtime) return true;
+	const runtimes = skinRuntimes(type, skin);
+	return runtimes === null || runtimes.includes(runtime as Runtime);
+}

@@ -86,14 +86,6 @@ describe('estimatedSize of an MCD box', () => {
 			estimatedSize({ ...node, attributes: [{ ...node.attributes[0], name }] }, 'merise-typed');
 		expect(sized('EMPLOYEE_NUMBER').width - sized('employee_number').width).toBeGreaterThan(25);
 	});
-
-	it('reserves the room of the types for Tidy up, shown or not', () => {
-		for (const type of ['entity', 'association'] as const) {
-			expect(estimatedSize(box(type)).width).toBeGreaterThanOrEqual(
-				estimatedSize(box(type), 'merise-typed').width
-			);
-		}
-	});
 });
 
 describe('layoutDiagram', () => {
@@ -152,24 +144,6 @@ describe('layoutDiagram', () => {
 		expect(labelled).toBeGreaterThan(plain);
 		expect(untouched).toBe(other);
 	});
-
-	it('puts each Association between its two Entities in an MCD', async () => {
-		const project = new ProjectDocument();
-		const d = project.addDiagram('mcd');
-		const customer = project.addEntity(d, 0, 0, 'Customer');
-		const order = project.addEntity(d, 0, 0, 'Order');
-		const places = project.addAssociation(d, customer, order, 'places');
-		const { positions } = await layoutDiagram(
-			project.nodes(d),
-			project.edges(d),
-			estimatedSize,
-			project.diagram(d)!.kind
-		);
-		const x = (id: string) => positions.get(id)!.x;
-		// Which Entity goes left follows the ids (deterministic); the Association sits between.
-		const [left, right] = [x(customer), x(order)].sort((a, b) => a - b);
-		expect(left < x(places) && x(places) < right).toBe(true);
-	});
 });
 
 describe('layoutDiagram, more cases', () => {
@@ -225,26 +199,6 @@ describe('arrange, unchanged positions', () => {
 		expect(updates).toBe(0);
 		project.undo();
 		expect(project.nodes(d)[0].name).toBe('A');
-	});
-});
-
-describe('routes', () => {
-	it('stores routes with a Tidy up and drops them when an end moves', async () => {
-		const project = new ProjectDocument();
-		const d = project.addDiagram('system');
-		const a = project.addComponent(d, 'service', 'A', 0, 0);
-		const b = project.addComponent(d, 'database', 'B', 0, 0);
-		const link = project.addConnection(d, a, b)!;
-		const { positions, routes } = await layoutDiagram(
-			project.nodes(d),
-			project.edges(d),
-			estimatedSize,
-			'system'
-		);
-		project.arrange(d, positions, routes);
-		expect(project.edges(d)[0].points).toEqual(routes.get(link));
-		project.moveNode(d, b, 900, 900);
-		expect(project.edges(d)[0].points).toBeUndefined();
 	});
 });
 

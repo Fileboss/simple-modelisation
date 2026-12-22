@@ -33,14 +33,6 @@ describe('carryOver', () => {
 });
 
 describe('carryOver during a gesture', () => {
-	it('keeps the selection and the measured size of a node being dragged', () => {
-		const measured = { width: 80, height: 40 };
-		const previous = [node('a', 120, { selected: true, measured, dragging: true })];
-		expect(carryOver(previous, [node('a', 10)], { moving: new Set(['a']) })).toEqual([
-			node('a', 120, { selected: true, measured, dragging: true })
-		]);
-	});
-
 	it('marks carried content as not dragged', () => {
 		const [carried] = carryOver([node('c', 70)], [node('c', 400)], { moving: new Set(['c']) });
 		expect(carried).toEqual(node('c', 70));

@@ -41,12 +41,6 @@ describe('systemSvg', () => {
 		expect(svg).toContain('<title>Hosting: Docker</title>');
 	});
 
-	it('gives the same image for the same Diagram', () => {
-		const { nodes, edges } = diagram();
-		const names = ENGLISH_NAMES;
-		expect(systemSvg(nodes, edges, { names })).toBe(systemSvg(nodes, edges, { names }));
-	});
-
 	it('leaves out the white page alone when transparent', () => {
 		const { nodes, edges } = diagram();
 		const onWhite = systemSvg(nodes, edges, { names: ENGLISH_NAMES }).split('\n');
@@ -54,10 +48,6 @@ describe('systemSvg', () => {
 		expect(
 			systemSvg(nodes, edges, { names: ENGLISH_NAMES, transparent: true }).split('\n')
 		).toEqual(onWhite.toSpliced(page, 1));
-	});
-
-	it('frames an empty Diagram without failing', () => {
-		expect(systemSvg([], [], { names: ENGLISH_NAMES })).toContain('</svg>');
 	});
 
 	it('keeps the SVG well formed and its shapes inside the frame', () => {

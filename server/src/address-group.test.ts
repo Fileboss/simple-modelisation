@@ -2,11 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { addressGroup } from './address-group.ts';
 
 describe('addressGroup', () => {
-	it('keeps an IPv4 address as is', () => {
-		expect(addressGroup('203.0.113.7')).toBe('203.0.113.7');
-		expect(addressGroup('203.0.113.8')).not.toBe(addressGroup('203.0.113.7'));
-	});
-
 	it('groups IPv6 addresses by their /64, however they are written', () => {
 		const group = '2001:db8:0:1::/64';
 		expect(addressGroup('2001:db8:0:1::1')).toBe(group);

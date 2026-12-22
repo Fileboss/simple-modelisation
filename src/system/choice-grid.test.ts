@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupedChoices, shownSections } from './choice-grid';
+import { shownSections } from './choice-grid';
 
 const named = (labels: string[], group?: string) =>
 	labels.map((label) => ({ id: label.toLowerCase(), label, group }));
@@ -46,18 +46,31 @@ describe('shownSections', () => {
 	});
 });
 
-describe('groupedChoices', () => {
-	it('cuts choices into their sections, in the order they first appear', () => {
-		const list = [
-			{ id: 'next', group: 'Frameworks' },
-			{ id: 'caddy', group: 'Products' },
-			{ id: 'nest', group: 'Frameworks' }
-		];
-		expect(groupedChoices(list).map((s) => [s.group, s.choices.map((c) => c.id)])).toEqual([
-			['Frameworks', ['next', 'nest']],
-			['Products', ['caddy']]
+describe('shownSections, with choices ruled out by the other choice made', () => {
+	const fits = (id: string) => ['spring boot', 'go', 'python', 'café', 'github'].includes(id);
+
+	it('puts those that fit first in a short section, the others after', () => {
+		const sections = shownSections(short, [], null, [], {}, (id) => id === 'github');
+		expect(labels(sections)).toEqual([['GitHub', 'Caddy']]);
+		expect(sections[0]).toMatchObject({ fitting: 1, long: false });
+	});
+
+	it('folds a long section to its common ones that fit, others that fit taking the room left', () => {
+		const common = ['node.js', 'go', 'bun'];
+		expect(labels(shownSections(runtimes, common, null, [], {}, fits))).toEqual([
+			['Go', 'Spring Boot', 'Python']
 		]);
-		const plain: { id: string; group?: string }[] = [{ id: 'a' }, { id: 'b' }];
-		expect(groupedChoices(plain)).toEqual([{ group: undefined, choices: plain }]);
+		// The current one shows even when it does not fit, as one from an older file.
+		expect(labels(shownSections(runtimes, common, 'rust', [], {}, fits))[0]).toContain('Rust');
+		expect(labels(shownSections(runtimes, common, null, [undefined], {}, fits))).toEqual([
+			['Go', 'Spring Boot', 'Python', 'Café', 'Node.js', 'Bun', 'Rust']
+		]);
+		const searched = shownSections(runtimes, common, null, [], { '': 'o' }, fits);
+		expect(labels(searched)).toEqual([['Spring Boot', 'Go', 'Python', 'Node.js']]);
+	});
+
+	it('counts none that fit in a section where nothing does', () => {
+		const [section] = shownSections(runtimes, ['go'], null, [], {}, () => false);
+		expect(section).toMatchObject({ fitting: 0, total: 7, choices: [] });
 	});
 });

@@ -77,7 +77,7 @@ A product or a framework applied to a Component (PostgreSQL on a Database, Next.
 _Avoid_: Theme, technology, vendor
 
 **Runtime**:
-What executes the code of a Service or a Job on the server: Node.js, Bun, Java, .NET, Python, PHP, Ruby, or the language for a native binary (Go, Rust). Shown as a Service's logo when it has no Skin, else as a badge beside its Skin (Next.js on Bun); always a badge on a Job.
+What executes the code of a Service or a Job on the server: Node.js, Bun, Java, .NET, Python, PHP, Ruby, or the language for a native binary (Go, Rust). Shown as a Service's logo when it has no Skin, else as a badge beside its Skin (Next.js on Bun); always a badge on a Job. A Skin with a language runs on given Runtimes (NestJS on Node.js or Bun, Apache Spark on Java or Python): choosing one that does not fit the other clears it. An external service (Stripe) takes no Runtime.
 _Avoid_: Language, platform, stack
 
 **Hosting**:
