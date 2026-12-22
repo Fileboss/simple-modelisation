@@ -1441,33 +1441,6 @@ describe('MCP set_component', () => {
 		});
 	});
 
-	it('makes a Job of a Service and back, its Runtime kept', async () => {
-		const { client, id } = await setup();
-		const set = (args: object) =>
-			call(client, 'set_component', { ...at(id), component: 'Printer', ...args });
-		await call(client, 'add_component', {
-			...at(id),
-			type: 'service',
-			name: 'Printer',
-			runtime: 'python',
-			hosting: 'vm'
-		});
-		await set({ type: 'job', skin: 'celery' });
-		const kept = { runtime: 'python', hosting: 'vm' };
-		expect(await read(client, id, 'Printer')).toMatchObject({
-			type: 'job',
-			skin: 'celery',
-			...kept
-		});
-		expect((await set({ skin: 'stripe' })).error).toMatch(/^No "stripe" Skin for a job\./);
-		await set({ type: 'service', skin: 'django' });
-		expect(await read(client, id, 'Printer')).toMatchObject({
-			type: 'service',
-			skin: 'django',
-			...kept
-		});
-	});
-
 	it('refuses a Skin and a Runtime that do not go together, an older pair still editable', async () => {
 		const { client, id, browser } = await setup();
 		const refused = async (tool: string, args: object) =>

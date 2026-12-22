@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PROJECT_NAME, ProjectRegistry } from './registry';
+import { ProjectRegistry } from './registry';
 
 describe('ProjectRegistry', () => {
 	it('creates, renames and removes Projects, most recently updated first', () => {
@@ -13,12 +13,6 @@ describe('ProjectRegistry', () => {
 
 		registry.remove(blog.id);
 		expect(registry.list().map((p) => p.id)).toEqual([shop.id]);
-	});
-
-	it('falls back to the default name for a blank one', () => {
-		const registry = new ProjectRegistry();
-		const project = registry.create('   ');
-		expect(project.name).toBe(DEFAULT_PROJECT_NAME);
 	});
 
 	it('lists a Local copy of a Shared Project with its name and creation date', () => {

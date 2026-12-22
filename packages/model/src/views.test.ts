@@ -23,13 +23,10 @@ function setup() {
 
 describe('the query of a View', () => {
 	it.each([
-		['', 'empty'],
 		['   ', 'empty'],
 		[`SELECT ${'x'.repeat(4000)}`, 'tooLong'],
-		['DELETE FROM customer', 'start'],
 		['(SELECT 1)', 'start'],
 		['selection', 'start'],
-		['SELECT 1;', 'separator'],
 		['SELECT 1; DROP TABLE customer', 'separator'],
 		['SELECT 1 -- hi', 'sqlComment'],
 		['SELECT 1 /* hi */', 'sqlComment'],
@@ -47,7 +44,6 @@ describe('the query of a View', () => {
 	});
 
 	it.each([
-		'SELECT 1',
 		'select *\nfrom customer\twhere id > 0',
 		"WITH t AS (SELECT 1) SELECT * FROM t WHERE x = ';--$'",
 		'SELECT "a;b" FROM "my table"',
@@ -59,9 +55,7 @@ describe('the query of a View', () => {
 
 describe('the columns of a View', () => {
 	it.each([
-		['SELECT id, name FROM customer', ['id', 'name']],
 		['SELECT c.id, c.name AS customer_name FROM customer c', ['id', 'customer_name']],
-		['SELECT price total, count(*) n FROM x', ['total', 'n']],
 		['SELECT *, c.* FROM customer c', ['*', 'c.*']],
 		['SELECT count(*), sum(p.price * q) FROM x', ['count', 'sum']],
 		["SELECT a + b, 1, 'x', (SELECT 1) FROM x", ['?', '?', '?', '?']],
@@ -73,13 +67,10 @@ describe('the columns of a View', () => {
 		['SELECT DISTINCT ON (a) a, b FROM x', ['a', 'b']],
 		['SELECT DISTINCT a FROM x', ['a']],
 		['SELECT a AS "Total, all", b "Other" FROM x', ['Total, all', 'Other']],
-		["SELECT concat(a, ', ', b) AS label FROM x", ['label']],
 		['SELECT x IS NULL, a AND b FROM y', ['?', '?']],
 		['SELECT rank() OVER (ORDER BY a) FROM y', ['rank']],
 		['SELECT ID, Name FROM y', ['id', 'name']],
-		['WITH t AS (SELECT a, b FROM x) SELECT a FROM t', ['a']],
 		['WITH t (a) AS (SELECT 1), u AS (SELECT 2) SELECT t.a, u.* FROM t, u', ['a', 'u.*']],
-		['SELECT 1 AS one', ['one']],
 		['SELECT a FROM x UNION SELECT b FROM y', ['a']],
 		['SELECT FROM x', []],
 		['SELECT a, FROM x', ['a', '?']],

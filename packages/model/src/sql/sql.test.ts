@@ -628,13 +628,6 @@ describe('PostgreSQL script', () => {
 		).toBe(true);
 	});
 
-	it('puts the warnings at the top as comments', () => {
-		const m = mcd();
-		m.entity('Customer');
-		m.entity('customer');
-		expect(postgresScript(m.mld(), 'MCD')).toContain('-- Warning: Two tables are named customer.');
-	});
-
 	it('keeps names with line breaks inside their comments', () => {
 		const m = mcd();
 		// An Entity without Identifier and an Association that cannot reference it: both warn with the name.

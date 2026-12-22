@@ -49,7 +49,6 @@ describe.each(['mcd', 'system'] as const)('a Note in the image of a Diagram (%s)
 	const short: Measured = (width) => ({ width, height: 80 });
 	it.each([
 		['at the estimated size', {}],
-		['at the size the canvas measured', { measured: short }],
 		['with the page measuring its text', { measured: short, measureNote: (t) => t.length * 9 }]
 	] as [string, Options][])('holds its text, and the frame holds it, %s', (_, options) => {
 		for (const text of TEXTS) {

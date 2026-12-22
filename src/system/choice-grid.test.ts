@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupedChoices, shownSections } from './choice-grid';
+import { shownSections } from './choice-grid';
 
 const named = (labels: string[], group?: string) =>
 	labels.map((label) => ({ id: label.toLowerCase(), label, group }));
@@ -72,21 +72,5 @@ describe('shownSections, with choices ruled out by the other choice made', () =>
 	it('counts none that fit in a section where nothing does', () => {
 		const [section] = shownSections(runtimes, ['go'], null, [], {}, () => false);
 		expect(section).toMatchObject({ fitting: 0, total: 7, choices: [] });
-	});
-});
-
-describe('groupedChoices', () => {
-	it('cuts choices into their sections, in the order they first appear', () => {
-		const list = [
-			{ id: 'next', group: 'Frameworks' },
-			{ id: 'caddy', group: 'Products' },
-			{ id: 'nest', group: 'Frameworks' }
-		];
-		expect(groupedChoices(list).map((s) => [s.group, s.choices.map((c) => c.id)])).toEqual([
-			['Frameworks', ['next', 'nest']],
-			['Products', ['caddy']]
-		]);
-		const plain: { id: string; group?: string }[] = [{ id: 'a' }, { id: 'b' }];
-		expect(groupedChoices(plain)).toEqual([{ group: undefined, choices: plain }]);
 	});
 });

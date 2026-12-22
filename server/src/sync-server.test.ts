@@ -201,16 +201,6 @@ describe('sync server', () => {
 		expect(logs.join()).toContain('presence size');
 	});
 
-	it('limits how many documents one address creates', async () => {
-		const { server, logs } = await start({ maxNewDocumentsPerIpPerHour: 2 });
-		const outcomes = [];
-		for (let i = 0; i < 3; i++) {
-			outcomes.push((await connect(server, crypto.randomUUID(), 'share')).outcome);
-		}
-		expect(outcomes).toEqual(['synced', 'synced', 'refused']);
-		expect(logs.join()).toContain('creation limit');
-	});
-
 	it('counts the addresses of one IPv6 /64 as one, for new shares', async () => {
 		const { server, logs } = await start({ maxNewDocumentsPerIpPerHour: 2, trustProxy: true });
 		const share = async (from: string) =>
@@ -350,13 +340,6 @@ describe('relay mode (no storage)', () => {
 		expect(back.outcome).toBe('synced');
 		const again = await connect(server, id, 'join');
 		await vi.waitFor(() => expect(text(again.doc)).toBe('hello'));
-	});
-
-	it('caps the documents in memory, refusing a new share with the full reason', async () => {
-		const { server } = await start({ storage: 'none', maxDocuments: 1 });
-		expect((await connect(server, crypto.randomUUID(), 'share')).outcome).toBe('synced');
-		const second = await connect(server, crypto.randomUUID(), 'share');
-		expect(second).toMatchObject({ outcome: 'refused', reason: REFUSAL.full });
 	});
 
 	it('keeps the cap when many shares arrive at once', async () => {

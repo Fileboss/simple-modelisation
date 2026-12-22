@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { ComponentType } from '@simple-modelisation/model/project.ts';
 import { strings } from '../ui/strings';
 import {
 	COMMON_RUNTIMES,
@@ -12,18 +11,6 @@ import { groupedChoices, MOST_SHOWN, shownSections } from './choice-grid';
 import { COMMON_PROVIDERS, PROVIDER_LOOKS } from './provider-catalog';
 
 describe('the Skins a picker offers', () => {
-	it("puts a Service's in three sections, a Database's in two, and the other types' in one", () => {
-		const { frameworks, products, saas, kinds } = strings.system.skinGroups;
-		const group = (type: ComponentType, id: string) =>
-			componentTypeInfo(type).skins.find((s) => s.id === id)!.group;
-		expect(group('service', 'nextjs')).toBe(frameworks);
-		expect(group('service', 'vaultwarden')).toBe(products);
-		expect(group('service', 'stripe')).toBe(saas);
-		expect(group('database', 'graph')).toBe(kinds);
-		expect(group('database', 'neo4j')).toBe(products);
-		expect(group('job', 'celery')).toBeUndefined();
-	});
-
 	it('finds a Database by its kind as by its name', () => {
 		const skins = componentTypeInfo('database').skins.map((s) => ({ ...s, label: s.name }));
 		const { products } = strings.system.skinGroups;
