@@ -98,7 +98,6 @@ export function NotePanel({ note }: { note: NoteData }) {
 				{/* Shown afresh when the text changes elsewhere, unless it is being edited here. */}
 				<textarea
 					key={editedFrom ?? note.text}
-					className="note-panel-text"
 					defaultValue={note.text}
 					rows={5}
 					onFocus={() => setEditedFrom(note.text)}

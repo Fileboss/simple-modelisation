@@ -1453,8 +1453,8 @@ const CLICK_DISTANCE = 5;
 /** What is over the canvas, not on it. */
 const OVER_CANVAS = '.react-flow__controls, .context-menu, .canvas-note, .skip-button';
 
-/** The long-press menu at its largest (five 44px entries), to keep it inside the canvas. */
-const MENU_SIZE = { width: 176, height: 5 * 44 + 10 };
+/** The long-press menu at its largest (five 44px entries, their gaps and its edges), to keep it inside the canvas. */
+const MENU_SIZE = { width: 176, height: 5 * 44 + 4 + 12 };
 
 /** What the long-press menu offers on what was pressed; the panel is a drawer only on a small screen. */
 function menuActionsOn(on: 'node' | 'edge' | 'pane', smallScreen: boolean): MenuAction[] {
