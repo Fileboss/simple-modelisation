@@ -159,6 +159,19 @@ select {
 	color: var(--muted);
 }
 
+.status-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.status-actions button {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--text);
+}
+
 .home {
 	max-width: 760px;
 	margin: 0 auto;

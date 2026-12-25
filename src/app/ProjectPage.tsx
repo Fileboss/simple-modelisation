@@ -521,7 +521,19 @@ function ProjectWorkspace({ project, tabs }: { project: ProjectDocument; tabs: b
 				{open ? (
 					<DiagramCanvas key={open.id} project={project} diagram={open} kind={KINDS[open.kind]} />
 				) : (
-					<p className="status">{strings.project.noDiagrams}</p>
+					<div className="status">
+						<p>{strings.project.noDiagrams}</p>
+						<div className="status-actions">
+							<button onClick={() => add('system')}>
+								<DiagramKindIcon kind="system" decorative />
+								{strings.project.addSystem}
+							</button>
+							<button onClick={() => add('mcd')}>
+								<DiagramKindIcon kind="mcd" decorative />
+								{strings.project.addMcd}
+							</button>
+						</div>
+					</div>
 				)}
 			</main>
 		</>
