@@ -42,7 +42,7 @@ Limits that bound a public server: 5 MB per document (a change that would pass i
 
 ## MCP for agents
 
-With storage on, agents read and edit Shared Projects given their Share link, and draw their Diagrams as SVG (System design, and MCDs in Merise or UML), ready to commit and show in a README:
+With storage on, agents read and edit Shared Projects given their Share link, and draw their Diagrams as SVG (System design, and MCDs in Merise or UML), ready to commit and show in a README. They get a link to each image, under `/exports/`, that works for 15 minutes; anyone holding it sees the image, and nothing else of the Project. Behind a reverse proxy, `TRUST_PROXY=true` and `X-Forwarded-Proto` make it an `https` one (Caddy sets the header by default).
 
 ```sh
 claude mcp add --transport http simple-modelisation http://localhost:3000/mcp

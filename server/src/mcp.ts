@@ -7,6 +7,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import * as Y from 'yjs';
 import { z } from 'zod';
 import type { DocumentStore } from './document-store.ts';
+import { LINK_MINUTES, type ImageLinks } from './image-links.ts';
 import { ToolError } from './mcp-error.ts';
 import { strict } from './mcp-schema.ts';
 import { describeDiagram, describeProject, exportDiagrams, mcdSql } from './mcp-views.ts';
@@ -34,6 +35,10 @@ type Options = {
 	/** Documents held in memory at once, as for the sync. */
 	maxDocuments: number;
 	clientIp: (request: IncomingMessage) => string;
+	/** Where exported images wait to be fetched. */
+	images: ImageLinks;
+	/** This server's address as the client reached it, which links start with. */
+	originOf: (request: IncomingMessage) => string;
 };
 
 /** What a client tells its agent of this server, once, before any tool. */
@@ -87,7 +92,7 @@ export const projectArgument = z.string().describe('Its Share link (https://…/
  */
 export function createMcpHandler(options: Options) {
 	const { instance, store, log, maxRequestsPerMinute, maxDocumentBytes, maxDocuments } = options;
-	const { clientIp } = options;
+	const { clientIp, images: links, originOf } = options;
 	const requests = new Map<string, number[]>();
 
 	const open = async (reference: string) => {
@@ -190,7 +195,7 @@ export function createMcpHandler(options: Options) {
 		}
 	};
 
-	const createServer = () => {
+	const createServer = (origin: string) => {
 		const server = new McpServer(
 			{ name: 'simple-modelisation', version: VERSION },
 			{ instructions: INSTRUCTIONS }
@@ -237,7 +242,7 @@ export function createMcpHandler(options: Options) {
 		);
 		tool(
 			'export_diagram',
-			`A Diagram drawn as an SVG image (plain shapes on white: opens in browsers, on GitHub, in design tools and slides); without a diagram, every Diagram of the Project. Diagrams with nothing in them are not drawn.`,
+			`A Diagram drawn as an SVG image (plain shapes on white: opens in browsers, on GitHub, in design tools and slides); without a diagram, every Diagram of the Project. Answers a link to download each from, for ${LINK_MINUTES} minutes. Diagrams with nothing in them are not drawn.`,
 			{
 				project: projectArgument,
 				diagram: z.string().optional().describe('Diagram id or exact name; omit for all.'),
@@ -258,12 +263,26 @@ export function createMcpHandler(options: Options) {
 					.optional()
 					.describe(
 						'Draw a Legend under a System design diagram naming its Flows, asynchronous Connections, Providers, Hostings and Runtimes (default true); MCDs have none.'
+					),
+				inline: z
+					.boolean()
+					.optional()
+					.describe(
+						'Put the SVG itself in the answer rather than a link (default false): tens of thousands of characters, for when you cannot open links.'
 					)
 			},
-			async ({ project, diagram, legend, notation, types }) => {
+			async ({ project, diagram, legend, notation, types, inline }) => {
 				const { images, empty } = await access.read(project, (p) =>
 					exportDiagrams(p, diagram, { legend, notation, types })
 				);
+				if (!inline) {
+					const paths = links.add(images);
+					if (!paths) throw new ToolError('Too big together: export one Diagram at a time.');
+					return {
+						images: images.map(({ name }, i) => ({ diagram: name, url: origin + paths[i] })),
+						...(empty.length && { empty_not_drawn: empty })
+					};
+				}
 				const note = [
 					images.length
 						? `${images.map((i) => i.name).join(', ')} drawn as SVG.`
@@ -317,7 +336,7 @@ export function createMcpHandler(options: Options) {
 		}
 		requests.set(ip, [...recent, Date.now()]);
 
-		const server = createServer();
+		const server = createServer(originOf(request));
 		const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
 		// A rejection here would be unhandled and stop the whole server.
 		response.on('close', () => {

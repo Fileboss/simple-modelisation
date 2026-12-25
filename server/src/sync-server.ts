@@ -5,6 +5,7 @@ import type { Socket } from 'node:net';
 import * as Y from 'yjs';
 import { DocumentStore } from './document-store.ts';
 import { addressGroup } from './address-group.ts';
+import { IMAGE_PATH, ImageLinks } from './image-links.ts';
 import { createMcpHandler, MCP_PATH } from './mcp.ts';
 import {
 	CONFIG_PATH,
@@ -190,9 +191,11 @@ export async function startSyncServer(options: SyncServerOptions): Promise<SyncS
 				answer('application/json', JSON.stringify({ exampleProject } satisfies ServerConfig));
 			}
 			const isMcp = pathname === MCP_PATH;
-			if (!isMcp && !staticDir) return;
+			const isImage = pathname.startsWith(IMAGE_PATH);
+			if (!isMcp && !isImage && !staticDir) return;
 			try {
-				if (isMcp && !mcp) response.writeHead(404).end();
+				if ((isMcp || isImage) && !mcp) response.writeHead(404).end();
+				else if (isImage) images.serve(pathname, request, response);
 				else if (isMcp) await mcp!(request, response);
 				else await serveStatic(staticDir!, request, response);
 			} catch (error) {
@@ -374,6 +377,7 @@ export async function startSyncServer(options: SyncServerOptions): Promise<SyncS
 		}
 	});
 
+	const images = new ImageLinks();
 	const mcp =
 		mcpOn && store
 			? createMcpHandler({
@@ -383,7 +387,9 @@ export async function startSyncServer(options: SyncServerOptions): Promise<SyncS
 					log,
 					maxRequestsPerMinute: options.maxMcpRequestsPerMinute ?? 120,
 					maxDocumentBytes,
-					clientIp: (request) => clientIp(request, trustProxy)
+					clientIp: (request) => clientIp(request, trustProxy),
+					images,
+					originOf: (request) => ownOrigin(request, trustProxy)
 				})
 			: null;
 
@@ -434,14 +440,21 @@ export async function startSyncServer(options: SyncServerOptions): Promise<SyncS
 function sameOrigin(request: IncomingMessage, trustProxy: boolean): boolean {
 	const origin = request.headers.origin;
 	if (!origin) return true;
-	const forwarded = request.headers['x-forwarded-host'];
-	const asked =
-		(trustProxy && (Array.isArray(forwarded) ? forwarded[0] : forwarded)) || request.headers.host;
 	try {
-		return new URL(origin).hostname === new URL(`http://${asked}`).hostname;
+		return new URL(origin).hostname === new URL(ownOrigin(request, trustProxy)).hostname;
 	} catch {
 		return false;
 	}
+}
+
+/** The address the client asked, as the proxy tells it when trusted: `https://example.org`. */
+function ownOrigin(request: IncomingMessage, trustProxy: boolean): string {
+	const forwarded = (name: string) => {
+		const value = trustProxy ? request.headers[name] : undefined;
+		return (Array.isArray(value) ? value[0] : value)?.split(',')[0].trim();
+	};
+	const protocol = forwarded('x-forwarded-proto') === 'https' ? 'https' : 'http';
+	return `${protocol}://${forwarded('x-forwarded-host') || request.headers.host}`;
 }
 
 /** The client's address group (an IPv6 /64), which every per-address limit counts by. */

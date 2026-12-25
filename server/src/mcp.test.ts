@@ -20,7 +20,10 @@ afterEach(async () => {
 });
 
 async function setup(
-	options: Pick<SyncServerOptions, 'maxDocumentBytes' | 'maxMcpRequestsPerMinute'> = {}
+	options: Pick<
+		SyncServerOptions,
+		'maxDocumentBytes' | 'maxMcpRequestsPerMinute' | 'trustProxy'
+	> = {}
 ) {
 	const dataDir = mkdtempSync(path.join(tmpdir(), 'mcp-test-'));
 	cleanups.push(() => rmSync(dataDir, { recursive: true, force: true }));
@@ -524,7 +527,7 @@ describe('MCP endpoint', () => {
 
 		const one = await client.callTool({
 			name: 'export_diagram',
-			arguments: { ...at }
+			arguments: { ...at, inline: true }
 		});
 		const [note, image] = one.content as [
 			{ text: string },
@@ -538,7 +541,7 @@ describe('MCP endpoint', () => {
 
 		const all = await client.callTool({
 			name: 'export_diagram',
-			arguments: { project: id }
+			arguments: { project: id, inline: true }
 		});
 		expect((all.content as { text?: string }[])[0].text).toBe(
 			'Architecture drawn as SVG. Empty, not drawn: Data.'
@@ -562,7 +565,7 @@ describe('MCP endpoint', () => {
 		const images = async (args: Record<string, unknown>) => {
 			const result = await client.callTool({
 				name: 'export_diagram',
-				arguments: { ...args }
+				arguments: { ...args, inline: true }
 			});
 			return (result.content as { resource?: { text: string } }[])
 				.slice(1)
@@ -1891,7 +1894,7 @@ describe('MCP Views', () => {
 		);
 		const svg = await client.callTool({
 			name: 'export_diagram',
-			arguments: { ...at(id) }
+			arguments: { ...at(id), inline: true }
 		});
 		expect(JSON.stringify(svg)).toContain('MATERIALIZED VIEW');
 
@@ -2258,5 +2261,58 @@ describe('MCP tool list', () => {
 		expect(named((h) => h.openWorldHint)).toEqual([]);
 		expect(tools.every((t) => t.inputSchema.additionalProperties === false)).toBe(true);
 		expect(client.getInstructions()).toContain('get_project');
+	});
+});
+
+describe('MCP image links', () => {
+	it('answers a link to each image, which says nothing of the Project and runs nothing', async () => {
+		const { client, id, server } = await setup();
+		await call(client, 'add_diagram', { project: id, kind: 'system', name: "L'été / 2" });
+		await call(client, 'add_note', { project: id, diagram: "L'été / 2", text: 'Drawn' });
+		const { images, empty_not_drawn } = await call(client, 'export_diagram', { project: id });
+		expect(empty_not_drawn).toEqual(['Architecture', 'Data']);
+		expect(images).toEqual([{ diagram: "L'été / 2", url: expect.any(String) }]);
+		const { url } = images[0];
+		expect(url).toMatch(
+			new RegExp(`^http://127\\.0\\.0\\.1:${server.port}/exports/[0-9a-f]{32}\\.svg$`)
+		);
+
+		const image = await fetch(url);
+		expect(image.status).toBe(200);
+		expect(await image.text()).toMatch(/^<svg xmlns.*Drawn/s);
+		expect(image.headers.get('content-type')).toBe('image/svg+xml');
+		expect(image.headers.get('content-security-policy')).toMatch(/^default-src 'none';.*sandbox$/);
+		expect(image.headers.get('cache-control')).toBe('private, no-store');
+		expect(image.headers.get('content-disposition')).toBe(
+			"inline; filename*=UTF-8''L%27%C3%A9t%C3%A9%20%2F%202.svg"
+		);
+		expect((await fetch(url, { method: 'POST' })).status).toBe(405);
+		const unknown = await fetch(url.replace(/[0-9a-f]{32}/, 'a'.repeat(32)));
+		expect(unknown.status).toBe(404);
+		expect(await unknown.text()).toContain('export the Diagram again');
+	});
+
+	it('starts links with the address a trusted proxy gives, and ignores it otherwise', async () => {
+		for (const trustProxy of [true, false]) {
+			const { client, id, server } = await setup({ trustProxy });
+			await call(client, 'add_note', { project: id, diagram: 'Data', text: 'Drawn' });
+			const proxied = new Client({ name: 'proxied', version: '1.0.0' });
+			await proxied.connect(
+				new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${server.port}/mcp`), {
+					requestInit: {
+						headers: {
+							'X-Forwarded-For': '203.0.113.9',
+							'X-Forwarded-Proto': 'https',
+							'X-Forwarded-Host': 'diagrams.example.test'
+						}
+					}
+				})
+			);
+			cleanups.push(() => proxied.close());
+			const { images } = await call(proxied, 'export_diagram', { project: id, diagram: 'Data' });
+			expect(new URL(images[0].url).origin).toBe(
+				trustProxy ? 'https://diagrams.example.test' : `http://127.0.0.1:${server.port}`
+			);
+		}
 	});
 });
