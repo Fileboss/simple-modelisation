@@ -773,7 +773,12 @@ function Canvas({ project, diagram, kind }: Props) {
 		// The rectangle around a box selection has the focus for all it holds.
 		const isGroup = element.matches('.react-flow__nodesselection-rect');
 		if (!isGroup && !element.matches('.react-flow__node, .react-flow__edge')) return;
-		if (e.metaKey || e.ctrlKey || e.altKey) return;
+		if (e.metaKey || e.ctrlKey || e.altKey) {
+			// The browser's or the system's shortcut: React Flow would move the nodes on this
+			// screen only, without a word to the Project.
+			if (e.key in ARROWS) e.stopPropagation();
+			return;
+		}
 		const id = element.getAttribute('data-id');
 		if (!isGroup && !selectedIds.includes(id ?? '')) return;
 		const [dx, dy] = ARROWS[e.key] ?? [0, 0];
