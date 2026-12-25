@@ -35,6 +35,7 @@ import { foreignKeyOf } from '@simple-modelisation/model/sql/mld.ts';
 import { AreaPanel } from './AreaNode';
 import { HelpHeading } from '../ui/HelpHeading';
 import { AddLabel } from '../ui/AddLabel';
+import { Icon } from '../ui/Icon';
 import { fieldAttributes } from '../ui/fieldAttributes';
 import { strings } from '../ui/strings';
 import { umlMultiplicity, useNotation } from './notation';
@@ -135,20 +136,20 @@ function AttributesEditor({ element }: { element: EntityNode | AssociationNode }
 								aria-label={strings.mcd.moveUp(attribute.name)}
 								onClick={() => project.moveAttribute(diagramId, element.id, attribute.id, -1)}
 							>
-								↑
+								<Icon name="moveUp" size={14} />
 							</button>
 							<button
 								disabled={index === last}
 								aria-label={strings.mcd.moveDown(attribute.name)}
 								onClick={() => project.moveAttribute(diagramId, element.id, attribute.id, 1)}
 							>
-								↓
+								<Icon name="moveDown" size={14} />
 							</button>
 							<button
 								aria-label={strings.mcd.removeAttribute(attribute.name)}
 								onClick={() => project.removeAttribute(diagramId, element.id, attribute.id)}
 							>
-								×
+								<Icon name="remove" size={14} />
 							</button>
 						</div>
 						<div className="attribute-row attribute-details">
@@ -225,8 +226,9 @@ function AttributeSql({ elementId, attribute }: { elementId: string; attribute: 
 	return (
 		<details className="disclosure" open={isOpen} onToggle={(e) => setOpen(e.currentTarget.open)}>
 			<summary>
+				<Icon name="right" size={14} />
 				{strings.mcd.checkAndComment}
-				{isUsed && ' •'}
+				{isUsed && <span className="dot" role="img" aria-label={strings.mcd.filledIn} />}
 			</summary>
 			<CheckedField
 				name="attribute-check"
@@ -357,7 +359,7 @@ function ViewPanel({ view }: { view: ViewNode }) {
 									project.deleteElements(diagramId, [], [read.id]);
 								}}
 							>
-								×
+								<Icon name="remove" size={14} />
 							</button>
 						</li>
 					))}
@@ -459,7 +461,7 @@ function UniqueGroups({ entity }: { entity: EntityNode }) {
 				<input
 					type="checkbox"
 					checked={group.includes(a.id)}
-					// Two at least: the group itself is removed with its ×.
+					// Two at least: the group itself is removed with its button.
 					disabled={isSaved && group.length === 2 && group.includes(a.id)}
 					onChange={() => change(toggled(group, a.id))}
 				/>
@@ -478,7 +480,7 @@ function UniqueGroups({ entity }: { entity: EntityNode }) {
 								aria-label={strings.mcd.removeUniqueGroup}
 								onClick={() => save(groups.filter((other) => other !== group))}
 							>
-								×
+								<Icon name="remove" size={14} />
 							</button>
 						</div>
 					</li>

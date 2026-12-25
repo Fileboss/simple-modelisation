@@ -380,6 +380,7 @@ export const strings = {
 		removeUniqueGroup: 'Remove Unique Group',
 		cancel: 'Cancel',
 		checkAndComment: 'Check, Comment',
+		filledIn: 'filled in',
 		check: 'Check (SQL)',
 		checkPlaceholder: 'price >= 0',
 		comment: 'Comment',

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Icon } from './Icon';
 import { strings } from './strings';
 import { isTypingTarget } from './typing';
 
@@ -43,7 +44,7 @@ export function Drawer({ title, onClose, tall, children }: Props) {
 			<header className="drawer-bar">
 				<h2>{title}</h2>
 				<button className="drawer-close" aria-label={strings.drawer.close} onClick={onClose}>
-					×
+					<Icon name="remove" size={20} />
 				</button>
 			</header>
 			<div className="drawer-body">{children}</div>

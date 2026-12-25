@@ -9,6 +9,7 @@ import {
 } from 'react';
 import type { Diagram, DiagramKind, ProjectDocument } from '@simple-modelisation/model/project.ts';
 import { EditableText } from '../canvas/EditableText';
+import { Icon } from '../ui/Icon';
 import { PopoverMenu } from '../ui/PopoverMenu';
 import { strings } from '../ui/strings';
 import { followDrag } from '../ui/follow-drag';
@@ -108,7 +109,7 @@ export function DiagramTabs({ project, diagrams, openId, onSelect, onDuplicate, 
 							<PopoverMenu
 								className="tab-more"
 								label={strings.project.diagramActions(d.name)}
-								trigger="⋯"
+								trigger={<Icon name="more" />}
 							>
 								<DiagramActions
 									name={d.name}
@@ -125,7 +126,8 @@ export function DiagramTabs({ project, diagrams, openId, onSelect, onDuplicate, 
 				className="tabs-add"
 				trigger={
 					<>
-						<span aria-hidden="true">+</span> {strings.project.newDiagram}
+						<Icon name="add" />
+						{strings.project.newDiagram}
 					</>
 				}
 			>

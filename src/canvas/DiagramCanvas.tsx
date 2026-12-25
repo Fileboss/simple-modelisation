@@ -61,6 +61,7 @@ import { strings } from '../ui/strings';
 import { useTransientNote } from '../ui/transient-note';
 import { prefersReducedMotion, useCoarsePointer, useSmallScreen } from '../ui/media';
 import { Drawer } from '../ui/Drawer';
+import { Icon } from '../ui/Icon';
 import { downloadBlob } from '../ui/download';
 import { CanvasContext, PlaceContext } from './canvas-context';
 import { ConnectField } from './ConnectField';
@@ -1296,17 +1297,17 @@ function Canvas({ project, diagram, kind }: Props) {
 				<div className="dock">
 					<div className="dock-buttons">
 						<button
-							className={`dock-button ${drawer === 'palette' ? 'dock-button-open' : ''}`}
+							className="dock-button option"
 							aria-label={strings.drawer.palette}
 							aria-expanded={drawer === 'palette'}
 							onClick={() => (armed ? armPaletteItem(null) : toggleDrawer('palette'))}
 						>
-							+
+							<Icon name="add" size={24} />
 						</button>
 						<span className="dock-spacer" />
 						{kind.Footer && (
 							<button
-								className={`dock-button dock-button-text ${drawer === 'footer' ? 'dock-button-open' : ''}`}
+								className="dock-button dock-button-text option"
 								aria-expanded={drawer === 'footer'}
 								onClick={() => toggleDrawer('footer')}
 							>
@@ -1314,12 +1315,13 @@ function Canvas({ project, diagram, kind }: Props) {
 							</button>
 						)}
 						<button
-							className={`dock-button ${drawer === 'panel' ? 'dock-button-open' : ''}`}
+							className="dock-button option"
 							aria-label={strings.drawer.panel}
 							aria-expanded={drawer === 'panel'}
 							onClick={() => toggleDrawer('panel')}
 						>
-							⚙{selected && <span className="dock-dot" aria-hidden="true" />}
+							<Icon name="properties" size={24} />
+							{selected && <span className="dock-dot" aria-hidden="true" />}
 						</button>
 					</div>
 					{drawer === 'palette' && (
@@ -1386,7 +1388,7 @@ function SideToggle({ side, open, onToggle, selected }: SideToggleProps) {
 			aria-expanded={open}
 			onClick={() => onToggle(side)}
 		>
-			{towardsLeft ? '‹' : '›'}
+			<Icon name={towardsLeft ? 'left' : 'right'} />
 			{hidden && <span className="dock-dot side-dot" aria-hidden="true" />}
 		</button>
 	);

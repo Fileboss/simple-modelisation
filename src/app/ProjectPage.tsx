@@ -13,6 +13,7 @@ import { downloadBlob, downloadText } from '../ui/download';
 import { allDiagramsZip, fileName } from '../canvas/export-all';
 import { readExportOptions, saveExportOptions } from './export-preference';
 import { AddLabel } from '../ui/AddLabel';
+import { Icon } from '../ui/Icon';
 import { useDocumentTitle } from '../ui/document-title';
 import { strings } from '../ui/strings';
 import { useTransientNote } from '../ui/transient-note';
@@ -112,7 +113,7 @@ export function ProjectPage() {
 						/>
 					) : (
 						<header className="project-header">
-							<Link to="/">← {strings.project.backHome}</Link>
+							<BackHome />
 							<h1>
 								{project ? (
 									<EditableText
@@ -155,12 +156,21 @@ type ActionsProps = {
 	projectId: string;
 	status: SyncStatus;
 	onCopied: (copyId: string) => void;
-	/** In the ☰ menu: undo and redo stay outside it. */
+	/** In the phone's menu: undo and redo stay outside it. */
 	inMenu?: boolean;
 };
 
+function BackHome() {
+	return (
+		<Link to="/" className="back-home">
+			<Icon name="back" />
+			{strings.project.backHome}
+		</Link>
+	);
+}
+
 /**
- * The header on a small screen, on one line: ☰ for the Project's actions, the
+ * The header on a small screen, on one line: a menu for the Project's actions, the
  * open Diagram as a picker, undo and redo.
  */
 function CompactHeader(props: ActionsProps) {
@@ -176,9 +186,11 @@ function CompactHeader(props: ActionsProps) {
 				{strings.project.status[status]}
 			</span>
 			<details className="header-menu" ref={menu}>
-				<summary aria-label={strings.project.menu}>☰</summary>
+				<summary aria-label={strings.project.menu}>
+					<Icon name="menu" size={20} />
+				</summary>
 				<div className="header-menu-options">
-					<Link to="/">← {strings.project.backHome}</Link>
+					<BackHome />
 					<div className="header-menu-name">
 						<EditableText
 							name="project-name"
@@ -206,7 +218,7 @@ function CompactHeader(props: ActionsProps) {
 				aria-disabled={!project.canUndo()}
 				onClick={() => project.undo()}
 			>
-				↶
+				<Icon name="undo" size={20} />
 			</button>
 			<button
 				className="header-icon"
@@ -215,7 +227,7 @@ function CompactHeader(props: ActionsProps) {
 				aria-disabled={!project.canRedo()}
 				onClick={() => project.redo()}
 			>
-				↷
+				<Icon name="redo" size={20} />
 			</button>
 		</header>
 	);
@@ -256,13 +268,13 @@ function DiagramPicker({ project }: { project: ProjectDocument }) {
 		>
 			<summary data-focus-back="diagram-name">
 				{open ? <DiagramLabel diagram={open} /> : strings.project.diagrams}
-				<span aria-hidden="true"> ▾</span>
+				<Icon name="down" />
 			</summary>
 			<div className="header-menu-options" onClick={close}>
 				{diagrams.map((d) => (
 					<button
 						key={d.id}
-						className={d.id === open?.id ? 'diagram-picker-open' : ''}
+						aria-current={d.id === open?.id || undefined}
 						onClick={() => select(d.id)}
 					>
 						<DiagramLabel diagram={d} />

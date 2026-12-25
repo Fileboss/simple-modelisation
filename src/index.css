@@ -11,13 +11,17 @@
 	--warning-light: #fef3c7;
 	/* The tinted ground of the tabs and of the segmented controls. */
 	--track: #efedf3;
+	/* Under the pointer, on any ground. */
+	--hover: rgb(29 27 34 / 0.07);
 	/* The lines of an MCD. */
 	--ink: #1d1b22;
 
-	/* For all that is around the canvas; what it draws has the values of the exported images. */
+	/*
+	 * For all that is around the canvas; what it draws has the values of the exported images.
+	 * The text itself (15px, below) is between --text-s and --text-l.
+	 */
 	--text-xs: 0.8rem;
 	--text-s: 0.867rem;
-	--text-m: 1rem;
 	--text-l: 1.133rem;
 	--text-xl: 1.4rem;
 	--radius-s: 4px;
@@ -178,6 +182,53 @@ summary {
 
 summary::-webkit-details-marker {
 	display: none;
+}
+
+/* An icon and the text beside it on one line. */
+.icon {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	vertical-align: -0.2em;
+}
+
+/*
+ * What is chosen, shown in two ways and by what is said of it: an option that sets
+ * something, and a switch between ways to see the same thing (Segmented).
+ */
+.option:is([aria-pressed='true'], [aria-expanded='true']) {
+	border-color: var(--accent);
+	background: var(--accent-light);
+}
+
+.segmented {
+	display: flex;
+	padding: 2px;
+	border-radius: var(--radius-m);
+	background: var(--track);
+}
+
+.segmented button {
+	flex: 1;
+	padding: 4px 6px;
+	border-color: transparent;
+	border-radius: var(--radius-s);
+	font-size: var(--text-s);
+	background: none;
+	color: var(--muted);
+}
+
+.segmented button:hover {
+	border-color: transparent;
+	color: var(--text);
+}
+
+.segmented button[aria-pressed='true'] {
+	border-color: var(--border);
+	background: var(--surface);
+	box-shadow: 0 1px 2px rgb(29 27 34 / 0.12);
+	color: var(--text);
+	font-weight: 600;
 }
 
 button.primary {
@@ -343,6 +394,12 @@ select {
 	gap: 8px;
 }
 
+.back-home {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
 /* The share link's card is placed under them. */
 .project-actions {
 	position: relative;
@@ -380,7 +437,7 @@ select {
 }
 
 .tab {
-	/* The room of the "⋯" button, kept in every tab: opening one moves none. */
+	/* The room of the "more" button, kept in every tab: opening one moves none. */
 	--tab-more: 26px;
 	position: relative;
 	display: flex;
@@ -487,20 +544,21 @@ select {
 	top: calc(50% - var(--tab-more) / 2);
 	width: var(--tab-more);
 	height: var(--tab-more);
-	padding: 0;
-	line-height: 1;
 }
 
 .tab-more:hover,
 .tabs-add:hover {
 	border-color: transparent;
-	background: rgb(29 27 34 / 0.07);
+	background: var(--hover);
 	color: var(--text);
 }
 
 /* After the tabs, outside the row they scroll in: always in sight. */
 .tabs-add {
+	display: flex;
 	flex: none;
+	align-items: center;
+	gap: 4px;
 	margin: 0 0 2px 6px;
 	white-space: nowrap;
 }
@@ -646,6 +704,10 @@ select {
 	font-size: var(--text-s);
 }
 
+.palette .segmented {
+	margin-bottom: 16px;
+}
+
 .palette-item {
 	display: flex;
 	align-items: center;
@@ -658,7 +720,7 @@ select {
 	user-select: none;
 }
 
-.palette-item:hover {
+.palette-item:where(:hover) {
 	border-color: var(--muted);
 }
 
@@ -666,12 +728,6 @@ select {
 .flow-armed .react-flow__pane,
 .flow-armed .react-flow__node {
 	cursor: copy;
-}
-
-.palette-item-armed,
-.palette-item-armed:hover {
-	border-color: var(--accent);
-	background: var(--accent-light);
 }
 
 .armed-note {
@@ -694,22 +750,37 @@ select {
 	gap: 8px;
 }
 
-.help-button {
+/* Buttons that are an icon only. */
+.help-button,
+.side-toggle,
+.header-icon,
+.drawer-close,
+.tab-more,
+.sql-panel-toggle {
+	display: inline-flex;
 	flex: none;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+}
+
+.help-button,
+.drawer-close,
+.sql-panel-toggle {
 	width: 24px;
 	height: 24px;
-	padding: 0;
-	border-radius: 50%;
+	border-color: transparent;
+	background: none;
 	color: var(--muted);
-	font-family: Georgia, serif;
-	font-size: var(--text-xs);
-	font-style: italic;
-	font-weight: 700;
-	line-height: 1;
+}
+
+:is(.help-button, .drawer-close, .sql-panel-toggle):hover {
+	border-color: transparent;
+	background: var(--hover);
+	color: var(--text);
 }
 
 .help-button[aria-expanded='true'] {
-	border-color: var(--accent);
 	color: var(--accent);
 }
 
@@ -755,6 +826,15 @@ select {
 	cursor: pointer;
 }
 
+.attribute-editor summary .icon {
+	margin: 0 2px 0 -2px;
+	transition: transform 120ms;
+}
+
+.attribute-editor details[open] > summary .icon {
+	transform: rotate(90deg);
+}
+
 .skin-grid {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
@@ -777,11 +857,6 @@ select {
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
 	color: var(--muted);
-}
-
-.skin-current {
-	border-color: var(--accent);
-	background: var(--accent-light);
 }
 
 /* Not for the other choice made (a Skin's Runtime): still clickable, it clears that one. */
@@ -970,6 +1045,10 @@ select {
 }
 
 .panel-action {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
 	margin-top: 8px;
 	width: 100%;
 }
@@ -1318,33 +1397,15 @@ span.attribute.typed.identifier {
 .sql-panel-bar {
 	display: flex;
 	align-items: center;
-	gap: 4px;
-	padding: 4px 8px;
+	gap: 6px;
+	padding: 5px 8px;
 	border-bottom: 1px solid var(--border);
 }
 
-.sql-panel-bar button {
-	padding: 2px 10px;
-}
-
-.sql-panel-toggle {
-	border: none;
-	background: none;
-}
-
-.sql-tab {
-	border-color: transparent;
-	background: none;
-	color: var(--muted);
-}
-
-.sql-tab-open {
-	border-color: var(--border);
-	color: var(--text);
-	font-weight: 600;
-}
-
 .sql-warning-count {
+	display: flex;
+	align-items: center;
+	gap: 4px;
 	color: var(--warning);
 	font-size: var(--text-xs);
 }
@@ -1359,6 +1420,17 @@ span.attribute.typed.identifier {
 	flex: 1;
 	overflow: auto;
 	padding: 8px 12px;
+}
+
+/* Something is filled in there, folded away. */
+.dot {
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	margin-left: 6px;
+	border-radius: 50%;
+	background: var(--accent);
+	vertical-align: middle;
 }
 
 .sql-warnings {
@@ -1378,29 +1450,6 @@ span.attribute.typed.identifier {
 		Consolas,
 		monospace;
 	white-space: pre;
-}
-
-/* Notation switch */
-
-.notation-switch {
-	display: flex;
-	margin-bottom: 16px;
-	border: 1px solid var(--border);
-	border-radius: var(--radius-m);
-	overflow: hidden;
-}
-
-.notation-switch button {
-	flex: 1;
-	border: none;
-	border-radius: 0;
-	background: var(--surface);
-	color: var(--muted);
-}
-
-.notation-switch .notation-current {
-	background: var(--accent);
-	color: #fff;
 }
 
 /* MCD in UML */
@@ -1671,37 +1720,10 @@ span.attribute.typed.identifier {
 .hosting-choice {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	padding: 1px;
-	border: 2px solid transparent;
+	padding: 2px;
+	border-color: transparent;
 	border-radius: 999px;
 	background: none;
-	opacity: 0.55;
-}
-
-.hosting-choice:hover,
-.hosting-current {
-	opacity: 1;
-}
-
-.hosting-current {
-	border-color: var(--accent);
-}
-
-.hosting-picker-labelled {
-	flex-direction: column;
-	align-items: stretch;
-	padding: 0;
-	border: none;
-	border-radius: 0;
-	box-shadow: none;
-}
-
-.hosting-picker-labelled .hosting-choice {
-	padding: 3px 6px;
-	border-radius: var(--radius-m);
-	font-size: var(--text-xs);
-	opacity: 1;
 }
 
 .badge-unset {
@@ -1937,18 +1959,20 @@ span.attribute.typed.identifier {
 }
 
 .choice-row button {
+	display: flex;
+	align-items: center;
+	gap: 6px;
 	padding: 3px 8px;
-	font-size: var(--text-xs);
+	font-size: var(--text-s);
 }
 
-.choice-row svg {
-	vertical-align: middle;
-	margin-right: 6px;
+.choice-row-stacked {
+	flex-direction: column;
+	gap: 2px;
 }
 
-.choice-row-current {
-	border-color: var(--accent);
-	color: var(--accent);
+.choice-row-stacked button:not([aria-pressed='true'], :hover) {
+	border-color: transparent;
 }
 
 .choice-search {
@@ -2067,7 +2091,7 @@ span.attribute.typed.identifier {
 	border-radius: 50%;
 }
 
-.color-swatch-current {
+.color-swatch[aria-pressed='true'] {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
 }
@@ -2130,11 +2154,7 @@ span.attribute.typed.identifier {
 	position: relative;
 	width: 24px;
 	height: 26px;
-	padding: 0;
-	border-radius: var(--radius-m);
 	color: var(--muted);
-	font-size: var(--text-m);
-	line-height: 1;
 }
 
 /* Beside the arrow, not on it: more specific than the dock's own placement. */
@@ -2222,8 +2242,9 @@ span.attribute.typed.identifier {
 	padding: 4px 10px;
 }
 
-.diagram-picker-open {
-	background: var(--bg);
+.header-menu-options > button[aria-current] {
+	background: var(--accent-light);
+	font-weight: 600;
 }
 
 .header-menu-name {
@@ -2238,7 +2259,7 @@ span.attribute.typed.identifier {
 	flex: 1;
 }
 
-/* In the ☰ menu, the Project's actions are a column, Export opening below its title. */
+/* In the phone's menu, the Project's actions are a column, Export opening below its title. */
 .header-menu-options .project-actions {
 	flex-direction: column;
 	align-items: stretch;
@@ -2256,6 +2277,12 @@ span.attribute.typed.identifier {
 	min-width: 0;
 }
 
+.header-menu-options .export-menu > summary {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
 .header-menu-options .export-options {
 	position: static;
 	margin-top: 4px;
@@ -2265,7 +2292,6 @@ span.attribute.typed.identifier {
 .header-icon {
 	min-width: 40px;
 	min-height: 40px;
-	font-size: var(--text-l);
 }
 
 .dock {
@@ -2307,23 +2333,21 @@ span.attribute.typed.identifier {
 	position: relative;
 	width: 52px;
 	height: 52px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
 	border-radius: 50%;
-	font-size: var(--text-xl);
 	box-shadow: var(--shadow-float);
 }
 
 .dock-button-text {
 	width: auto;
 	min-width: 52px;
+	padding: 0 12px;
 	border-radius: 999px;
 	font-size: var(--text-s);
 	font-weight: 600;
-}
-
-.dock-button-open {
-	background: var(--accent);
-	border-color: var(--accent);
-	color: #fff;
 }
 
 .dock-dot {
@@ -2369,9 +2393,6 @@ span.attribute.typed.identifier {
 .drawer-close {
 	min-width: 40px;
 	min-height: 40px;
-	border: none;
-	font-size: var(--text-xl);
-	line-height: 1;
 }
 
 .drawer-body {

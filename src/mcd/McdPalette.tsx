@@ -4,6 +4,7 @@ import { AREA_ITEM, NOTE_ITEM } from '../canvas/palette-drag';
 import { PaletteItem } from '../canvas/PaletteItem';
 import { GesturesHint } from '../canvas/GesturesHint';
 import { HelpHeading } from '../ui/HelpHeading';
+import { Segmented } from '../ui/Segmented';
 import { strings } from '../ui/strings';
 import { useProjectVersion } from '../app/project-hooks';
 import { setNotation, setTypesShown, useNotation, useTypesShown } from './notation';
@@ -18,18 +19,15 @@ export function McdPalette() {
 	return (
 		<aside className="palette">
 			<h2>{strings.mcd.notation}</h2>
-			<div className="notation-switch" role="group" aria-label={strings.mcd.notation}>
-				{(['merise', 'uml'] as const).map((value) => (
-					<button
-						key={value}
-						aria-pressed={notation === value}
-						className={notation === value ? 'notation-current' : ''}
-						onClick={() => setNotation(diagramId, value)}
-					>
-						{strings.mcd.notations[value]}
-					</button>
-				))}
-			</div>
+			<Segmented
+				label={strings.mcd.notation}
+				choices={(['merise', 'uml'] as const).map((value) => ({
+					value,
+					label: strings.mcd.notations[value]
+				}))}
+				current={notation}
+				onChoose={(value) => setNotation(diagramId, value)}
+			/>
 			{/* UML always writes the Data types. */}
 			{notation === 'merise' && (
 				<label className="panel-check">
@@ -42,18 +40,15 @@ export function McdPalette() {
 				</label>
 			)}
 			<h2>{strings.mcd.tidyDirection}</h2>
-			<div className="notation-switch" role="group" aria-label={strings.mcd.tidyDirection}>
-				{(['horizontal', 'vertical'] as const).map((value) => (
-					<button
-						key={value}
-						aria-pressed={direction === value}
-						className={direction === value ? 'notation-current' : ''}
-						onClick={() => project.setTidyDirection(diagramId, value)}
-					>
-						{strings.mcd.tidyDirections[value]}
-					</button>
-				))}
-			</div>
+			<Segmented
+				label={strings.mcd.tidyDirection}
+				choices={(['horizontal', 'vertical'] as const).map((value) => ({
+					value,
+					label: strings.mcd.tidyDirections[value]
+				}))}
+				current={direction}
+				onChoose={(value) => project.setTidyDirection(diagramId, value)}
+			/>
 			<HelpHeading title={strings.mcd.palette}>
 				<p>{strings.mcd.paletteHint}</p>
 				<GesturesHint />

@@ -20,7 +20,7 @@ export function PaletteItem({ item, children }: { item: string; children: ReactN
 	return (
 		// Not a <button>: Firefox does not drag one.
 		<div
-			className={`palette-item ${armed ? 'palette-item-armed' : ''}`}
+			className="palette-item option"
 			draggable
 			role="button"
 			tabIndex={0}

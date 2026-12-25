@@ -6,7 +6,9 @@ import { deriveMld } from '@simple-modelisation/model/sql/mld.ts';
 import { linesText, mldLines, postgresScript } from '@simple-modelisation/model/sql/postgres.ts';
 import { copyText } from '../ui/clipboard';
 import { downloadText } from '../ui/download';
+import { Icon } from '../ui/Icon';
 import { readFlag, saveFlag } from '../ui/preference';
+import { Segmented } from '../ui/Segmented';
 import { strings } from '../ui/strings';
 
 const OPEN_KEY = 'simple-modelisation:sql-panel-open';
@@ -51,25 +53,25 @@ export function SqlPanel({ diagram, embedded }: { diagram: Diagram; embedded?: b
 						aria-label={isOpen ? strings.sql.collapse : strings.sql.expand}
 						title={isOpen ? strings.sql.collapse : strings.sql.expand}
 					>
-						{isOpen ? '▾' : '▸'}
+						<Icon name={isOpen ? 'down' : 'right'} />
 					</button>
 				)}
-				{(['mld', 'sql'] as const).map((name) => (
-					<button
-						key={name}
-						className={`sql-tab ${tab === name ? 'sql-tab-open' : ''}`}
-						aria-pressed={isOpen && tab === name}
-						onClick={() => {
-							setTab(name);
-							if (!isOpen) toggle();
-						}}
-					>
-						{strings.sql.tabs[name]}
-					</button>
-				))}
+				<Segmented
+					label={strings.sql.tabsLabel}
+					choices={(['mld', 'sql'] as const).map((value) => ({
+						value,
+						label: strings.sql.tabs[value]
+					}))}
+					current={isOpen ? tab : undefined}
+					onChoose={(name) => {
+						setTab(name);
+						if (!isOpen) toggle();
+					}}
+				/>
 				{mld.warnings.length > 0 && (
 					<span className="sql-warning-count">
-						⚠ {mld.warnings.length} {strings.sql.warnings}
+						<Icon name="warning" />
+						{mld.warnings.length} {strings.sql.warnings}
 					</span>
 				)}
 				{isOpen && (
