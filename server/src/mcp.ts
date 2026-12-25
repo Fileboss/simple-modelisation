@@ -8,6 +8,7 @@ import * as Y from 'yjs';
 import { z } from 'zod';
 import type { DocumentStore } from './document-store.ts';
 import { ToolError } from './mcp-error.ts';
+import { strict } from './mcp-schema.ts';
 import { describeDiagram, describeProject, exportDiagrams, mcdSql } from './mcp-views.ts';
 import { registerBatchTool } from './mcp-batch.ts';
 import { registerWriteTools } from './mcp-write.ts';
@@ -35,6 +36,31 @@ type Options = {
 	clientIp: (request: IncomingMessage) => string;
 };
 
+/** What a client tells its agent of this server, once, before any tool. */
+const INSTRUCTIONS = `Reads and edits the Diagrams of a Shared Project of simple-modelisation, given its Share link; people who have it open see each change live.
+Start with get_project, then get_diagram for the Diagram you work on: it gives every element's id, name, place and size.
+Elements are named by id or exact name; use the id when several share a name.
+To build a Diagram or make many changes, prefer one batch to many calls. Then call layout_diagram, and move_elements for what it got wrong. On a Diagram people arranged by hand, move only what you need: layout_diagram moves everything.`;
+
+/**
+ * What a client may assume of a tool, from the verb its name starts with; hints
+ * at MCP's defaults are left out (it writes, it may destroy, twice is not once).
+ * As MCP has it, only a tool that adds and changes nothing else is not destructive.
+ */
+export function hintsOf(name: string) {
+	const verb = name.split('_')[0];
+	const isOneOf = (...verbs: string[]) => verbs.includes(verb);
+	return {
+		openWorldHint: false,
+		...(isOneOf('get', 'export') && { readOnlyHint: true }),
+		...(isOneOf('add', 'connect', 'duplicate') && { destructiveHint: false }),
+		...(isOneOf('set', 'rename', 'delete', 'remove') && { idempotentHint: true })
+	};
+}
+
+/** The id of the Project a Share link or an id names; undefined for anything else. */
+export const projectId = (reference: string) => UUID_IN.exec(reference.toLowerCase())?.[0];
+
 export type ProjectAccess = {
 	/** Reads a Shared Project; the document stays loaded for the next call. */
 	read<T>(reference: string, use: (project: ProjectDocument) => T): Promise<T>;
@@ -52,9 +78,7 @@ export type ProjectAccess = {
 	): Promise<T>;
 };
 
-export const projectArgument = z
-	.string()
-	.describe('The Share link of a Shared Project (https://…/s/<id>) or its id.');
+export const projectArgument = z.string().describe('Its Share link (https://…/s/<id>) or id.');
 
 /**
  * The MCP endpoint (Streamable HTTP, stateless): AI agents read and edit
@@ -62,12 +86,12 @@ export const projectArgument = z
  * synced document, so open browsers see their edits live.
  */
 export function createMcpHandler(options: Options) {
-	const { instance, store, log, maxRequestsPerMinute, maxDocumentBytes, maxDocuments, clientIp } =
-		options;
+	const { instance, store, log, maxRequestsPerMinute, maxDocumentBytes, maxDocuments } = options;
+	const { clientIp } = options;
 	const requests = new Map<string, number[]>();
 
 	const open = async (reference: string) => {
-		const id = UUID_IN.exec(reference.toLowerCase())?.[0];
+		const id = projectId(reference);
 		if (!id) throw new ToolError('Not a Share link or Project id.');
 		// Only Shared Projects that exist: an agent never creates one by naming it.
 		if (!instance.documents.has(id) && !store.has(id)) {
@@ -167,18 +191,25 @@ export function createMcpHandler(options: Options) {
 	};
 
 	const createServer = () => {
-		const server = new McpServer({ name: 'simple-modelisation', version: VERSION });
-		const tool: RegisterTool = (name, description, inputSchema, run) =>
-			server.registerTool(name, { description, inputSchema }, (async (args: never) => {
-				try {
-					const result = await run(args);
-					if (result instanceof ToolContent) return { content: result.content };
-					return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
-				} catch (error) {
-					if (!(error instanceof ToolError)) throw error;
-					return { isError: true, content: [{ type: 'text', text: error.message }] };
-				}
-			}) as never);
+		const server = new McpServer(
+			{ name: 'simple-modelisation', version: VERSION },
+			{ instructions: INSTRUCTIONS }
+		);
+		const tool: RegisterTool = (name, description, shape, run) =>
+			server.registerTool(
+				name,
+				{ description, inputSchema: strict(shape), annotations: hintsOf(name) },
+				(async (args: never) => {
+					try {
+						const result = await run(args);
+						if (result instanceof ToolContent) return { content: result.content };
+						return { content: [{ type: 'text', text: JSON.stringify(result) }] };
+					} catch (error) {
+						if (!(error instanceof ToolError)) throw error;
+						return { isError: true, content: [{ type: 'text', text: error.message }] };
+					}
+				}) as never
+			);
 
 		tool(
 			'get_project',
@@ -188,13 +219,13 @@ export function createMcpHandler(options: Options) {
 		);
 		tool(
 			'get_diagram',
-			'The elements of a Diagram with their ids: Components and Connections, or Entities, Attributes and Associations with their Cardinalities, and Views with their query, scanned columns and what they read; its Notes, Zones or Areas.',
+			'The elements of a Diagram with their ids: Components and Connections, or Entities, Attributes and Associations with their Cardinalities, and Views with their query, scanned columns and what they read; its Notes, Zones or Areas. A field that is null, false or empty is left out, and an end is a name, or an id where several elements share it.',
 			{ project: projectArgument, diagram: z.string().describe('Diagram id or exact name.') },
 			({ project, diagram }) => access.read(project, (p) => describeDiagram(p, diagram))
 		);
 		tool(
 			'export_project',
-			"The whole Project as the app's JSON file (Export, Project (JSON)): a copy the user can import back.",
+			"The whole Project as the app's JSON file (Export, Project (JSON)): a copy the user can import back. Large, and with more than its Diagrams show: to read them, get_diagram.",
 			{ project: projectArgument },
 			({ project }) => access.read(project, (p) => p.toFile())
 		);
@@ -206,7 +237,7 @@ export function createMcpHandler(options: Options) {
 		);
 		tool(
 			'export_diagram',
-			'A Diagram drawn as an SVG image (plain shapes on white: opens in browsers, on GitHub, in design tools and slides); without a diagram, every Diagram of the Project. Diagrams with nothing in them are not drawn.',
+			`A Diagram drawn as an SVG image (plain shapes on white: opens in browsers, on GitHub, in design tools and slides); without a diagram, every Diagram of the Project. Diagrams with nothing in them are not drawn.`,
 			{
 				project: projectArgument,
 				diagram: z.string().optional().describe('Diagram id or exact name; omit for all.'),
@@ -271,7 +302,17 @@ export function createMcpHandler(options: Options) {
 		}
 		if (recent.length >= maxRequestsPerMinute) {
 			log(`refused mcp rate limit: ${ip}`);
-			response.writeHead(429).end();
+			const seconds = Math.max(1, Math.ceil((recent[0] + 60_000 - Date.now()) / 1000));
+			response.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': seconds }).end(
+				JSON.stringify({
+					jsonrpc: '2.0',
+					id: null,
+					error: {
+						code: -32000,
+						message: `Too many requests: ${maxRequestsPerMinute} a minute at most. Try again in ${seconds} s; batch makes many changes in one.`
+					}
+				})
+			);
 			return;
 		}
 		requests.set(ip, [...recent, Date.now()]);

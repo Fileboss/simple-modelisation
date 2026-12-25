@@ -1,6 +1,7 @@
 import { HocuspocusProvider } from '@hocuspocus/provider';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { DATA_TYPE_KINDS, dataType } from '@simple-modelisation/model/data-types.ts';
 import { anyOverlap, estimatedSize } from '@simple-modelisation/model/layout.ts';
 import { ProjectDocument } from '@simple-modelisation/model/project.ts';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -8,16 +9,19 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
-import { parseDataType, SLOT } from './mcp-write.ts';
+import { dataTypeText, parseDataType } from './mcp-data-types.ts';
+import { SLOT } from './mcp-write.ts';
 import { SYNC_PATH } from './protocol.ts';
-import { startSyncServer, type SyncServer } from './sync-server.ts';
+import { startSyncServer, type SyncServer, type SyncServerOptions } from './sync-server.ts';
 
 const cleanups: (() => unknown)[] = [];
 afterEach(async () => {
 	for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 });
 
-async function setup(options: { maxDocumentBytes?: number } = {}) {
+async function setup(
+	options: Pick<SyncServerOptions, 'maxDocumentBytes' | 'maxMcpRequestsPerMinute'> = {}
+) {
 	const dataDir = mkdtempSync(path.join(tmpdir(), 'mcp-test-'));
 	cleanups.push(() => rmSync(dataDir, { recursive: true, force: true }));
 	// On the address the tests connect to: a port free on every address may be another
@@ -92,7 +96,11 @@ describe('MCP endpoint', () => {
 		await act('set_connection', { connection: kdp, label: 'nightly', flow: 'read' });
 		const read = async () =>
 			(await act('get_diagram')).connections.map(
-				(c: { to: string; label: string; flow: string | null }) => [c.to, c.label, c.flow]
+				(c: { to: string; label: string; flow: string | null }) => [
+					c.to,
+					c.label ?? '',
+					c.flow ?? null
+				]
 			);
 		expect(await read()).toEqual([
 			['material', '', 'read-write'],
@@ -121,8 +129,8 @@ describe('MCP endpoint', () => {
 		const { id: reads } = await act('connect_components', { from: 'Printer', to: 'Orders' });
 		const read = async () =>
 			(await act('get_diagram')).connections.map((c: { flow: string | null; async: boolean }) => [
-				c.flow,
-				c.async
+				c.flow ?? null,
+				c.async ?? false
 			]);
 		expect(await read()).toEqual([
 			['write', true],
@@ -142,7 +150,7 @@ describe('MCP endpoint', () => {
 		expect(project).toMatchObject({
 			name: 'Shop',
 			diagrams: [
-				{ name: 'Architecture', kind: 'system design' },
+				{ name: 'Architecture', kind: 'system' },
 				{ name: 'Data', kind: 'mcd' }
 			]
 		});
@@ -333,8 +341,7 @@ describe('MCP endpoint', () => {
 				id: note,
 				text: 'Syncs every night at 2 a.m.',
 				color: 'pink',
-				width: 180,
-				zone: null
+				width: 180
 			})
 		]);
 		const unknown = await act('set_note', { note: 'nope', text: 'x' });
@@ -419,7 +426,7 @@ describe('MCP endpoint', () => {
 		]);
 		await act('set_component', { component: 'Mailer', type: 'service' });
 		await act('set_component', { component: 'Mailer', type: 'job' });
-		expect((await kinds())[0]).toEqual(['Mailer', null]);
+		expect((await kinds())[0]).toEqual(['Mailer', undefined]);
 	});
 
 	it("gives Components their Zone's Provider unless they have their own", async () => {
@@ -439,7 +446,7 @@ describe('MCP endpoint', () => {
 						name: string;
 						provider: string | null;
 						provider_from: { name: string } | null;
-					}) => [c.name, c.provider, c.provider_from?.name ?? null]
+					}) => [c.name, c.provider ?? null, c.provider_from?.name ?? null]
 				)
 			};
 		};
@@ -476,15 +483,14 @@ describe('MCP endpoint', () => {
 			const ssd = diagram.components.find((c: { id: string }) => c.id === data);
 			return { ssd, connections: diagram.connections };
 		};
-		expect((await read()).ssd).toMatchObject({
+		const { ssd } = await read();
+		expect(ssd).toMatchObject({
 			name: 'SSD',
 			type: 'disk',
-			skin: null,
-			hosting: null,
 			provider: 'hetzner',
-			disk_kind: 'ssd',
-			zone: null
+			disk_kind: 'ssd'
 		});
+		for (const field of ['skin', 'hosting', 'zone']) expect(ssd).not.toHaveProperty(field);
 		expect((await read()).connections).toMatchObject([{ from: 'API', to: 'SSD', label: 'files' }]);
 
 		await act('set_component', { component: data, zone: 'Server' });
@@ -496,7 +502,7 @@ describe('MCP endpoint', () => {
 		});
 		expect((await read()).ssd.zone).toMatchObject({ name: 'Server' });
 		await act('set_component', { component: data, zone: 'none' });
-		expect((await read()).ssd.zone).toBeNull();
+		expect((await read()).ssd.zone).toBeUndefined();
 
 		const both = await act('set_component', { component: data, x: 0, zone: 'Missing' });
 		expect(both.error).toBe('Give a position or a zone, not both.');
@@ -516,7 +522,10 @@ describe('MCP endpoint', () => {
 		await act('add_component', { type: 'database', name: 'DB', skin: 'postgresql' });
 		await act('connect_components', { from: 'API', to: 'DB', label: 'SQL' });
 
-		const one = await client.callTool({ name: 'export_diagram', arguments: at });
+		const one = await client.callTool({
+			name: 'export_diagram',
+			arguments: { ...at }
+		});
 		const [note, image] = one.content as [
 			{ text: string },
 			{ resource: { mimeType: string; text: string } }
@@ -527,7 +536,10 @@ describe('MCP endpoint', () => {
 		expect(image.resource.text).toContain('>SQL</text>');
 		expect(image.resource.text).not.toContain('foreignObject');
 
-		const all = await client.callTool({ name: 'export_diagram', arguments: { project: id } });
+		const all = await client.callTool({
+			name: 'export_diagram',
+			arguments: { project: id }
+		});
 		expect((all.content as { text?: string }[])[0].text).toBe(
 			'Architecture drawn as SVG. Empty, not drawn: Data.'
 		);
@@ -548,7 +560,10 @@ describe('MCP endpoint', () => {
 			name: 'API'
 		});
 		const images = async (args: Record<string, unknown>) => {
-			const result = await client.callTool({ name: 'export_diagram', arguments: args });
+			const result = await client.callTool({
+				name: 'export_diagram',
+				arguments: { ...args }
+			});
 			return (result.content as { resource?: { text: string } }[])
 				.slice(1)
 				.map((c) => c.resource!.text);
@@ -744,8 +759,9 @@ describe('MCP endpoint', () => {
 		const { associations } = await act('get_diagram');
 		expect(associations[0].legs).toMatchObject([
 			{ entity: 'Line', cardinality: '1,1', relative: true },
-			{ entity: 'Order', cardinality: '0,n', relative: false }
+			{ entity: 'Order', cardinality: '0,n' }
 		]);
+		expect(associations[0].legs[1]).not.toHaveProperty('relative');
 		const { mld } = await act('get_mcd_sql');
 		expect(mld).toContain('line = (#order_id, number INTEGER);');
 	});
@@ -827,7 +843,29 @@ describe('MCP helpers', () => {
 		for (const text of ['json', 'JSONB']) expect(parseDataType(text)).toEqual({ kind: 'json' });
 		for (const text of ['blob', 'bytea', 'Binary'])
 			expect(parseDataType(text)).toEqual({ kind: 'blob' });
-		expect(() => parseDataType('money')).toThrow('Unknown Data type "money".');
+		for (const [text, kind] of [
+			['int', 'integer'],
+			['INT8', 'bigint'],
+			['bool', 'boolean'],
+			['string', 'text']
+		]) {
+			expect(parseDataType(text)).toEqual({ kind });
+		}
+		// A size where there is none to give is not forgotten in silence.
+		for (const text of ['money', 'float', 'integer(5)', 'text(1,2)', 'constructor', '']) {
+			expect(() => parseDataType(text)).toThrow(
+				`Unknown Data type "${text}". Use integer, bigint, decimal(p,s), text, `
+			);
+		}
+	});
+
+	it('writes every Data type as it reads it', () => {
+		for (const kind of DATA_TYPE_KINDS) {
+			const type = dataType(kind);
+			expect(parseDataType(dataTypeText(type))).toEqual(type);
+		}
+		expect(dataTypeText({ kind: 'decimal', precision: 8, scale: 0 })).toBe('decimal(8,0)');
+		expect(dataTypeText({ kind: 'varchar', length: 120 })).toBe('text(120)');
 	});
 });
 
@@ -836,8 +874,8 @@ describe('MCP move_elements', () => {
 		const { client, id } = await setup();
 		const at = { project: id, diagram: 'Architecture' };
 		const act = on(client, at);
-		await act('add_component', { type: 'service', name: 'API', x: 0, y: 0 });
-		await act('add_component', { type: 'database', name: 'DB', x: 400, y: 0 });
+		await act('add_component', { type: 'service', name: 'API' });
+		await act('add_component', { type: 'database', name: 'DB' });
 		const before = await act('get_diagram');
 		const api = before.components.find((c: { name: string }) => c.name === 'API');
 		expect(api).toMatchObject({
@@ -869,8 +907,10 @@ describe('MCP move_elements', () => {
 			const { client, id } = await setup();
 			const at = { project: id, diagram: 'Architecture' };
 			const act = on(client, at);
-			await act('add_zone', { name: 'Cloud', x: 0, y: 0, width: 800, height: 600 });
-			await act('add_zone', { name: 'VPC', x: 40, y: 60, width: 400, height: 300 });
+			await act('add_zone', { name: 'Cloud' });
+			await act('set_zone', { zone: 'Cloud', x: 0, y: 0, width: 800, height: 600 });
+			await act('add_zone', { name: 'VPC', zone: 'Cloud' });
+			await act('set_zone', { zone: 'VPC', x: 40, y: 60, width: 400, height: 300 });
 			await act('add_component', { type: 'service', name: 'API', zone: 'VPC' });
 			const before = await act('get_diagram');
 			const api = before.components[0];
@@ -1028,7 +1068,7 @@ describe('MCP set_attribute and remove_attribute', () => {
 			attribute: 'id',
 			type: 'money'
 		});
-		expect(type.error).toBe('Unknown Data type "money".');
+		expect(type.error).toMatch(/^Unknown Data type "money"\. Use integer, /);
 		const nullIdentifier = await act('set_attribute', {
 			element: 'Customer',
 			attribute: 'id',
@@ -1148,7 +1188,7 @@ describe('MCP batch', () => {
 			]
 		});
 		expect(forward.error).toBe(
-			'Operation 1 (add_entity): { "$ref": 2 } names no earlier operation: use 1 to 0.'
+			'Operation 1 (add_entity): { "$ref": 2 } names no earlier operation: there is none before the first.\nNothing of this batch was applied.'
 		);
 		const noId = await call(client, 'batch', {
 			project: id,
@@ -1158,7 +1198,9 @@ describe('MCP batch', () => {
 				{ tool: 'add_entity', args: { diagram: 'Data', name: { $ref: 2 } } }
 			]
 		});
-		expect(noId.error).toBe('Operation 3 (add_entity): Operation 2 returned no id to refer to.');
+		expect(noId.error).toBe(
+			'Operation 3 (add_entity): Operation 2 returned no id to refer to.\nNothing of this batch was applied, what its earlier operations added included.'
+		);
 		for (const tool of ['batch', 'get_diagram', 'export_project']) {
 			const refused = await call(client, 'batch', {
 				project: id,
@@ -1322,7 +1364,7 @@ describe('MCP constraints', () => {
 		expect(key.error).toMatch(/^A foreign key name is/);
 		const read = await act('get_diagram');
 		expect(read.entities.map((e: { name: string }) => e.name)).toEqual(['Product', 'Other']);
-		expect(read.entities[0].comment).toBeNull();
+		expect(read.entities[0]).not.toHaveProperty('comment');
 		expect(read.entities[0].attributes.map((a: { name: string }) => a.name)).toContain('a');
 		expect(read.inheritances).toEqual([]);
 	});
@@ -1428,12 +1470,10 @@ describe('MCP set_component', () => {
 			hosting: 'none',
 			provider: 'none'
 		});
-		expect(await read(client, id, 'Api')).toMatchObject({
-			skin: null,
-			runtime: null,
-			hosting: null,
-			provider: null
-		});
+		const cleared = await read(client, id, 'Api');
+		for (const field of ['skin', 'runtime', 'hosting', 'provider']) {
+			expect(cleared).not.toHaveProperty(field);
+		}
 	});
 
 	it('adds a Job with its Runtime, and says a Runtime is no Skin', async () => {
@@ -1464,7 +1504,9 @@ describe('MCP set_component', () => {
 		const set = (args: object) => refused('set_component', { component: 'Api', ...args });
 		expect(await set({ skin: 'django' })).toBe('Django runs on python.');
 		expect(await set({ skin: 'stripe' })).toMatch(/^Stripe takes no runtime/);
-		expect(await read(client, id, 'Api')).toMatchObject({ skin: null, runtime: 'java' });
+		const unchanged = await read(client, id, 'Api');
+		expect(unchanged).toMatchObject({ runtime: 'java' });
+		expect(unchanged).not.toHaveProperty('skin');
 		expect(await set({ skin: 'stripe', runtime: 'none' })).toBeUndefined();
 		expect(await set({ skin: 'spring-boot', runtime: 'java' })).toBeUndefined();
 		expect(await set({ runtime: 'go' })).toBe(
@@ -1500,7 +1542,9 @@ describe('MCP set_component', () => {
 		expect(await refused({ disk_kind: 'ssd' })).toBe('Only a disk has a disk_kind.');
 		expect(await refused({ type: 'database', skin: 'nextjs' })).toMatch(/^No "nextjs" Skin for a/);
 		expect(await refused({ type: 'disk', zone: 'Nowhere', disk_kind: 'ssd' })).toMatch(/Nowhere/);
-		expect(await read(client, id, 'Api')).toMatchObject({ type: 'service', skin: null });
+		const unchanged = await read(client, id, 'Api');
+		expect(unchanged).toMatchObject({ type: 'service' });
+		expect(unchanged).not.toHaveProperty('skin');
 		// Clearing what a type never has is harmless.
 		const cleared = await call(client, 'set_component', {
 			...at(id),
@@ -1568,7 +1612,7 @@ describe('MCP set_component', () => {
 				x: zone.x + zone.width - width + 10,
 				y: zone.y + 60
 			});
-			expect((await read(client, id, long)).zone).toBeNull();
+			expect((await read(client, id, long)).zone).toBeUndefined();
 		};
 		await call(client, 'add_component', { ...at(id), type: 'service', name: 'Api', zone: 'VPC' });
 		await place();
@@ -1576,16 +1620,16 @@ describe('MCP set_component', () => {
 		expect((await read(client, id, 'Api')).zone.name).toBe('VPC');
 		await place();
 		await call(client, 'set_component', { ...at(id), component: long, name: 'Api', zone: 'none' });
-		expect((await read(client, id, 'Api')).zone).toBeNull();
+		expect((await read(client, id, 'Api')).zone).toBeUndefined();
 	});
 
 	it('refuses a call that changes nothing, a misnamed field included', async () => {
 		const { client, id } = await setup();
 		await call(client, 'add_component', { ...at(id), type: 'disk', name: 'SSD' });
-		for (const args of [{}, { kind: 'ssd' }]) {
-			const refused = await call(client, 'set_component', { ...at(id), component: 'SSD', ...args });
-			expect(refused.error).toMatch(/^Give what to change: type, name/);
-		}
+		const set = (args: object) =>
+			call(client, 'set_component', { ...at(id), component: 'SSD', ...args });
+		expect((await set({})).error).toMatch(/^Give what to change: type, name/);
+		expect((await set({ kind: 'ssd' })).error).toMatch(/Unknown argument "kind"/);
 	});
 });
 
@@ -1613,7 +1657,9 @@ describe('MCP Areas', () => {
 			expect(e.y + e.height).toBeLessThan(areas[0].y + areas[0].height);
 		}
 		await call(client, 'set_area', { ...at(id), area: 'Sales', label: '', color: 'teal', x: 7 });
-		expect(await area(client, id)).toEqual({ ...areas[0], label: '', color: 'teal', x: 7 });
+		const changed = await area(client, id);
+		expect(changed).not.toHaveProperty('label');
+		expect({ ...changed, label: 'Sales' }).toEqual({ ...areas[0], color: 'teal', x: 7 });
 		await call(client, 'move_elements', {
 			...at(id),
 			moves: [{ element: added.id, x: 1, y: 2 }]
@@ -1688,7 +1734,7 @@ describe('MCP label_position', () => {
 		await act('set_connection', { connection, label: 'POST' });
 		expect(await position()).toBe(0.75);
 		await act('set_connection', { connection, label_position: null });
-		expect(await position()).toBeNull();
+		expect(await position()).toBeUndefined();
 		for (const bad of [-0.1, 1.5, 'middle']) {
 			const result = (await client
 				.callTool({
@@ -1698,7 +1744,7 @@ describe('MCP label_position', () => {
 				.catch(() => ({ isError: true }))) as { isError?: boolean };
 			expect(result.isError).toBe(true);
 		}
-		expect(await position()).toBeNull();
+		expect(await position()).toBeUndefined();
 	});
 });
 
@@ -1717,7 +1763,12 @@ describe('MCP Anchors', () => {
 			label: 'GET',
 			from_anchor: 'top-left'
 		});
-		const read = async () => (await act('get_diagram')).connections[0];
+		// An automatic Anchor is left out of the read.
+		const read = async () => ({
+			from_anchor: null,
+			to_anchor: null,
+			...(await act('get_diagram')).connections[0]
+		});
 		const set = (args: object) => act('set_connection', { connection, ...args });
 		expect(await read()).toMatchObject({ from_anchor: 'top-left', to_anchor: null });
 		await set({ to_anchor: 'bottom' });
@@ -1809,7 +1860,6 @@ describe('MCP Views', () => {
 		expect(view).toMatchObject({
 			id: added.id,
 			name: 'customer_names',
-			materialized: false,
 			comment: 'All of them',
 			columns: ['id', 'label'],
 			reads: [{ name: 'Customer' }]
@@ -1833,14 +1883,16 @@ describe('MCP Views', () => {
 		expect((await views(client, id))[0]).toMatchObject({
 			name: 'orders_view',
 			materialized: true,
-			comment: null,
 			columns: ['*'],
 			reads: [{ name: 'Order' }]
 		});
 		expect((await call(client, 'get_mcd_sql', at(id))).sql).toContain(
 			'CREATE MATERIALIZED VIEW orders_view AS'
 		);
-		const svg = await client.callTool({ name: 'export_diagram', arguments: at(id) });
+		const svg = await client.callTool({
+			name: 'export_diagram',
+			arguments: { ...at(id) }
+		});
 		expect(JSON.stringify(svg)).toContain('MATERIALIZED VIEW');
 
 		await call(client, 'rename_element', { ...at(id), element: 'orders_view', name: 'v' });
@@ -1848,7 +1900,7 @@ describe('MCP Views', () => {
 		await call(client, 'move_elements', { ...at(id), moves: [{ element: 'v', x: 5, y: 6 }] });
 		expect((await views(client, id))[0]).toMatchObject({ name: 'v', x: 5, y: 6 });
 		await call(client, 'delete_elements', { ...at(id), elements: ['Order'] });
-		expect((await views(client, id))[0].reads).toEqual([]);
+		expect((await views(client, id))[0]).not.toHaveProperty('reads');
 		await call(client, 'delete_elements', { ...at(id), elements: ['v'] });
 		expect(await views(client, id)).toEqual([]);
 	});
@@ -1899,5 +1951,312 @@ describe('MCP Views', () => {
 		expect((await views(client, id))[0].reads).toEqual([
 			{ id: result.results[0].id, name: 'Customer' }
 		]);
+	});
+});
+
+describe('MCP arguments', () => {
+	it('refuses an argument it does not know, at any depth, and writes nothing', async () => {
+		const { client, id } = await setup();
+		const data = { project: id, diagram: 'Data' };
+		await call(client, 'add_entity', { ...data, name: 'Order' });
+		await call(client, 'add_entity', { ...data, name: 'Customer' });
+		const refusals: [string, object, string][] = [
+			['add_component', { diagram: 'Architecture', type: 'service', name: 'A', x: 1 }, '"x"'],
+			['add_entity', { name: 'A', attributes: [{ name: 'a', nullable: true }] }, '"nullable"'],
+			['add_attribute', { element: 'Order', attribute: { name: 'a', types: 'x' } }, '"types"'],
+			['move_elements', { moves: [{ element: 'Order', x: 1, left: 2 }] }, '"left"'],
+			[
+				'add_association',
+				{
+					name: 'places',
+					from: { entity: 'Order', cardinality: '1,1' },
+					to: { entity: 'Customer', cardinality: '0,n' },
+					attributes: [{ name: 'at', identifier: true }]
+				},
+				'"identifier"'
+			]
+		];
+		const before = await call(client, 'export_project', { project: id });
+		for (const [tool, args, key] of refusals) {
+			const alone = await call(client, tool, { ...data, ...args });
+			expect(alone.error, tool).toContain(`Unknown argument ${key}. Accepted: `);
+			const batch = await call(client, 'batch', {
+				project: id,
+				operations: [{ tool, args: { diagram: 'Data', ...args } }]
+			});
+			expect(batch.error, tool).toContain(`Unknown argument ${key}. Accepted: `);
+		}
+		const misnamed = await call(client, 'batch', {
+			project: id,
+			operations: [{ tool: 'add_entity', arguments: { ...data, name: 'A' } }]
+		});
+		expect(misnamed.error).toContain('Unknown argument "arguments". Accepted: tool, args');
+		expect(await call(client, 'export_project', { project: id })).toEqual(before);
+	});
+
+	it('takes the project of a batch again in an operation, not another one', async () => {
+		const { client, id } = await setup();
+		const add = (project: string) =>
+			call(client, 'batch', {
+				project: id,
+				operations: [{ tool: 'add_entity', args: { project, diagram: 'Data', name: 'Order' } }]
+			});
+		expect((await add(id)).results).toHaveLength(1);
+		expect((await add(`https://example.test/s/${id}`)).results).toHaveLength(1);
+		expect((await add(crypto.randomUUID())).error).toMatch(
+			/^Operation 1 \(add_entity\): Every operation is on the project given to batch\./
+		);
+	});
+
+	it('refuses a call that gives nothing to change', async () => {
+		const { client, id } = await setup();
+		const data = on(client, { project: id, diagram: 'Data' });
+		const system = on(client, { project: id, diagram: 'Architecture' });
+		await system('add_zone', { name: 'VPC' });
+		await data('add_entity', { name: 'Order' });
+		await data('add_association', {
+			name: 'follows',
+			from: { entity: 'Order', cardinality: '0,1' },
+			to: { entity: 'Order', cardinality: '0,n' }
+		});
+		const refused = [
+			await system('set_zone', { zone: 'VPC' }),
+			await data('set_entity', { element: 'Order' }),
+			await data('set_attribute', { element: 'Order', attribute: 'id' }),
+			await data('set_cardinality', { association: 'follows', entity: 'Order' })
+		];
+		for (const { error } of refused) expect(error).toMatch(/^Give what to change: /);
+		// An empty name is not a way to give nothing.
+		await system('add_component', { type: 'service', name: 'API', skin: 'nextjs' });
+		const empty = [
+			await system('set_component', { component: 'API', skin: '' }),
+			await system('add_component', { type: 'service', name: 'B', zone: '' }),
+			await system('add_note', { text: 'B', near: '' }),
+			await system('rename_element', { element: '', name: 'B' })
+		];
+		for (const { error } of empty) expect(error).toMatch(/Too small|>=1/);
+	});
+
+	it('renames an Entity or an Association with set_entity', async () => {
+		const { client, id } = await setup();
+		const act = on(client, { project: id, diagram: 'Data' });
+		await act('add_entity', { name: 'Order' });
+		await act('add_association', {
+			name: 'follows',
+			from: { entity: 'Order', cardinality: '0,1' },
+			to: { entity: 'Order', cardinality: '0,n' }
+		});
+		await act('set_entity', { element: 'Order', name: 'Purchase', comment: 'What was bought' });
+		await act('set_entity', { element: 'follows', name: 'comes after' });
+		const { entities, associations } = await act('get_diagram');
+		expect(entities).toMatchObject([{ name: 'Purchase', comment: 'What was bought' }]);
+		expect(associations).toMatchObject([{ name: 'comes after' }]);
+	});
+
+	it('refuses a new Attribute that is optional and in the Identifier, or auto-increment', async () => {
+		const { client, id } = await setup();
+		const act = on(client, { project: id, diagram: 'Data' });
+		await act('add_entity', { name: 'Order' });
+		const key = { name: 'a', identifier: true, optional: true };
+		const serial = { name: 'a', type: 'serial', optional: true };
+		const errors = async (attribute: object) => [
+			(await act('add_attribute', { element: 'Order', attribute })).error,
+			(await act('add_entity', { name: 'X', attributes: [attribute] })).error
+		];
+		const never = 'never accepts NULL.';
+		expect(await errors(key)).toEqual(Array(2).fill(`An Identifier ${never}`));
+		expect(await errors(serial)).toEqual(
+			Array(2).fill(`An auto-increment (serial) Attribute ${never}`)
+		);
+		expect((await act('get_diagram')).entities).toHaveLength(1);
+	});
+});
+
+describe('MCP get_diagram', () => {
+	const raw = async (client: Client, args: object) => {
+		const result = await client.callTool({ name: 'get_diagram', arguments: { ...args } });
+		return (result.content as { text: string }[])[0].text;
+	};
+
+	it('answers without indentation nor empty fields, the lists of elements always there', async () => {
+		const { client, id } = await setup();
+		const at = { project: id, diagram: 'Data' };
+		await call(client, 'add_entity', {
+			...at,
+			name: 'Order',
+			attributes: [{ name: 'price', type: 'decimal(8,2)', identifier: true }, { name: 'note' }]
+		});
+		const text = await raw(client, at);
+		expect(text).not.toMatch(/\n|null|false|""/);
+		const { entities, views, areas } = JSON.parse(text);
+		expect([views, areas]).toEqual([[], []]);
+		expect(entities[0].attributes).toEqual([
+			{ id: expect.any(String), name: 'price', identifier: true, type: 'decimal(8,2)' },
+			{ id: expect.any(String), name: 'note', type: 'text' }
+		]);
+		// At the origin, 0 is a place, not an empty field.
+		expect(entities[0]).toMatchObject({ x: 0, y: 0 });
+	});
+
+	it('names an end by its id where several elements share its name', async () => {
+		const { client, id } = await setup();
+		const act = on(client, { project: id, diagram: 'Architecture' });
+		const { id: first } = await act('add_component', { type: 'service', name: 'API' });
+		const { id: second } = await act('add_component', { type: 'service', name: 'API' });
+		await act('add_component', { type: 'database', name: 'DB' });
+		await act('connect_components', { from: second, to: 'DB' });
+		expect((await act('get_diagram')).connections).toMatchObject([{ from: second, to: 'DB' }]);
+
+		const data = on(client, { project: id, diagram: 'Data' });
+		const { id: tag } = await data('add_entity', { name: 'Tag' });
+		await data('add_entity', { name: 'Tag' });
+		await data('add_entity', { name: 'Post' });
+		await data('add_association', {
+			name: 'has',
+			from: { entity: 'Post', cardinality: '0,n' },
+			to: { entity: tag, cardinality: '0,n' }
+		});
+		await data('set_inheritance', { entity: tag, parent: 'Post' });
+		const { associations, inheritances } = await data('get_diagram');
+		expect(associations[0].legs.map((l: { entity: string }) => l.entity)).toEqual(['Post', tag]);
+		expect(inheritances).toMatchObject([{ parent: 'Post', children: [tag] }]);
+
+		await act('set_component', { component: first, name: 'Admin API' });
+		expect((await act('get_diagram')).connections).toMatchObject([{ from: 'API', to: 'DB' }]);
+	});
+});
+
+describe('MCP add_note near', () => {
+	type Box = { id: string; name: string; x: number; y: number; width: number; height: number };
+	/** The empty space between two boxes, in a straight line. */
+	const between = (a: Box, b: Box) =>
+		Math.hypot(
+			Math.max(a.x - (b.x + b.width), b.x - (a.x + a.width), 0),
+			Math.max(a.y - (b.y + b.height), b.y - (a.y + a.height), 0)
+		);
+	const nearest = (note: Box, boxes: Box[]) =>
+		[...boxes].sort((a, b) => between(note, a) - between(note, b))[0];
+
+	it.each(['A short one', 'A long one, '.repeat(20)])(
+		'lands beside its element among others, and stays there through a layout: %s',
+		async (text) => {
+			const { client, id } = await setup();
+			const act = on(client, { project: id, diagram: 'Architecture' });
+			const names = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+			for (const name of names) await act('add_component', { type: 'service', name });
+			for (const to of names.slice(1)) await act('connect_components', { from: 'A', to });
+			await act('add_note', { text, near: 'B' });
+			const read = async () => {
+				const { notes, components } = await act('get_diagram');
+				const b = components.find((c: Box) => c.name === 'B');
+				return { nearest: nearest(notes[0], components).name, far: between(notes[0], b) };
+			};
+			const added = await read();
+			expect(added.nearest).toBe('B');
+			expect(added.far).toBeGreaterThan(0);
+			await act('layout_diagram');
+			expect((await read()).far).toBeGreaterThan(0);
+			expect((await read()).far).toBeLessThanOrEqual(added.far + 100);
+		}
+	);
+
+	it('goes to the side where no other element is nearer, however crowded the others', async () => {
+		const { client, id } = await setup();
+		const act = on(client, { project: id, diagram: 'Architecture' });
+		const places = { B: [0, 0], Right: [300, 0], Under: [0, 150], Over: [0, -150] };
+		for (const [name, [x, y]] of Object.entries(places)) {
+			await act('add_component', { type: 'service', name });
+			await act('set_component', { component: name, x, y });
+		}
+		await act('add_note', { text: 'About B', near: 'B' });
+		const { notes, components } = await act('get_diagram');
+		expect(nearest(notes[0], components).name).toBe('B');
+		expect(notes[0].x).toBeLessThan(0);
+	});
+
+	it('stays in the Zone of its element, which grows for it alone', async () => {
+		const { client, id } = await setup();
+		const act = on(client, { project: id, diagram: 'Architecture' });
+		await act('add_zone', { name: 'VPC' });
+		for (const name of ['A', 'B', 'C']) {
+			await act('add_component', { type: 'service', name, zone: 'VPC' });
+		}
+		await act('add_component', { type: 'service', name: 'Outside' });
+		await act('add_note', { text: 'About C, '.repeat(12), near: 'C' });
+		await act('add_note', { text: 'About the VPC', near: 'VPC' });
+		const { notes, components } = await act('get_diagram');
+		expect(notes[0].zone).toMatchObject({ name: 'VPC' });
+		expect(nearest(notes[0], components).name).toBe('C');
+		expect(notes[1]).not.toHaveProperty('zone');
+		const zones = components.map((c: { zone?: { name: string } }) => c.zone?.name);
+		expect(zones).toEqual(['VPC', 'VPC', 'VPC', undefined]);
+		expect(anyOverlap([...notes, ...components])).toBe(false);
+	});
+});
+
+describe('MCP errors', () => {
+	it('lists the closest names first, and not all of a big Diagram', async () => {
+		const { client, id } = await setup();
+		const act = on(client, { project: id, diagram: 'Architecture' });
+		await call(client, 'batch', {
+			project: id,
+			operations: [...Array.from({ length: 30 }, (_, i) => `Worker ${i}`), 'Ticketing API'].map(
+				(name) => ({
+					tool: 'add_component',
+					args: { diagram: 'Architecture', type: 'service', name }
+				})
+			)
+		});
+		// A name of one letter is part of nearly any other: not what was meant.
+		await act('add_component', { type: 'service', name: 'T' });
+		const { error } = await act('set_component', { component: 'Tiketing API', name: 'X' });
+		expect(error).toMatch(
+			/^No component "Tiketing API"\. Known, the closest first: Ticketing API \(/
+		);
+		expect(error).toMatch(/ and 24 more\.$/);
+		// However long the name asked for, the answer is not.
+		const started = performance.now();
+		await act('set_component', { component: 'x'.repeat(1_000_000), name: 'X' });
+		expect(performance.now() - started).toBeLessThan(1000);
+	});
+
+	it('says when to come back past the rate limit', async () => {
+		const { client, server, id } = await setup({ maxMcpRequestsPerMinute: 5 });
+		for (let i = 0; i < 5; i++) {
+			await client.callTool({ name: 'get_project', arguments: { project: id } }).catch(() => null);
+		}
+		const response = await fetch(`http://127.0.0.1:${server.port}/mcp`, { method: 'POST' });
+		expect(response.status).toBe(429);
+		const seconds = Number(response.headers.get('retry-after'));
+		expect(seconds).toBeGreaterThan(0);
+		expect(seconds).toBeLessThanOrEqual(60);
+		const { error } = (await response.json()) as { error: { message: string } };
+		expect(error.message).toContain(`Try again in ${seconds} s`);
+	});
+});
+
+describe('MCP tool list', () => {
+	it('says which tools read, add, change and delete, and how to start', async () => {
+		const { client } = await setup();
+		const { tools } = await client.listTools();
+		const named = (test: (hints: NonNullable<(typeof tools)[number]['annotations']>) => unknown) =>
+			tools.filter((t) => test(t.annotations!)).map((t) => t.name);
+		expect(named((h) => h.readOnlyHint)).toEqual([
+			'get_project',
+			'get_diagram',
+			'export_project',
+			'get_mcd_sql',
+			'export_diagram'
+		]);
+		// Only what adds and changes nothing else is not destructive.
+		expect(
+			named((h) => h.destructiveHint === false).filter((name) => !name.startsWith('add_'))
+		).toEqual(['duplicate_diagram', 'connect_components']);
+		expect(
+			named((h) => !h.readOnlyHint && h.destructiveHint !== false && !h.idempotentHint)
+		).toEqual(['layout_diagram', 'move_elements', 'batch']);
+		expect(named((h) => h.openWorldHint)).toEqual([]);
+		expect(tools.every((t) => t.inputSchema.additionalProperties === false)).toBe(true);
+		expect(client.getInstructions()).toContain('get_project');
 	});
 });
