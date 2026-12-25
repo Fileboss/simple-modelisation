@@ -889,8 +889,12 @@ select {
 	stroke-width: 3px !important;
 }
 
-/* The properties panel has the same choice, named, and covers no Connection. */
-.workspace-panel .hosting-toolbar {
+/*
+ * The properties panel has the same choice, named, and covers no Connection. An armed
+ * palette item can be placed under it.
+ */
+.workspace-panel .hosting-toolbar,
+.flow-armed .hosting-toolbar {
 	display: none;
 }
 

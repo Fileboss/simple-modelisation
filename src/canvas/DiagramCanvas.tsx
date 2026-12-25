@@ -236,7 +236,9 @@ function Canvas({ project, diagram, kind }: Props) {
 	// A short message over the canvas: the clipboard was refused, Tidy up failed.
 	const [note, showNote] = useTransientNote();
 	// What the keyboard did, for screen readers.
-	const [announcement, setAnnouncement] = useState('');
+	const [announcement, setAnnouncement] = useState({ text: '', turn: 0 });
+	// The same words again are a new announcement.
+	const announce = (text: string) => setAnnouncement(({ turn }) => ({ text, turn: turn + 1 }));
 
 	// Fit once the tidied positions have reached React Flow, not before.
 	const [fitPending, setFitPending] = useState(false);
@@ -762,7 +764,7 @@ function Canvas({ project, diagram, kind }: Props) {
 		isArrowMove.current = false;
 		lastArrow.current = { at, selection: selectionKey };
 		const first = moves.find((move) => move.id === chosen[0].id);
-		if (first) setAnnouncement(strings.canvas.movedTo(first.x, first.y));
+		if (first) announce(strings.canvas.movedTo(first.x, first.y));
 	};
 	/** Enter and the arrows on a selected element, before React Flow, which would move it on screen only. */
 	const onElementKey = (e: ReactKeyboardEvent) => {
@@ -969,6 +971,9 @@ function Canvas({ project, diagram, kind }: Props) {
 		endPaletteDrag();
 		if (box) place(item, box, isFree(item, event));
 	};
+	// The last press on the canvas, and whether it became a drag.
+	const pressedAt = useRef<Point>({ x: 0, y: 0 });
+	const dragged = useRef(false);
 	// The armed palette item, placed where the canvas is clicked, whatever is there: the
 	// background, a node (into a Zone), a link or its label.
 	const placeArmed = (event: ReactMouseEvent) => {
@@ -976,9 +981,10 @@ function Canvas({ project, diagram, kind }: Props) {
 		if (longPress.current?.fired) return;
 		const current = armedPaletteItem();
 		if (current?.diagramId !== diagram.id) return;
-		// The controls and messages over the canvas keep their clicks.
-		if ((event.target as Element).closest('.react-flow__controls, .canvas-note, .skip-button'))
-			return;
+		// A key pressed on a button of the canvas, or the end of a drag: not a click to place at.
+		if (event.detail === 0 || dragged.current) return;
+		// The controls, menus and messages over the canvas keep their clicks.
+		if ((event.target as Element).closest(OVER_CANVAS)) return;
 		event.stopPropagation();
 		const { item } = current;
 		armPaletteItem(null);
@@ -993,7 +999,7 @@ function Canvas({ project, diagram, kind }: Props) {
 		framed.current = true;
 		const id = kind.drop(project, diagram.id, item, box.x, box.y);
 		if (id) dropped.current = { id, centre: centreOf(box), free, focus };
-		if (id && focus) setAnnouncement(strings.canvas.added(kind.dropPreview(item).label));
+		if (id && focus) announce(strings.canvas.added(kind.dropPreview(item).label));
 	};
 	/** Adds a palette item in the middle of the view, clear of the boxes there, and focuses it. */
 	const placeInView = (item: string) => {
@@ -1108,7 +1114,7 @@ function Canvas({ project, diagram, kind }: Props) {
 			)}
 			<div className="flow-column">
 				<span className="visually-hidden" role="status">
-					{announcement}
+					<span key={announcement.turn}>{announcement.text}</span>
 				</span>
 				<div
 					ref={flowRef}
@@ -1129,9 +1135,19 @@ function Canvas({ project, diagram, kind }: Props) {
 					}}
 					onKeyDownCapture={onElementKey}
 					onClickCapture={placeArmed}
-					onPointerDownCapture={(e) => longPress.current?.pointerDown(e)}
+					onPointerDownCapture={(e) => {
+						pressedAt.current = { x: e.clientX, y: e.clientY };
+						longPress.current?.pointerDown(e);
+					}}
 					onPointerMoveCapture={(e) => longPress.current?.pointerMove(e)}
-					onPointerUpCapture={() => longPress.current?.pointerUp()}
+					onPointerUpCapture={(e) => {
+						const { x, y } = pressedAt.current;
+						// A finger's drag makes no click, and its taps are never quite still.
+						dragged.current =
+							e.pointerType !== 'touch' &&
+							Math.hypot(e.clientX - x, e.clientY - y) > CLICK_DISTANCE;
+						longPress.current?.pointerUp();
+					}}
 					onPointerCancelCapture={() => longPress.current?.pointerUp()}
 					// Our long-press menu replaces the browser's for a finger; a mouse keeps its own.
 					onContextMenu={(e) => {
@@ -1430,6 +1446,12 @@ function focusElement(flow: HTMLElement | null, id: string, frames = 10) {
 	if (document.activeElement === element || frames === 0) return;
 	requestAnimationFrame(() => focusElement(flow, id, frames - 1));
 }
+
+/** How far, in pixels, the pointer may move between a press and its release for a click to place. */
+const CLICK_DISTANCE = 5;
+
+/** What is over the canvas, not on it. */
+const OVER_CANVAS = '.react-flow__controls, .context-menu, .canvas-note, .skip-button';
 
 /** The long-press menu at its largest (five 44px entries), to keep it inside the canvas. */
 const MENU_SIZE = { width: 176, height: 5 * 44 + 10 };
