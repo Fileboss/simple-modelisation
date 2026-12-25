@@ -44,6 +44,8 @@ export const SECURITY_HEADERS: Record<string, string> = {
 /**
  * Serves the built app: existing files as they are (hashed assets cached for
  * good), any other path as index.html so client routes like /p/<id> load the app.
+ * A bundle that is gone (asked for by a tab opened before a deployment) is a 404,
+ * not a page the browser would take for a script.
  */
 export async function serveStatic(
 	root: string,
@@ -53,10 +55,15 @@ export async function serveStatic(
 	const urlPath = decodeURIComponent(new URL(request.url ?? '/', 'http://local').pathname);
 	const requested = path.resolve(root, `.${urlPath}`);
 	const inside = requested.startsWith(path.resolve(root) + path.sep);
-	const file = inside && (await isFile(requested)) ? requested : path.join(root, 'index.html');
-
 	// Hashed bundles, under the served directory's own assets/: whatever the directory's path holds.
-	const isAsset = file.startsWith(path.join(path.resolve(root), 'assets') + path.sep);
+	const isAsset = requested.startsWith(path.join(path.resolve(root), 'assets') + path.sep);
+	const exists = inside && (await isFile(requested));
+	if (isAsset && !exists) {
+		response.writeHead(404, { 'Cache-Control': 'no-cache' }).end();
+		return;
+	}
+	const file = exists ? requested : path.join(root, 'index.html');
+
 	const stream = createReadStream(file);
 	stream.once('open', () => {
 		// The security headers are already set (onRequest), for every response.

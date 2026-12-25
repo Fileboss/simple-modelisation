@@ -506,6 +506,20 @@ describe('hardening', () => {
 		expect(bundle.headers.get('cache-control')).toContain('immutable');
 	});
 
+	it('answers 404 for a bundle that is gone, and the app for its own routes', async () => {
+		const staticDir = mkdtempSync(path.join(tmpdir(), 'sync-static-'));
+		writeFileSync(path.join(staticDir, 'index.html'), '<title>app</title>');
+		cleanups.push(() => rmSync(staticDir, { recursive: true, force: true }));
+		const { server } = await start({ staticDir });
+		const gone = await fetch(`http://127.0.0.1:${server.port}/assets/elk-old.js`);
+		expect(gone.status).toBe(404);
+		// Not kept: a rollback may bring it back.
+		expect(gone.headers.get('cache-control')).toBe('no-cache');
+		const route = await fetch(`http://127.0.0.1:${server.port}/p/some-id`);
+		expect(route.status).toBe(200);
+		expect(await route.text()).toContain('app');
+	});
+
 	it('answers /health without storage or app, with the security headers', async () => {
 		const { server } = await start({ storage: 'none' });
 		const health = `http://127.0.0.1:${server.port}${HEALTH_PATH}`;
