@@ -606,8 +606,8 @@ select {
 
 .help-button {
 	flex: none;
-	width: 20px;
-	height: 20px;
+	width: 24px;
+	height: 24px;
 	padding: 0;
 	border-radius: 50%;
 	color: var(--muted);
@@ -662,6 +662,7 @@ select {
 }
 
 .attribute-editor summary {
+	line-height: 24px;
 	cursor: pointer;
 }
 
@@ -934,7 +935,10 @@ select {
 	border-color: var(--border);
 }
 
-.attribute-editor button {
+.attribute-editor button,
+.view-reads button {
+	min-width: 24px;
+	min-height: 24px;
 	padding: 0 5px;
 }
 
@@ -1088,7 +1092,7 @@ span.attribute.typed.identifier {
 
 .sync-local {
 	background: var(--border);
-	color: var(--muted);
+	color: #544d5e;
 }
 
 .sync-offline {
@@ -1943,7 +1947,7 @@ span.attribute.typed.identifier {
 }
 
 .note-empty {
-	color: #9a8f6e;
+	color: #6b6145;
 	font-style: italic;
 }
 
@@ -2050,7 +2054,7 @@ span.attribute.typed.identifier {
 
 .side-toggle {
 	position: relative;
-	width: 22px;
+	width: 24px;
 	height: 26px;
 	padding: 0;
 	border-radius: 6px;
@@ -2400,19 +2404,58 @@ span.attribute.typed.identifier {
 
 @media (pointer: coarse) {
 	.tab {
-		--tab-more: 34px;
-	}
-	.popover-menu > button {
-		min-height: 40px;
+		--tab-more: 40px;
+		height: 44px;
 	}
 	.connection-end {
 		width: 28px;
 		height: 28px;
 		border-width: 3px;
 	}
-	.help-button {
+
+	/* A finger's room: 44px high wherever the page has controls, the canvas apart. */
+	:is(.home, .status, .project-header, .popover-menu, .side, .drawer, .sql-panel)
+		:is(button:not(.avatar), summary, select, input:not([type='checkbox'])),
+	.tabs-add {
+		min-height: 44px;
+	}
+	:is(.panel-check, .export-check, .attribute-details label) {
+		min-height: 44px;
+		align-items: center;
+	}
+	:is(.panel, .export-options) input[type='checkbox'] {
+		width: 20px;
+		height: 20px;
+	}
+	.attribute-editor button,
+	.view-reads button {
+		min-width: 40px;
+	}
+	.help-button,
+	.color-swatch,
+	.side-toggle,
+	.header-icon,
+	.drawer-close {
+		width: 44px;
+		height: 44px;
+	}
+	.side-closed {
+		width: 56px;
+	}
+	.header-menu summary {
+		min-width: 44px;
+		justify-content: center;
+	}
+	.attribute-editor summary {
+		line-height: 44px;
+	}
+	.avatar {
 		width: 36px;
 		height: 36px;
+	}
+	.react-flow__controls-button {
+		width: 44px;
+		height: 44px;
 	}
 	.area-border {
 		--grip: 26px;

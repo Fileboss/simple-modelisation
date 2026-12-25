@@ -1,4 +1,5 @@
 import { ViewportPortal } from '@xyflow/react';
+import { inkOn } from '@simple-modelisation/model/ink.ts';
 import { useRemoteCursors } from './presence-context';
 
 /** The cursors of the other Participants on this Diagram, in canvas coordinates. */
@@ -19,7 +20,10 @@ export function RemoteCursors({ diagramId }: { diagramId: string }) {
 							stroke="#fff"
 						/>
 					</svg>
-					<span className="remote-cursor-name" style={{ background: p.color }}>
+					<span
+						className="remote-cursor-name"
+						style={{ background: p.color, color: inkOn(p.color) }}
+					>
 						{p.name}
 					</span>
 				</div>
