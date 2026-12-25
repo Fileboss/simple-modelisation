@@ -16,6 +16,8 @@ tags: [backlog]
 - PNG from export_diagram, so agents can see the diagram they drew (a server-side rasterizer)
 - SQL generation options (ON DELETE / ON UPDATE) and other databases
 - Custom Skins
+- Keyboard ways to resize a Zone, an Area or a Note and to move a Connection's label
+- Visual unity (UI review, third batch): shared sizes, radii and shadows as tokens, two looks for a chosen option instead of five, SVG icons in place of characters, the Attributes panel aligned, a wider palette, the app's name on the home page
 - Selecting several elements by touch (a selection mode or a lasso)
 - Zone colors, and Zones in Tidy up options (direction, spacing)
 - French UI
@@ -25,6 +27,7 @@ tags: [backlog]
 
 ## Done
 
+- [accessibility](docs/specs/accessibility/): drawing with the keyboard, arrow-key moves that are saved, names for screen readers, readable colors, bigger targets
 - ui-fixes: fixes from the UI review: deleting a Project asks with the focus on Cancel, a header that keeps its height, Tidy up says when it fails, a 404 for a bundle that is gone, buttons in an empty Project
 - [runtime-skin-coherence](docs/specs/runtime-skin-coherence/): Skins and Runtimes that go together: what fits first, the rest greyed at the end, a greyed choice clears the other side; ASP.NET Core, Gin, Echo, Axum, Actix Web, Flask and Symfony; MCP refuses a pair that does not fit
 - canvas-ux: Connections that find room between close boxes and drop tiny steps, a box around Persons, a new Connection selected with its choices first, the Hosting toolbar out of the way; no Hosting or Provider on a Client, no Hosting on a Disk; 25 Database products and 5 kinds, searched by kind too; a search per section of more than 5 choices; a Job's kind: Cron, Worker or Batch

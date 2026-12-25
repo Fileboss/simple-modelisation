@@ -32,6 +32,7 @@ export function Avatars({ project }: { project: ProjectDocument }) {
 			) : (
 				<button
 					className="avatar avatar-me"
+					data-focus-back="participant-name"
 					style={{ background: identity.color, color: inkOn(identity.color) }}
 					title={`${identity.name} (${strings.presence.you}) · ${strings.presence.renameHint}`}
 					aria-label={`${identity.name} (${strings.presence.you})`}

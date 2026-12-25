@@ -48,6 +48,9 @@ a {
 
 /* Containers given the focus so that their keys work: no ring around a whole panel. */
 .drawer:focus-visible,
+.panel:focus-visible,
+.canvas:focus-visible,
+.flow:focus-visible,
 .react-flow__nodesselection-rect:focus-visible {
 	outline: none;
 }
@@ -75,6 +78,21 @@ a,
 .palette-item {
 	touch-action: manipulation;
 	-webkit-tap-highlight-color: rgb(37 99 235 / 0.15);
+}
+
+/* Shown while it has the keyboard focus, over what it skips. */
+.skip-button {
+	position: absolute;
+	top: 8px;
+	left: 50%;
+	z-index: 40;
+	transform: translateX(-50%);
+	box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+}
+
+.skip-button:not(:focus-visible) {
+	clip-path: inset(50%);
+	pointer-events: none;
 }
 
 /* Read out by screen readers, not shown. */
@@ -248,10 +266,27 @@ select {
 }
 
 /* One line whatever the name's length: the header keeps its height. */
-.project-header h1 > span {
+.project-header h1 > span,
+.project-header h1 > .editable-button {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+/* A name that a click changes: a text until the pointer or the focus is on it. */
+.project-header .editable-button {
+	flex: 0 1 auto;
+	min-width: 0;
+	margin: 0 -7px;
+	padding: 2px 6px;
+	border-color: transparent;
+	background: none;
+	font-weight: inherit;
+	cursor: text;
+}
+
+.project-header .editable-button:hover {
+	border-color: var(--border);
 }
 
 .project-header h1 > input {
@@ -582,6 +617,12 @@ select {
 
 .palette-item:hover {
 	border-color: var(--muted);
+}
+
+/* A palette item waits for a click to be placed. */
+.flow-armed .react-flow__pane,
+.flow-armed .react-flow__node {
+	cursor: copy;
 }
 
 .palette-item-armed,
@@ -948,6 +989,22 @@ select {
 	padding: 0 5px;
 }
 
+/* A list and its button on one line. */
+.connect-field {
+	display: flex;
+	align-items: flex-end;
+	gap: 6px;
+	margin-top: 16px;
+	padding-top: 12px;
+	border-top: 1px solid var(--border);
+}
+
+.connect-field .panel-field {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+}
+
 .leg-row {
 	flex-direction: row;
 	align-items: center;
@@ -1192,6 +1249,7 @@ span.attribute.typed.identifier {
 }
 
 .flow-column {
+	position: relative;
 	display: flex;
 	flex: 1;
 	flex-direction: column;

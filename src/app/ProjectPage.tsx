@@ -33,6 +33,15 @@ import { useProjects, useRegistry } from './registry-context';
 import { listing } from './listing';
 import { announceReplaced, subscribeReplaced } from '../storage/tab-channel';
 
+/** What the skip button at the top of the page goes to. */
+const DIAGRAM_ID = 'diagram';
+
+/** The canvas itself, past the palette; the page's content when no Diagram is open. */
+function focusDiagram() {
+	const main = document.getElementById(DIAGRAM_ID);
+	(main?.querySelector<HTMLElement>('.flow') ?? main)?.focus();
+}
+
 const KINDS: Record<DiagramKind, CanvasKind> = {
 	system: systemKind,
 	mcd: mcdKind
@@ -91,6 +100,9 @@ export function ProjectPage() {
 			{/* The whole page, header included; another Project starts afresh. */}
 			<ErrorBoundary key={projectId}>
 				<div className="project">
+					<button className="skip-button" onClick={focusDiagram}>
+						{strings.canvas.skipToDiagram}
+					</button>
 					{smallScreen && project ? (
 						<CompactHeader
 							project={project}
@@ -101,9 +113,10 @@ export function ProjectPage() {
 					) : (
 						<header className="project-header">
 							<Link to="/">← {strings.project.backHome}</Link>
-							<h1 title={project?.name() ?? summary.name}>
+							<h1>
 								{project ? (
 									<EditableText
+										button
 										name="project-name"
 										value={project.name()}
 										onChange={(name) => project.rename(name)}
@@ -175,7 +188,9 @@ function CompactHeader(props: ActionsProps) {
 							onEditingChange={setRenaming}
 						/>
 						{!renaming && (
-							<button onClick={() => setRenaming(true)}>{strings.project.rename}</button>
+							<button data-focus-back="project-name" onClick={() => setRenaming(true)}>
+								{strings.project.rename}
+							</button>
 						)}
 					</div>
 					<span className={`sync-status sync-${status}`}>{strings.project.status[status]}</span>
@@ -239,7 +254,7 @@ function DiagramPicker({ project }: { project: ProjectDocument }) {
 				if (!e.currentTarget.open) setClosings((n) => n + 1);
 			}}
 		>
-			<summary>
+			<summary data-focus-back="diagram-name">
 				{open ? <DiagramLabel diagram={open} /> : strings.project.diagrams}
 				<span aria-hidden="true"> ▾</span>
 			</summary>
@@ -540,7 +555,7 @@ function ProjectWorkspace({ project, tabs }: { project: ProjectDocument; tabs: b
 					onAdd={add}
 				/>
 			)}
-			<main className="canvas">
+			<main className="canvas" id={DIAGRAM_ID} tabIndex={-1}>
 				{open ? (
 					<DiagramCanvas key={open.id} project={project} diagram={open} kind={KINDS[open.kind]} />
 				) : (
