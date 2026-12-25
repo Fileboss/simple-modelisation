@@ -251,6 +251,11 @@ textarea {
 	border-radius: var(--radius-m);
 }
 
+input[type='checkbox'] {
+	margin: 0;
+	accent-color: var(--accent);
+}
+
 select {
 	font: inherit;
 	padding: 4px;
@@ -282,6 +287,31 @@ select {
 	max-width: 760px;
 	margin: 0 auto;
 	padding: 32px 16px;
+}
+
+.home-brand {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 32px;
+}
+
+.home-brand img {
+	flex: none;
+}
+
+.home-brand p {
+	margin: 0;
+}
+
+.home-name {
+	font-size: var(--text-l);
+	font-weight: 700;
+}
+
+.home-tagline {
+	color: var(--muted);
+	font-size: var(--text-s);
 }
 
 .home-header {
@@ -681,7 +711,7 @@ select {
 }
 
 .palette {
-	width: 180px;
+	width: 190px;
 	border-right: 1px solid var(--border);
 }
 
@@ -692,7 +722,8 @@ select {
 
 .palette h2,
 .panel h2 {
-	margin: 0 0 10px;
+	margin: 0 0 8px;
+	line-height: 24px;
 	font-size: var(--text-xs);
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
@@ -700,8 +731,9 @@ select {
 }
 
 .panel h3 {
-	margin: 14px 0 6px;
+	margin: 12px 0 4px;
 	font-size: var(--text-s);
+	line-height: 24px;
 }
 
 .palette .segmented {
@@ -712,12 +744,22 @@ select {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 6px 8px;
+	padding: 5px 8px;
 	margin-bottom: 4px;
 	border: 1px solid var(--border);
 	border-radius: var(--radius-m);
 	cursor: grab;
 	user-select: none;
+}
+
+/* One width for every picture: the names are in line. */
+.palette-picture {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
 }
 
 .palette-item:where(:hover) {
@@ -745,9 +787,22 @@ select {
 
 .help-heading {
 	display: flex;
-	align-items: baseline;
+	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
+}
+
+/* The heading beside its button is as far from what surrounds it as one alone. */
+.help-heading:has(h2) {
+	margin-bottom: 8px;
+}
+
+.help-heading:has(h3) {
+	margin: 12px 0 4px;
+}
+
+.help-heading > :is(h2, h3) {
+	margin: 0;
 }
 
 /* Buttons that are an icon only. */
@@ -1069,39 +1124,42 @@ select {
 .attribute-row {
 	display: flex;
 	align-items: center;
-	gap: 3px;
+	gap: 2px;
 }
 
+/* ID, Optional, Unique: always one line. */
 .attribute-details {
 	flex-wrap: wrap;
-	margin-top: 3px;
-	gap: 4px 8px;
+	gap: 4px 14px;
+	margin-top: 6px;
 	color: var(--muted);
 }
 
 .attribute-details label {
 	display: flex;
 	align-items: center;
+	gap: 5px;
 	white-space: nowrap;
 }
 
 .data-type {
 	display: flex;
-	gap: 2px;
+	gap: 4px;
+	margin-top: 4px;
 }
 
 .data-type select {
-	font: inherit;
-	max-width: 110px;
+	flex: 1;
+	min-width: 0;
 }
 
 .attribute-editor .type-parameter {
 	flex: none;
-	width: 48px;
+	width: 64px;
 	border-color: var(--border);
 }
 
-.attribute-editor input:not([type='checkbox']) {
+.attribute-editor input:not([type='checkbox'], .type-parameter) {
 	flex: 1;
 	min-width: 0;
 	border-color: var(--border);
@@ -1111,7 +1169,7 @@ select {
 .view-reads button {
 	min-width: 24px;
 	min-height: 24px;
-	padding: 0 5px;
+	padding: 0 4px;
 }
 
 /* A list and its button on one line. */
@@ -1538,6 +1596,12 @@ span.attribute.typed.identifier {
 	gap: 6px;
 	margin: -2px 0 10px;
 	font-size: var(--text-s);
+}
+
+/* On the middle of its label's first line. */
+.panel-check input {
+	flex: none;
+	margin-top: 3px;
 }
 
 /* A relative identifier: R beside the 1,1. */
@@ -2421,7 +2485,8 @@ span.attribute.typed.identifier {
 	/* At least 16px: iOS zooms into a smaller field it focuses. */
 	input,
 	select,
-	textarea {
+	textarea,
+	textarea.view-query {
 		font-size: 16px;
 	}
 
@@ -2440,6 +2505,11 @@ span.attribute.typed.identifier {
 
 	.project-name {
 		flex-basis: 100%;
+	}
+
+	/* Wraps rather than sending a button to the next line. */
+	.project-date {
+		flex: 1 1 0;
 	}
 
 	.home button,
@@ -2481,9 +2551,10 @@ span.attribute.typed.identifier {
 		min-height: 44px;
 		align-items: center;
 	}
-	:is(.panel, .export-options) input[type='checkbox'] {
+	:is(.panel, .palette, .export-options) input[type='checkbox'] {
 		width: 20px;
 		height: 20px;
+		margin: 0;
 	}
 	.attribute-editor button,
 	.view-reads button {

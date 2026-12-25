@@ -53,26 +53,31 @@ export function McdPalette() {
 				<p>{strings.mcd.paletteHint}</p>
 				<GesturesHint />
 			</HelpHeading>
-			<PaletteItem item="entity">
-				<span className="palette-entity" />
-				{strings.mcd.entity}
-			</PaletteItem>
-			<PaletteItem item="view">
-				<span className="palette-view" aria-hidden="true" />
-				{strings.view.title}
-			</PaletteItem>
-			<PaletteItem item={NOTE_ITEM}>
-				<span className="palette-note" aria-hidden="true" />
-				{strings.note.title}
-			</PaletteItem>
-			<PaletteItem item={AREA_ITEM}>
-				<span
-					className="palette-area"
-					style={{ background: AREA_LOOKS.blue.fill, borderColor: AREA_LOOKS.blue.edge }}
-					aria-hidden="true"
-				/>
-				{strings.area.title}
-			</PaletteItem>
+			<PaletteItem
+				item="entity"
+				picture={<span className="palette-entity" />}
+				label={strings.mcd.entity}
+			/>
+			<PaletteItem
+				item="view"
+				picture={<span className="palette-view" />}
+				label={strings.view.title}
+			/>
+			<PaletteItem
+				item={NOTE_ITEM}
+				picture={<span className="palette-note" />}
+				label={strings.note.title}
+			/>
+			<PaletteItem
+				item={AREA_ITEM}
+				picture={
+					<span
+						className="palette-area"
+						style={{ background: AREA_LOOKS.blue.fill, borderColor: AREA_LOOKS.blue.edge }}
+					/>
+				}
+				label={strings.area.title}
+			/>
 		</aside>
 	);
 }

@@ -7,13 +7,15 @@ import type { Skin } from './catalog';
 export function GenericIcon({
 	type,
 	color,
-	glyph
+	glyph,
+	size
 }: {
 	type: ComponentType;
 	color: string;
 	glyph?: string;
+	size?: number;
 }) {
-	return <LineGlyph path={glyph ?? TYPE_LOOKS[type].glyph} color={color} />;
+	return <LineGlyph path={glyph ?? TYPE_LOOKS[type].glyph} color={color} size={size} />;
 }
 
 /** A product's logo or line glyph, or its initials on its color when Simple Icons has no logo for it. */

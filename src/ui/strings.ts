@@ -31,6 +31,7 @@ export const strings = {
 	},
 	home: {
 		title: 'Projects',
+		tagline: 'System design diagrams and MCDs, drawn together, with their PostgreSQL script.',
 		empty: 'No projects yet. Create one to start modeling.',
 		newProject: 'New Project',
 		addExample: 'Add the Example Project',

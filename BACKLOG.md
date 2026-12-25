@@ -17,7 +17,6 @@ tags: [backlog]
 - SQL generation options (ON DELETE / ON UPDATE) and other databases
 - Custom Skins
 - Keyboard ways to resize a Zone, an Area or a Note and to move a Connection's label
-- Visual unity (UI review, third batch): shared sizes, radii and shadows as tokens, two looks for a chosen option instead of five, SVG icons in place of characters, the Attributes panel aligned, a wider palette, the app's name on the home page
 - Selecting several elements by touch (a selection mode or a lasso)
 - Zone colors, and Zones in Tidy up options (direction, spacing)
 - French UI
@@ -27,6 +26,7 @@ tags: [backlog]
 
 ## Done
 
+- [visual-unity](docs/specs/visual-unity/): shared sizes, radii and shadows, two looks for a chosen option instead of five, SVG icons in place of characters, aligned palettes and Attributes, the app's name on the home page
 - [accessibility](docs/specs/accessibility/): drawing with the keyboard, arrow-key moves that are saved, names for screen readers, readable colors, bigger targets
 - ui-fixes: fixes from the UI review: deleting a Project asks with the focus on Cancel, a header that keeps its height, Tidy up says when it fails, a 404 for a bundle that is gone, buttons in an empty Project
 - [runtime-skin-coherence](docs/specs/runtime-skin-coherence/): Skins and Runtimes that go together: what fits first, the rest greyed at the end, a greyed choice clears the other side; ASP.NET Core, Gin, Echo, Axum, Actix Web, Flask and Symfony; MCP refuses a pair that does not fit

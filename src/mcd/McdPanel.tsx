@@ -152,13 +152,13 @@ function AttributesEditor({ element }: { element: EntityNode | AssociationNode }
 								<Icon name="remove" size={14} />
 							</button>
 						</div>
+						<DataTypeField
+							type={attribute.type ?? dataType('text')}
+							onChange={(type) =>
+								project.setAttributeType(diagramId, element.id, attribute.id, type)
+							}
+						/>
 						<div className="attribute-row attribute-details">
-							<DataTypeField
-								type={attribute.type ?? dataType('text')}
-								onChange={(type) =>
-									project.setAttributeType(diagramId, element.id, attribute.id, type)
-								}
-							/>
 							{isEntity && (
 								<label title={strings.mcd.identifier}>
 									<input
