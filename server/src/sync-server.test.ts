@@ -30,7 +30,15 @@ async function start(options: Partial<SyncServerOptions> = {}) {
 	const dataDir = options.dataDir ?? mkdtempSync(path.join(tmpdir(), 'sync-test-'));
 	const logs: string[] = [];
 	// A relay gets a data directory too: it must write nothing there.
-	const server = await startSyncServer({ port: 0, ...options, dataDir, log: (m) => logs.push(m) });
+	// On the address the tests connect to: a port free on every address may be another
+	// program's on this one, which would then answer in the server's place.
+	const server = await startSyncServer({
+		port: 0,
+		address: '127.0.0.1',
+		...options,
+		dataDir,
+		log: (m) => logs.push(m)
+	});
 	cleanups.push(() => server.stop());
 	if (!options.dataDir) cleanups.unshift(() => rmSync(dataDir, { recursive: true, force: true }));
 	return { server, dataDir, logs };
