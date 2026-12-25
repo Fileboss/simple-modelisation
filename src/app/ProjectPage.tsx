@@ -17,6 +17,7 @@ import { strings } from '../ui/strings';
 import { useTransientNote } from '../ui/transient-note';
 import { useSmallScreen } from '../ui/media';
 import { useMenuDismiss } from '../ui/menu';
+import { PopoverMenu } from '../ui/PopoverMenu';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { shareLink, type SyncStatus } from '../storage/sync';
 import { Avatars } from '../presence/Avatars';
@@ -99,7 +100,7 @@ export function ProjectPage() {
 					) : (
 						<header className="project-header">
 							<Link to="/">← {strings.project.backHome}</Link>
-							<h1>
+							<h1 title={project?.name() ?? summary.name}>
 								{project ? (
 									<EditableText
 										name="project-name"
@@ -107,7 +108,7 @@ export function ProjectPage() {
 										onChange={(name) => project.rename(name)}
 									/>
 								) : (
-									summary.name
+									<span>{summary.name}</span>
 								)}
 							</h1>
 							<span className={`sync-status sync-${status}`}>{strings.project.status[status]}</span>
@@ -327,6 +328,13 @@ function ProjectActions({ project, projectId, status, onCopied, inMenu }: Action
 						spellCheck={false}
 						value={shareLink(projectId)}
 						onFocus={(e) => e.currentTarget.select()}
+						// Gone once left; not when the window is, to paste the link elsewhere.
+						onBlur={(e) => {
+							if (document.activeElement !== e.currentTarget) setCopy('idle');
+						}}
+						onKeyDown={(e) => {
+							if (e.key === 'Escape') e.currentTarget.blur();
+						}}
 					/>
 				</label>
 			)}
@@ -354,7 +362,7 @@ function ProjectActions({ project, projectId, status, onCopied, inMenu }: Action
  */
 function StopSharing({ projectId, project, onCopied }: StopSharingProps) {
 	const registry = useRegistry();
-	const [step, setStep] = useState<'idle' | 'confirm' | 'copying' | 'failed'>('idle');
+	const [step, setStep] = useState<'idle' | 'copying' | 'failed'>('idle');
 
 	const stop = async () => {
 		setStep('copying');
@@ -366,26 +374,24 @@ function StopSharing({ projectId, project, onCopied }: StopSharingProps) {
 		}
 	};
 
-	if (step === 'idle' || step === 'failed') {
-		return (
-			<>
-				{step === 'failed' && (
-					<span className="export-note">{strings.project.stopSharingFailed}</span>
-				)}
-				<button onClick={() => setStep('confirm')}>{strings.project.stopSharing}</button>
-			</>
-		);
-	}
 	return (
-		<span className="confirm-inline">
-			<span>{strings.project.confirmStopSharing}</span>
-			<button className="danger" disabled={step === 'copying'} onClick={() => void stop()}>
-				{strings.project.stopSharing}
-			</button>
-			<button disabled={step === 'copying'} onClick={() => setStep('idle')}>
-				{strings.home.cancel}
-			</button>
-		</span>
+		<>
+			{step === 'failed' && (
+				<span className="export-note" role="alert">
+					{strings.project.stopSharingFailed}
+				</span>
+			)}
+			{/* Asked in a popover: in the header, the question would push everything around. */}
+			<PopoverMenu trigger={strings.project.stopSharing} disabled={step === 'copying'}>
+				<div className="popover-confirm">
+					<p>{strings.project.confirmStopSharing}</p>
+					<button className="danger" onClick={() => void stop()}>
+						{strings.project.stopSharing}
+					</button>
+					<button data-first-focus>{strings.home.cancel}</button>
+				</div>
+			</PopoverMenu>
+		</>
 	);
 }
 

@@ -10,6 +10,8 @@ export function useMenuDismiss(menu: RefObject<HTMLDetailsElement | null>) {
 			const details = menu.current;
 			if (!details?.open) return;
 			const isEscape = e instanceof KeyboardEvent && e.key === 'Escape';
+			// Escape closes one thing at a time: a popover opened from the menu goes first.
+			if (isEscape && details.querySelector(':popover-open')) return;
 			if (!isEscape && (e instanceof KeyboardEvent || details.contains(e.target as Node))) return;
 			const hadFocus = details.contains(document.activeElement);
 			details.open = false;

@@ -221,7 +221,30 @@ select {
 }
 
 .project-header h1 {
+	display: flex;
+	/* The name gives way first, before the actions. */
+	flex-shrink: 1000;
+	min-width: 60px;
 	font-size: 1.1rem;
+}
+
+/* One line whatever the name's length: the header keeps its height. */
+.project-header h1 > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.project-header h1 > input {
+	min-width: 0;
+	max-width: 100%;
+}
+
+.project-header > a,
+.project-header button,
+.project-header summary {
+	flex: none;
+	white-space: nowrap;
 }
 
 .error {
@@ -234,7 +257,11 @@ select {
 	gap: 8px;
 }
 
+/* The share link's card is placed under them. */
 .project-actions {
+	position: relative;
+	align-items: center;
+	min-width: 0;
 	margin-left: auto;
 }
 
@@ -426,6 +453,20 @@ select {
 
 .popover-menu > button:hover {
 	background: var(--bg);
+}
+
+/* A question asked in a menu: its text, then its answers. */
+.popover-confirm {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	max-width: 300px;
+	padding: 8px;
+}
+
+.popover-confirm p {
+	flex-basis: 100%;
+	margin: 0;
 }
 
 .popover-menu .confirm-inline {
@@ -1017,6 +1058,9 @@ span.attribute.typed.identifier {
 
 .shared-badge,
 .sync-status {
+	/* A long status ("Sharing refused…") takes two lines, which the header has room for. */
+	flex: none;
+	max-width: 280px;
 	padding: 1px 8px;
 	border-radius: 999px;
 	font-size: 0.75rem;
@@ -1046,7 +1090,18 @@ span.attribute.typed.identifier {
 	color: #991b1b;
 }
 
+/* A link that could not be copied, under the header's buttons: it takes no room among them. */
 .share-link {
+	position: absolute;
+	top: calc(100% + 6px);
+	right: 0;
+	z-index: 20;
+	padding: 8px 10px;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--surface);
+	box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+	white-space: nowrap;
 	display: flex;
 	align-items: center;
 	gap: 6px;
@@ -1594,6 +1649,8 @@ span.attribute.typed.identifier {
 }
 
 .export-note {
+	max-width: 240px;
+	line-height: 1.2;
 	color: var(--muted);
 	font-size: 0.85rem;
 }
@@ -2123,6 +2180,17 @@ span.attribute.typed.identifier {
 	flex-direction: column;
 	align-items: stretch;
 	margin: 0;
+}
+
+.header-menu-options .share-link {
+	position: static;
+	flex-wrap: wrap;
+	box-shadow: none;
+}
+
+.header-menu-options .share-link input {
+	flex: 1;
+	min-width: 0;
 }
 
 .header-menu-options .export-options {
