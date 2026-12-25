@@ -13,6 +13,7 @@ import { downloadBlob, downloadText } from '../ui/download';
 import { allDiagramsZip, fileName } from '../canvas/export-all';
 import { readExportOptions, saveExportOptions } from './export-preference';
 import { AddLabel } from '../ui/AddLabel';
+import { useDocumentTitle } from '../ui/document-title';
 import { strings } from '../ui/strings';
 import { useTransientNote } from '../ui/transient-note';
 import { useSmallScreen } from '../ui/media';
@@ -111,7 +112,9 @@ export function ProjectPage() {
 									<span>{summary.name}</span>
 								)}
 							</h1>
-							<span className={`sync-status sync-${status}`}>{strings.project.status[status]}</span>
+							<span className={`sync-status sync-${status}`} role="status">
+								{strings.project.status[status]}
+							</span>
 							{project && <Avatars project={project} />}
 							{project && (
 								<ProjectActions
@@ -155,6 +158,10 @@ function CompactHeader(props: ActionsProps) {
 	const [renaming, setRenaming] = useState(false);
 	return (
 		<header className="project-header compact-header">
+			{/* The status shows in the menu, closed most of the time. */}
+			<span className="visually-hidden" role="status">
+				{strings.project.status[status]}
+			</span>
 			<details className="header-menu" ref={menu}>
 				<summary aria-label={strings.project.menu}>☰</summary>
 				<div className="header-menu-options">
@@ -181,6 +188,7 @@ function CompactHeader(props: ActionsProps) {
 				className="header-icon"
 				aria-label={strings.project.undo}
 				title={strings.project.undo}
+				aria-disabled={!project.canUndo()}
 				onClick={() => project.undo()}
 			>
 				↶
@@ -189,6 +197,7 @@ function CompactHeader(props: ActionsProps) {
 				className="header-icon"
 				aria-label={strings.project.redo}
 				title={strings.project.redo}
+				aria-disabled={!project.canRedo()}
 				onClick={() => project.redo()}
 			>
 				↷
@@ -303,6 +312,8 @@ function useOpenDiagram(project: ProjectDocument) {
 
 function ProjectActions({ project, projectId, status, onCopied, inMenu }: ActionsProps) {
 	useUndoShortcuts(project);
+	// Undo and Redo follow each change: whether there is anything to undo.
+	useProjectVersion(project);
 	const registry = useRegistry();
 	const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
 
@@ -339,17 +350,28 @@ function ProjectActions({ project, projectId, status, onCopied, inMenu }: Action
 				</label>
 			)}
 			<button className="primary" onClick={() => void share()}>
-				{copy === 'copied'
-					? strings.project.linkCopied
-					: status === 'local'
-						? strings.project.share
-						: strings.project.copyLink}
+				<span aria-live="polite">
+					{copy === 'copied'
+						? strings.project.linkCopied
+						: status === 'local'
+							? strings.project.share
+							: strings.project.copyLink}
+				</span>
 			</button>
 			{status !== 'local' && (
 				<StopSharing project={project} projectId={projectId} onCopied={onCopied} />
 			)}
-			{!inMenu && <button onClick={() => project.undo()}>{strings.project.undo}</button>}
-			{!inMenu && <button onClick={() => project.redo()}>{strings.project.redo}</button>}
+			{!inMenu && (
+				<>
+					{/* Not `disabled`: the last undo would lose the keyboard focus. */}
+					<button aria-disabled={!project.canUndo()} onClick={() => project.undo()}>
+						{strings.project.undo}
+					</button>
+					<button aria-disabled={!project.canRedo()} onClick={() => project.redo()}>
+						{strings.project.redo}
+					</button>
+				</>
+			)}
 			<ExportMenu project={project} />
 		</div>
 	);
@@ -492,6 +514,7 @@ function ProjectWorkspace({ project, tabs }: { project: ProjectDocument; tabs: b
 	const { diagrams, open, select, add, duplicate } = useOpenDiagram(project);
 	// Entries this version cannot read (malformed, or from another version): left out, and said.
 	const unreadable = project.unreadable(open?.id);
+	useDocumentTitle(open?.name, project.name());
 
 	// Others see which Diagram this Participant is on; the canvas reports its own cursor and selection.
 	const { awareness } = usePresence();

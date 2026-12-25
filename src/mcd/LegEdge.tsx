@@ -4,6 +4,7 @@ import type { RemoteHighlight, TwinPosition } from '../canvas/DiagramCanvas';
 import { boxOf } from '../canvas/geometry';
 import { legLine } from '@simple-modelisation/model/mcd-drawing.ts';
 import type { LegEdge as LegData } from '@simple-modelisation/model/project.ts';
+import { strings } from '../ui/strings';
 import { umlMultiplicity, useNotation, type PeerLeg } from './notation';
 
 /**
@@ -55,6 +56,11 @@ export function LegEdge({ id, source, target, data, selected }: EdgeProps) {
 				<button
 					className={`nodrag nopan cardinality ${isUml ? 'multiplicity' : ''}`}
 					style={{ transform: `translate(-50%, -50%) translate(${label.x}px, ${label.y}px)` }}
+					aria-label={strings.mcd.cardinality(
+						String(sourceNode.internals.userNode.data.name ?? ''),
+						String(targetNode.internals.userNode.data.name ?? ''),
+						isUml ? umlMultiplicity(shown.cardinality) : shown.cardinality
+					)}
 					onClick={() => {
 						project.stopCapturing();
 						project.cycleCardinality(diagramId, shown.id);

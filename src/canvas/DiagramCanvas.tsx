@@ -67,6 +67,7 @@ import { registerExporter, type ExportOptions } from './exporter';
 import type { Layout } from './layout';
 import type { Box } from './geometry';
 import { carryOver } from './carry-over';
+import { edgeLabel, nodeLabel } from './element-names';
 import type { Size } from '@simple-modelisation/model/layout.ts';
 import { useSnapGestures } from './use-snap-gestures';
 import { LongPress } from './long-press';
@@ -297,7 +298,13 @@ function Canvas({ project, diagram, kind }: Props) {
 		// Areas under everything, the bigger under the smaller.
 		const areas = new Map(areasInOrder(all).map((area, rank) => [area.id, rank]));
 		return (kind.derive?.(all) ?? all).map((n): Node => {
-			const node = { id: n.id, type: n.type, position: { x: n.x, y: n.y }, data: n };
+			const node = {
+				id: n.id,
+				type: n.type,
+				position: { x: n.x, y: n.y },
+				data: n,
+				ariaLabel: nodeLabel(n)
+			};
 			// The sizes the user gives, set here so that a resize shows live and ends on them.
 			const size = { width: n.width as number, height: n.height as number };
 			switch (n.type) {
@@ -323,11 +330,13 @@ function Canvas({ project, diagram, kind }: Props) {
 		const all = project.edges(diagram.id);
 		// Edges joining the same two nodes (a reflexive Association's Legs) are drawn apart.
 		const twins = twinPositions(all);
+		const names = new Map(project.nodes(diagram.id).map((n) => [n.id, String(n.name ?? '')]));
 		return all.map((e) => ({
 			id: e.id,
 			type: e.type,
 			source: e.source,
 			target: e.target,
+			ariaLabel: edgeLabel(e, (id) => names.get(id) ?? ''),
 			data: { ...e, ...twins.get(e.id)! }
 		}));
 	}, [project, diagram.id]);
@@ -1039,12 +1048,11 @@ function Canvas({ project, diagram, kind }: Props) {
 					{menu && (
 						<div
 							className="context-menu"
-							role="menu"
 							style={{ left: menu.x, top: menu.y }}
 							onPointerDown={() => (menuPress.current = true)}
 						>
 							{menuActionsOn(menu.on, smallScreen).map((action) => (
-								<button key={action} role="menuitem" onClick={() => runMenu(action)}>
+								<button key={action} onClick={() => runMenu(action)}>
 									{strings.menu[action]}
 								</button>
 							))}

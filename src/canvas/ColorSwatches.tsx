@@ -13,12 +13,11 @@ export function ColorSwatches<C extends string>(props: Props<C>) {
 	return (
 		<>
 			<h3>{title}</h3>
-			<div className="color-swatches" role="radiogroup" aria-label={title}>
+			<div className="color-swatches" role="group" aria-label={title}>
 				{colors.map((color) => (
 					<button
 						key={color}
-						role="radio"
-						aria-checked={color === current}
+						aria-pressed={color === current}
 						aria-label={names[color]}
 						title={names[color]}
 						className={`color-swatch ${color === current ? 'color-swatch-current' : ''}`}

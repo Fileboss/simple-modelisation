@@ -1,8 +1,9 @@
-import { fieldAttributes } from '../ui/fieldAttributes';
+import { fieldAttributes, type FieldName } from '../ui/fieldAttributes';
+import { strings } from '../ui/strings';
 
 type Props = {
 	/** The field's form name, after what it holds: `entity-name`, `connection-label`. */
-	name: string;
+	name: FieldName;
 	/** Text written as prose (an Area's label): the spell check stays on. */
 	prose?: boolean;
 	label?: string;
@@ -26,6 +27,7 @@ export function PanelField({
 	const input = (
 		<input
 			{...fieldAttributes(name, prose)}
+			aria-label={label ? undefined : strings.fields[name]}
 			key={value}
 			defaultValue={value}
 			placeholder={placeholder}

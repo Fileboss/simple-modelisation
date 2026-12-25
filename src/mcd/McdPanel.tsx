@@ -51,7 +51,7 @@ export function McdPanel({ selection }: { selection: Selection }) {
 			<>
 				<h2>{isEntity ? strings.mcd.entity : strings.mcd.association}</h2>
 				<PanelField
-					name="entity-name"
+					name={isEntity ? 'entity-name' : 'association-name'}
 					label={strings.panel.name}
 					value={element.name}
 					onChange={(name) => project.renameNode(diagramId, element.id, name)}
@@ -132,20 +132,20 @@ function AttributesEditor({ element }: { element: EntityNode | AssociationNode }
 							/>
 							<button
 								disabled={index === 0}
-								aria-label={strings.mcd.moveUp}
+								aria-label={strings.mcd.moveUp(attribute.name)}
 								onClick={() => project.moveAttribute(diagramId, element.id, attribute.id, -1)}
 							>
 								↑
 							</button>
 							<button
 								disabled={index === last}
-								aria-label={strings.mcd.moveDown}
+								aria-label={strings.mcd.moveDown(attribute.name)}
 								onClick={() => project.moveAttribute(diagramId, element.id, attribute.id, 1)}
 							>
 								↓
 							</button>
 							<button
-								aria-label={strings.mcd.removeAttribute}
+								aria-label={strings.mcd.removeAttribute(attribute.name)}
 								onClick={() => project.removeAttribute(diagramId, element.id, attribute.id)}
 							>
 								×

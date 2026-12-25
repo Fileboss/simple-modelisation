@@ -25,6 +25,8 @@ export const withCifLinks: Layout = (nodes, edges) => {
 			selectable: false,
 			deletable: false,
 			focusable: false,
+			// Its Entities are in the CIF's panel.
+			domAttributes: { 'aria-hidden': true },
 			data: { determined: link.determined } satisfies CifLink
 		};
 	});

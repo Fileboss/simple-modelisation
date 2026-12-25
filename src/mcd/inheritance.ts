@@ -21,7 +21,9 @@ export const withInheritanceLines: Layout = (nodes, edges) => {
 			target: (n.data as InheritanceNode).parent,
 			selectable: false,
 			deletable: false,
-			focusable: false
+			focusable: false,
+			// The parent and children are in the Inheritance's panel.
+			domAttributes: { 'aria-hidden': true }
 		}));
 	return { nodes, edges: [...edges, ...lines] };
 };
@@ -49,6 +51,8 @@ export const withGeneralizations: Layout = (nodes, edges) => {
 				selectable: false,
 				deletable: false,
 				focusable: false,
+				// The parent and children are in the Inheritance's panel.
+				domAttributes: { 'aria-hidden': true },
 				data: { constraint: g.constraint } satisfies Generalization
 			}))
 		]

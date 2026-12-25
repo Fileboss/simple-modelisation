@@ -8,6 +8,27 @@ export const strings = {
 	loading: 'Loading…',
 	/** Read out before an add button's label, in place of its "+". */
 	add: 'Add',
+	/** What a field holds, for screen readers, where no label shows; by its form name. */
+	fields: {
+		'project-name': 'Project name',
+		'diagram-name': 'Diagram name',
+		'participant-name': 'Your name',
+		'component-name': 'Component name',
+		'zone-name': 'Zone name',
+		'connection-label': 'Connection label',
+		'entity-name': 'Entity name',
+		'association-name': 'Association name',
+		'attribute-name': 'Attribute name',
+		'view-name': 'View name',
+		'area-label': 'Area label'
+	},
+	/** Links as a screen reader names them. */
+	links: {
+		connection: (source: string, target: string) => `Connection from ${source} to ${target}`,
+		leg: (association: string, entity: string) => `Leg from ${association} to ${entity}`,
+		reads: (view: string, read: string) => `${view} reads ${read}`,
+		isa: (child: string) => `Inheritance link to ${child}`
+	},
 	home: {
 		title: 'Projects',
 		empty: 'No projects yet. Create one to start modeling.',
@@ -96,6 +117,7 @@ export const strings = {
 	sql: {
 		title: 'SQL',
 		tabs: { mld: 'MLD', sql: 'PostgreSQL' },
+		tabsLabel: 'Shown as',
 		expand: 'Show the MLD and SQL',
 		collapse: 'Hide the MLD and SQL',
 		copy: 'Copy',
@@ -329,9 +351,11 @@ export const strings = {
 		attributes: 'Attributes',
 		identifier: 'Part of the Identifier',
 		addAttribute: 'Attribute',
-		removeAttribute: 'Remove Attribute',
-		moveUp: 'Move Up',
-		moveDown: 'Move Down',
+		removeAttribute: (attribute: string) => `Remove ${attribute}`,
+		moveUp: (attribute: string) => `Move ${attribute} up`,
+		moveDown: (attribute: string) => `Move ${attribute} down`,
+		cardinality: (association: string, entity: string, value: string) =>
+			`Cardinality of ${entity} in ${association}: ${value}. Next one`,
 		addReflexive: 'Reflexive Association',
 		optional: 'Optional',
 		optionalHint: 'The column accepts NULL',

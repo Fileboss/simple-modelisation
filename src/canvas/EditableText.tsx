@@ -1,9 +1,10 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { fieldAttributes } from '../ui/fieldAttributes';
+import { fieldAttributes, type FieldName } from '../ui/fieldAttributes';
+import { strings } from '../ui/strings';
 
 type Props = {
 	/** The field's form name, after what it holds: `entity-name`, `diagram-name`. */
-	name: string;
+	name: FieldName;
 	/** Text written as prose (an Area's label): the spell check stays on. */
 	prose?: boolean;
 	value: string;
@@ -53,6 +54,7 @@ export function EditableText({
 	return (
 		<input
 			{...fieldAttributes(name, prose)}
+			aria-label={strings.fields[name]}
 			className={`nodrag inline-input ${className ?? ''}`}
 			autoFocus
 			defaultValue={value}

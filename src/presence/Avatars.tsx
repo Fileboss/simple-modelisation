@@ -46,6 +46,7 @@ export function Avatars({ project }: { project: ProjectDocument }) {
 					<span
 						key={p.clientId}
 						className="avatar"
+						role="img"
 						style={{ background: p.color, color: inkOn(p.color) }}
 						title={where ? `${p.name} · ${where}` : p.name}
 						aria-label={p.name}
