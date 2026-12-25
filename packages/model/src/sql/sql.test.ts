@@ -478,6 +478,11 @@ describe('MLD', () => {
 			const person = m.entity('Person');
 			const student = m.entity('Student');
 			m.project.setParent(m.diagram, student, person);
+			// The id every Entity starts with: ignoring it loses nothing.
+			expect(m.mld().warnings).toEqual([]);
+			const node = m.project.nodes(m.diagram).find((n) => n.id === student)!;
+			const [own] = node.attributes as { id: string }[];
+			m.project.renameAttribute(m.diagram, student, own.id, 'number');
 			expect(m.mld().warnings).toEqual([
 				'Entity "Student" inherits its Identifier from Person: its own is ignored.'
 			]);
