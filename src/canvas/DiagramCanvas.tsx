@@ -227,6 +227,9 @@ function Canvas({ project, diagram, kind }: Props) {
 		return () => window.removeEventListener('keydown', onKey);
 	}, [armed]);
 
+	// A short message over the canvas: the clipboard was refused, Tidy up failed.
+	const [note, showNote] = useTransientNote();
+
 	// Fit once the tidied positions have reached React Flow, not before.
 	const [fitPending, setFitPending] = useState(false);
 
@@ -271,8 +274,10 @@ function Canvas({ project, diagram, kind }: Props) {
 				setFitPending(true);
 				return;
 			}
+			showNote(strings.canvas.tidyUpOvertaken);
 		} catch (error) {
 			console.error('Tidy up failed', error);
+			showNote(strings.canvas.tidyUpFailed);
 		} finally {
 			tidying.current = false;
 		}
@@ -578,8 +583,6 @@ function Canvas({ project, diagram, kind }: Props) {
 	const pointerAt = useRef<Point | null>(null);
 	// Whether the canvas was the last thing clicked: its shortcuts act only then.
 	const canvasActive = useRef(false);
-	// A short message over the canvas when the clipboard was refused.
-	const [clipboardNote, showClipboardNote] = useTransientNote();
 	const menuActions = useRef<{
 		clipboard: (action: 'copy' | 'cut' | 'paste') => void;
 		duplicate: () => void;
@@ -714,22 +717,22 @@ function Canvas({ project, diagram, kind }: Props) {
 			// The browser may refuse the Clipboard API out of a user gesture: say so, and lose nothing.
 			const clipboard = navigator.clipboard as Clipboard | undefined;
 			if (action === 'paste') {
-				if (!clipboard) return showClipboardNote(strings.clipboard.pasteFailed);
+				if (!clipboard) return showNote(strings.clipboard.pasteFailed);
 				void clipboard
 					.readText()
 					.then((text) => {
 						const clip = readClip(text);
 						if (clip) pasteClip(clip, true);
 					})
-					.catch(() => showClipboardNote(strings.clipboard.pasteFailed));
+					.catch(() => showNote(strings.clipboard.pasteFailed));
 			} else {
 				const clip = copied();
 				if (!clip) return;
-				if (!clipboard) return showClipboardNote(strings.clipboard.copyFailed);
+				if (!clipboard) return showNote(strings.clipboard.copyFailed);
 				// A cut removes only once the clipboard holds what it removes.
 				void clipboard.writeText(JSON.stringify(clip)).then(
 					() => action === 'cut' && remove(clip),
-					() => showClipboardNote(strings.clipboard.copyFailed)
+					() => showNote(strings.clipboard.copyFailed)
 				);
 			}
 		};
@@ -790,7 +793,7 @@ function Canvas({ project, diagram, kind }: Props) {
 			document.removeEventListener('cut', onCopy);
 			document.removeEventListener('paste', onPaste);
 		};
-	}, [getNodes, project, diagram.id, diagram.kind, screenToFlowPosition, showClipboardNote]);
+	}, [getNodes, project, diagram.id, diagram.kind, screenToFlowPosition, showNote]);
 
 	/** Whether an item is placed without snapping: with Alt, or an Area. */
 	const isFree = (item: string, event: { altKey: boolean }) => event.altKey || item === AREA_ITEM;
@@ -1053,9 +1056,9 @@ function Canvas({ project, diagram, kind }: Props) {
 							<button onClick={() => armPaletteItem(null)}>{strings.canvas.cancel}</button>
 						</p>
 					)}
-					{clipboardNote && (
+					{note && (
 						<p className="canvas-note" role="status">
-							{clipboardNote}
+							{note}
 						</p>
 					)}
 				</div>
