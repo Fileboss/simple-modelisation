@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { EditableText } from '../canvas/EditableText';
 import { ProjectDocument } from '@simple-modelisation/model/project.ts';
@@ -138,11 +138,22 @@ function ExampleButton() {
 function ProjectRow({ project }: { project: ProjectSummary }) {
 	const registry = useRegistry();
 	const [mode, setMode] = useState<'view' | 'rename' | 'delete'>('view');
+	// The focus was on Cancel, now gone: it goes back to what asked.
+	const [cancelled, setCancelled] = useState(false);
+	const row = useRef<HTMLLIElement>(null);
 
-	const remove = () => void forgetProject(registry, project.id);
+	const remove = () => {
+		// The row goes, and the focus with it: on to a neighbour, or New Project after the last.
+		const neighbour = row.current?.nextElementSibling ?? row.current?.previousElementSibling;
+		const next =
+			neighbour?.querySelector('a') ??
+			row.current?.closest('main')?.querySelector<HTMLElement>('button.primary');
+		next?.focus();
+		void forgetProject(registry, project.id);
+	};
 
 	return (
-		<li className="project-row">
+		<li className="project-row" ref={row}>
 			{mode === 'rename' ? (
 				<EditableText
 					name="project-name"
@@ -168,23 +179,40 @@ function ProjectRow({ project }: { project: ProjectSummary }) {
 				</time>
 			</span>
 			{mode === 'delete' ? (
-				<>
+				// Keyed: without it React would make the Delete button the one that confirms, with
+				// the focus, and a second Enter would delete.
+				<Fragment key="confirm">
 					<span>{project.shared ? strings.home.confirmRemove : strings.home.confirmDelete}</span>
 					<button className="danger" onClick={remove}>
 						{project.shared ? strings.home.remove : strings.home.delete}
 					</button>
-					<button onClick={() => setMode('view')}>{strings.home.cancel}</button>
-				</>
+					<button
+						autoFocus
+						onClick={() => {
+							setCancelled(true);
+							setMode('view');
+						}}
+					>
+						{strings.home.cancel}
+					</button>
+				</Fragment>
 			) : (
-				<>
+				<Fragment key="actions">
 					{/* A Shared Project is renamed inside it, where the rename syncs. */}
 					{!project.shared && (
-						<button onClick={() => setMode('rename')}>{strings.home.rename}</button>
+						<button
+							onClick={() => {
+								setCancelled(false);
+								setMode('rename');
+							}}
+						>
+							{strings.home.rename}
+						</button>
 					)}
-					<button onClick={() => setMode('delete')}>
+					<button autoFocus={cancelled} onClick={() => setMode('delete')}>
 						{project.shared ? strings.home.remove : strings.home.delete}
 					</button>
-				</>
+				</Fragment>
 			)}
 		</li>
 	);
