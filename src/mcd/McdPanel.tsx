@@ -384,16 +384,17 @@ function ViewPanel({ view }: { view: ViewNode }) {
 
 /**
  * A View's query: saved when leaving it; a refused one stays in the field, with
- * its reason. A change made elsewhere (a peer, an agent, an undo) shows once the
- * field is left, never over what is being typed.
+ * its reason. A change made elsewhere (a peer, an agent, an undo) shows at once, but
+ * never over what is being typed; a field left as it was saves nothing over it.
  */
 function QueryField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
 	const [problem, setProblem] = useState<string | null>(null);
 	const [draft, setDraft] = useState(value);
+	/** The saved query the draft started from. */
 	const [shown, setShown] = useState(value);
 	const [isEditing, setEditing] = useState(false);
 	// Adjusted while rendering, as React advises for state that follows a prop.
-	if (!isEditing && problem === null && shown !== value) {
+	if ((!isEditing || draft === shown) && problem === null && shown !== value) {
 		setShown(value);
 		setDraft(value);
 	}
@@ -411,7 +412,8 @@ function QueryField({ value, onChange }: { value: string; onChange: (value: stri
 				onBlur={() => {
 					setEditing(false);
 					try {
-						if (draft.trim() !== value) onChange(draft);
+						if (draft.trim() !== shown.trim()) onChange(draft);
+						else setDraft(shown);
 						setProblem(null);
 					} catch (error) {
 						if (!(error instanceof ViewSqlError)) throw error;
