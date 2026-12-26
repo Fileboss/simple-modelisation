@@ -252,7 +252,8 @@ export const strings = {
 	},
 	presence: {
 		you: 'you',
-		renameHint: 'click to rename'
+		renameHint: 'click to rename',
+		more: (names: string[]) => `${names.length} more: ${names.join(', ')}`
 	},
 	join: {
 		joining: 'Opening the shared project…',

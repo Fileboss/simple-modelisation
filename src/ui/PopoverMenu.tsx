@@ -7,6 +7,7 @@ type Props = {
 	/** The button's name when it shows no text, also its tooltip. */
 	label?: string;
 	className?: string;
+	/** Opens nothing for now; the button keeps the focus it has. */
 	disabled?: boolean;
 	/**
 	 * Buttons: a click on one closes the menu, unless it stops the event. One marked
@@ -45,8 +46,8 @@ export function PopoverMenu({ trigger, label, className, disabled, children }: P
 				ref={button}
 				type="button"
 				className={className}
-				disabled={disabled}
-				popoverTarget={id}
+				aria-disabled={disabled}
+				popoverTarget={disabled ? undefined : id}
 				aria-label={label}
 				title={label}
 			>
