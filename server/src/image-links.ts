@@ -6,6 +6,9 @@ export const IMAGE_PATH = '/exports/';
 /** How long a link works. */
 export const LINK_MINUTES = 15;
 
+/** The most of a Diagram's name kept for its file's, in characters. */
+const MAX_NAME = 100;
+
 type Image = { name: string; svg: Buffer };
 
 /**
@@ -25,7 +28,11 @@ export class ImageLinks {
 
 	/** The path of each image, in order; null when they do not fit together. */
 	add(images: { name: string; svg: string }[]): string[] | null {
-		const added = images.map(({ name, svg }) => ({ name, svg: Buffer.from(svg) }));
+		const added = images.map(({ name, svg }) => ({
+			// Not a slice, which would keep all of a very long name, out of `maxBytes`.
+			name: [...name.slice(0, 2 * MAX_NAME)].slice(0, MAX_NAME).join(''),
+			svg: Buffer.from(svg)
+		}));
 		const size = added.reduce((sum, image) => sum + image.svg.byteLength, 0);
 		if (size > this.#maxBytes) return null;
 		for (const token of this.#images.keys()) {
