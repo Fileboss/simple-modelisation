@@ -6,6 +6,40 @@ date: 2026-11-20
 
 # Changelog
 
+## v0.7.0 — 2026-12-26
+
+Diagrams drawn from the keyboard, one visual language across the app, asynchronous Connections and external services, and MCP tools that say when they are misused.
+
+### Added
+
+- Draw with the keyboard: place an item of the palette with Enter, move the selection with the arrows, link it with "Connect to", go to its properties with Enter and back with Escape
+- A palette item can be clicked, then placed with a click on the canvas
+- System design: asynchronous Connections, drawn dashed; a Job Component type, with its kind (Cron, Worker, Batch); Skins of external services (Stripe, SendGrid…) and more Database products; also over MCP
+- System design: Skins and Runtimes that go together come first, the others are greyed; a search in every long section
+- Export: a Transparent Background choice for the PNG, the SVG and the zip
+- MCP: `set_entity` renames; `int`, `bool` and `string` are accepted as Data types; the tools carry MCP's hints (read only, destructive, idempotent)
+
+### Changed
+
+- **MCP answers have a new shape**, to follow in scripts that read them: `get_diagram` is compact, leaves out empty fields and writes a Data type as `text(120)`; `export_diagram` answers a link to each image, valid 15 minutes, instead of the SVG (`inline: true` still gives it). Behind a reverse proxy, `https` links need `TRUST_PROXY=true` (docs/deploy.md)
+- MCP: an unknown argument is refused, naming those accepted, instead of being ignored; so is a pair of Skin and Runtime that do not go together
+- MCP: `add_note` with `near` puts the Note beside its element, and says when there is no room
+- Controls, menus, icons and palettes share one look; colors used as text are readable, on the canvas and in the images; buttons are 44px high for a finger
+- Elements, fields and buttons have names for screen readers, which hear what the keyboard did and changes of the sync status
+- Connections find room between close boxes; a Person has a box; Clients take no Hosting or Provider, and Disks no Hosting
+- MCDs: no more warning for an Inheritance child that only has the `id` every Entity starts with
+
+### Fixed
+
+- Deleting a Project, a second Enter no longer deletes it for good
+- A Project deleted just before a reload stays deleted
+- Leaving the query of a View no longer puts back the one another Participant had just replaced
+- The header keeps its height and all its buttons on a narrow window or a tablet
+- Tidy up says when it fails
+- A Note's text stays on its paper in images
+- After an update of the server, a tab opened before gets a 404 for a missing script, not a page
+- Security: Node 26.15.1, which fixes a critical vulnerability (CVE-2026-143945), and hono 4.13.28
+
 ## v0.6.0 — 2026-12-19
 
 SQL Views on MCDs, an example Project for newcomers, redrawn tabs, and browser tabs that stay in step.
