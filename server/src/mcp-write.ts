@@ -41,6 +41,7 @@ import {
 } from '@simple-modelisation/model/project.ts';
 import {
 	estimatedSize,
+	elementOfNote,
 	layoutDiagram,
 	layoutFingerprint,
 	noteSize
@@ -283,11 +284,14 @@ function placeNew(
 const NOTE_GAPS = [40, 20, 80, 120, 160];
 /** The room a Note leaves around it, at least. */
 const NOTE_CLEAR = 10;
+/** How far a Note slides along its element's side at a time, when it has no room at its corner. */
+const NOTE_SLIDE = 20;
 
 /**
  * Where a Note about `target` goes: beside it in the same Zone, nearer to it
  * than to any other element, so that Tidy up keeps it there. A Zone without
- * room grows, right or down. Where everything is too tight, beside it all the same.
+ * room grows, right or down. Where everything is too tight, beside it but nearer
+ * to another; surrounded, after the others.
  */
 function placeBeside(
 	project: ProjectDocument,
@@ -302,10 +306,14 @@ function placeBeside(
 	for (let at = zoneId; at; at = parents.get(at)) around.add(at);
 	const others = nodes.filter((n) => n.id !== target.id && !around.has(n.id));
 	const box = nodeBox(target, estimatedSize);
+	// Tidy up leaves a Note in its Zone: only an element of the same one draws it away.
+	type Nearest = 'of all' | 'in its Zone' | 'no';
 	/** Whether a Note at `spot`, `gap` away from its element, is clear of `among`. */
-	const isFree = (spot: Point, gap: number, among: DiagramNode[], nearest: boolean) =>
+	const isFree = (spot: Point, gap: number, among: DiagramNode[], nearest: Nearest) =>
 		!among.some((n) => {
-			const draws = nearest && !['note', 'zone', 'cif'].includes(n.type);
+			const draws =
+				!['note', 'zone', 'cif'].includes(n.type) &&
+				(nearest === 'of all' || (nearest === 'in its Zone' && parents.get(n.id) === zoneId));
 			const clear = draws ? Math.max(gap + 1, NOTE_CLEAR) : NOTE_CLEAR;
 			return overlaps(nodeBox(n, estimatedSize), {
 				x: spot.x - clear,
@@ -314,13 +322,35 @@ function placeBeside(
 				height: size.height + 2 * clear
 			});
 		});
-	const rightAndUnder = (gap: number): Point[] => [
-		{ x: box.x + box.width + gap, y: box.y },
-		{ x: box.x, y: box.y + box.height + gap }
+	/** From its element's top or left end, in steps along a side `length` long and back past its start. */
+	const along = (length: number, own: number, slides: boolean) => {
+		const steps = [0];
+		if (!slides) return steps;
+		for (let step = NOTE_SLIDE; step < Math.max(length, own); step += NOTE_SLIDE) {
+			if (step < length) steps.push(step);
+			if (step < own) steps.push(-step);
+		}
+		return steps;
+	};
+	const rightAndUnder = (gap: number, slides: boolean): Point[] => [
+		...along(box.height, size.height, slides).map((step) => ({
+			x: box.x + box.width + gap,
+			y: box.y + step
+		})),
+		...along(box.width, size.width, slides).map((step) => ({
+			x: box.x + step,
+			y: box.y + box.height + gap
+		}))
 	];
-	const overAndLeft = (gap: number): Point[] => [
-		{ x: box.x, y: box.y - size.height - gap },
-		{ x: box.x - size.width - gap, y: box.y }
+	const overAndLeft = (gap: number, slides: boolean): Point[] => [
+		...along(box.width, size.width, slides).map((step) => ({
+			x: box.x + step,
+			y: box.y - size.height - gap
+		})),
+		...along(box.height, size.height, slides).map((step) => ({
+			x: box.x - size.width - gap,
+			y: box.y + step
+		}))
 	];
 	const zone =
 		zoneId &&
@@ -330,23 +360,48 @@ function placeBeside(
 		);
 	const held = zoneId && new Set(zoneContent(parents, zoneId));
 	const content = others.filter((n) => held && held.has(n.id));
-	for (const nearest of [true, false]) {
+	const growing = (nearest: Nearest, slides: boolean) => {
+		if (!zone) return undefined;
 		for (const gap of NOTE_GAPS) {
-			const spot = [...rightAndUnder(gap), ...overAndLeft(gap)].find(
-				(s) => (!zone || inside({ ...s, ...size }, zone)) && isFree(s, gap, others, nearest)
+			// Not past its top or left side: a Zone grows right and down only.
+			const spot = rightAndUnder(gap, slides).find(
+				(s) =>
+					s.x >= zone.x + ZONE_PADDING.side &&
+					s.y >= zone.y + ZONE_PADDING.top &&
+					isFree(s, gap, content, nearest)
 			);
 			if (spot) return spot;
 		}
-		if (!zoneId) continue;
-		for (const gap of NOTE_GAPS) {
-			const spot = rightAndUnder(gap).find((s) => isFree(s, gap, content, nearest));
+	};
+	for (const nearest of ['of all', 'in its Zone', 'no'] as const) {
+		for (const slides of [false, true]) {
+			for (const gap of NOTE_GAPS) {
+				const spot = [...rightAndUnder(gap, slides), ...overAndLeft(gap, slides)].find(
+					(s) => (!zone || inside({ ...s, ...size }, zone)) && isFree(s, gap, others, nearest)
+				);
+				if (spot) return spot;
+			}
+			const spot = growing(nearest, slides);
 			if (!spot) continue;
-			growToHold(project, diagramId, zoneId, { ...spot, ...size });
+			growToHold(project, diagramId, zoneId!, { ...spot, ...size });
 			return spot;
 		}
 	}
 	// Surrounded: after the others, as any new element.
 	return placeNew(project, diagramId, size, zoneId);
+}
+
+/** What to tell of a Note that found no room beside `target`: Tidy up will keep it elsewhere. */
+function strayHint(nodes: DiagramNode[], noteId: string, target: DiagramNode) {
+	// Tidy up keeps no Note beside a Zone or a CIF: near one, it is where it was asked.
+	if (target.type === 'zone' || target.type === 'cif') return undefined;
+	const beside = elementOfNote(nodes, noteId);
+	if (beside === target.id) return undefined;
+	const nameOf = (id: string) => String(nodes.find((n) => n.id === id)?.name ?? id);
+	const where = beside ? `it is nearer to "${nameOf(beside)}"` : 'it is far from it';
+	return {
+		hint: `No room for the Note beside "${nameOf(target.id)}": ${where}. Move it, or what surrounds it, with move_elements.`
+	};
 }
 
 /**
@@ -897,7 +952,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 
 	tool(
 		'add_note',
-		'Writes a Note on a Diagram (either kind): free text on a sticky note that explains the Diagram (a schedule, a constraint) without being part of it. Placed beside the element given in near, else in a free spot; layout_diagram keeps a Note beside the element it is nearest to.',
+		'Writes a Note on a Diagram (either kind): free text on a sticky note that explains the Diagram (a schedule, a constraint) without being part of it. Placed beside the element given in near, a hint saying when there was no room for it, else in a free spot; layout_diagram keeps a Note beside the element it is nearest to.',
 		{
 			project: projectArgument,
 			diagram: diagramArgument,
@@ -913,20 +968,22 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 			access.write(project, (p) => {
 				const d = pickDiagram(p, diagram);
 				const nodes = nodesOf(p, d.id);
-				let spot: Point;
-				if (near) {
-					const target = pick(
-						withoutAreas(nodes).filter((n) => n.type !== 'note'),
-						near,
-						'element'
-					);
-					spot = placeBeside(p, d.id, target, noteSize(text));
-				} else {
-					spot = d.kind === 'system' ? spotAmong(nodes, noteSize(text)) : freeSpot(nodes);
-				}
+				const target =
+					near !== undefined
+						? pick(
+								withoutAreas(nodes).filter((n) => n.type !== 'note'),
+								near,
+								'element'
+							)
+						: undefined;
+				const spot = target
+					? placeBeside(p, d.id, target, noteSize(text))
+					: d.kind === 'system'
+						? spotAmong(nodes, noteSize(text))
+						: freeSpot(nodes);
 				const id = p.addNote(d.id, spot.x, spot.y, text);
 				if (color) p.setNoteColor(d.id, id, color);
-				return { id };
+				return { id, ...(target && strayHint(nodesOf(p, d.id), id, target)) };
 			})
 	);
 

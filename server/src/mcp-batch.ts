@@ -85,6 +85,9 @@ export function registerBatchTool(tool: RegisterTool, access: ProjectAccess) {
 						new ToolError(`Operation ${at} (${operation.tool}): ${message}`);
 					try {
 						const args = resolve(operation.args ?? {}, results, at) as Record<string, unknown>;
+						if (typeof args !== 'object') {
+							throw new ToolError('args is an object: { "$ref": N } stands for one of its values.');
+						}
 						if ('project' in args && projectId(String(args.project)) !== projectId(project)) {
 							throw new ToolError('Every operation is on the project given to batch.');
 						}

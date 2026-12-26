@@ -81,8 +81,10 @@ export function pick<T extends { id: string; name?: unknown }>(
 	const named = items.filter((item) => item.name === reference);
 	if (named.length === 1) return named[0];
 	if (named.length > 1) {
+		const ids = named.slice(0, MAX_KNOWN).map((n) => n.id);
+		const more = named.length > MAX_KNOWN ? ` and ${named.length - MAX_KNOWN} more` : '';
 		throw new ToolError(
-			`Several ${what}s are named "${reference}": ${named.map((n) => n.id).join(', ')}. Use an id.`
+			`Several ${what}s are named "${reference}": ${ids.join(', ')}${more}. Use an id.`
 		);
 	}
 	// A Note has no name: its type says what it is.

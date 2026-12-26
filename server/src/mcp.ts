@@ -245,7 +245,7 @@ export function createMcpHandler(options: Options) {
 			`A Diagram drawn as an SVG image (plain shapes on white: opens in browsers, on GitHub, in design tools and slides); without a diagram, every Diagram of the Project. Answers a link to download each from, for ${LINK_MINUTES} minutes. Diagrams with nothing in them are not drawn.`,
 			{
 				project: projectArgument,
-				diagram: z.string().optional().describe('Diagram id or exact name; omit for all.'),
+				diagram: z.string().min(1).optional().describe('Diagram id or exact name; omit for all.'),
 				notation: z
 					.enum(['merise', 'uml'])
 					.optional()

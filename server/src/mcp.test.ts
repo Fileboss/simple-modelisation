@@ -2035,7 +2035,8 @@ describe('MCP arguments', () => {
 			await system('set_component', { component: 'API', skin: '' }),
 			await system('add_component', { type: 'service', name: 'B', zone: '' }),
 			await system('add_note', { text: 'B', near: '' }),
-			await system('rename_element', { element: '', name: 'B' })
+			await system('rename_element', { element: '', name: 'B' }),
+			await system('export_diagram', { diagram: '' })
 		];
 		for (const { error } of empty) expect(error).toMatch(/Too small|>=1/);
 	});
@@ -2197,7 +2198,52 @@ describe('MCP add_note near', () => {
 	});
 });
 
+describe('MCP add_note near, without room', () => {
+	it('says that the Note is not beside its element', async () => {
+		const { client, id } = await setup();
+		const act = on(client, { project: id, diagram: 'Architecture' });
+		const place = async (name: string, x: number, y: number) => {
+			await act('add_component', { type: 'service', name });
+			await act('set_component', { component: name, x, y });
+		};
+		// Boxes on every side, closer than a Note fits.
+		for (const x of [-170, 0, 170]) {
+			for (const y of [-80, 0, 80]) await place(x || y ? `${x} ${y}` : 'B', x, y);
+		}
+		const surrounded = await act('add_note', { text: 'About B', near: 'B' });
+		expect(surrounded.hint).toMatch(/^No room for the Note beside "B": it is nearer to ".+"\./);
+		await place('Alone', 3000, 3000);
+		expect(await act('add_note', { text: 'Beside it', near: 'Alone' })).not.toHaveProperty('hint');
+	});
+});
+
 describe('MCP errors', () => {
+	it('stops at a few ids when many elements share a name', async () => {
+		const { client, id } = await setup();
+		const add = {
+			tool: 'add_component',
+			args: { diagram: 'Architecture', type: 'service', name: 'API' }
+		};
+		await call(client, 'batch', { project: id, operations: Array(30).fill(add) });
+		const act = on(client, { project: id, diagram: 'Architecture' });
+		const { error } = await act('set_component', { component: 'API', name: 'X' });
+		expect(error).toMatch(
+			/^Several \w+s are named "API": (\S+, ){7}\S+ and 22 more\. Use an id\.$/
+		);
+	});
+
+	it('explains a $ref in place of the arguments of an operation', async () => {
+		const { client, id } = await setup();
+		const { error } = await call(client, 'batch', {
+			project: id,
+			operations: [
+				{ tool: 'add_diagram', args: { name: 'New', kind: 'system' } },
+				{ tool: 'layout_diagram', args: { $ref: 1 } }
+			]
+		});
+		expect(error).toMatch(/^Operation 2 \(layout_diagram\): args is an object/);
+	});
+
 	it('lists the closest names first, and not all of a big Diagram', async () => {
 		const { client, id } = await setup();
 		const act = on(client, { project: id, diagram: 'Architecture' });

@@ -40,7 +40,7 @@ Arguments the tools do not know are refused. What is read can be given back as i
 
 ### Placing and naming
 
-11. `add_note` with `near` puts the Note beside its element, in the same Zone, close enough for Tidy up to keep it there; a Zone grows when it has no room.
+11. `add_note` with `near` puts the Note beside its element, in the same Zone, close enough for Tidy up to keep it there; a Zone grows when it has no room. Where everything around the element is taken, the answer's `hint` says so and what to do.
 12. An Inheritance child whose only Identifier is the `id` every Entity starts with gives no warning in the SQL: ignoring it loses nothing. Any other Identifier still does.
 
 ### Errors and hints
