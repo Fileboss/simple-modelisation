@@ -618,6 +618,7 @@ function ProjectWorkspace({ project, tabs }: { project: ProjectDocument; tabs: b
 /**
  * Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z redoes, except in a field typed in since it took the
  * focus: the browser undoes the typing. In one just saved with Enter, they undo what it saved.
+ * A longer text, saved when it is left, is always being written.
  */
 function useUndoShortcuts(project: ProjectDocument) {
 	useEffect(() => {
@@ -628,7 +629,9 @@ function useUndoShortcuts(project: ProjectDocument) {
 			if (!(e.target instanceof HTMLSelectElement)) typedIn = e.target;
 		};
 		const onKeyDown = (e: KeyboardEvent) => {
-			if (!isUndoKey(e) || (e.target === typedIn && isTypingTarget(e.target))) return;
+			if (!isUndoKey(e)) return;
+			const isWritten = e.target === typedIn || e.target instanceof HTMLTextAreaElement;
+			if (isWritten && isTypingTarget(e.target)) return;
 			e.preventDefault();
 			if (e.shiftKey) project.redo();
 			else project.undo();
