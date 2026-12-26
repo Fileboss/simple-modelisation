@@ -23,6 +23,11 @@ tags: [backlog]
 - Revoke a Share link for everyone (needs Project owners)
 - End-to-end tests in CI (Playwright), once the product settles; until then they are run by hand per item
 - Canvas performance on large Diagrams: keep unchanged node and edge objects between updates instead of rebuilding them all
+- More external services: Amazon SES, a search by kind ("email" finds SendGrid), kinds without a brand (Email, Payment, Auth, Monitoring, AI)
+- A Connection touching a Message queue asynchronous by default
+- A shorter Hosting choice (7 today), with a search past 5 as elsewhere
+- MCP layout: `add_note` with `near` can cover Connections; a Connection keeps its Anchors when its boxes are moved, which can draw odd lines
+- A new README screenshot: the current one shows the former look
 
 ## Done
 
