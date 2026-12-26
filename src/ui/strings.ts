@@ -32,7 +32,7 @@ export const strings = {
 		backHome: 'All Projects',
 		notFound: 'This project does not exist, or it was deleted.',
 		deletedElsewhere: 'This project was deleted in another tab.',
-		noDiagrams: 'No diagrams yet. Add a System design diagram or an MCD.',
+		noDiagrams: 'No diagrams yet. Add a System design diagram or an MCD:',
 		addSystem: 'System Design',
 		addMcd: 'MCD',
 		newDiagram: 'New Diagram',
@@ -252,7 +252,8 @@ export const strings = {
 	},
 	presence: {
 		you: 'you',
-		renameHint: 'click to rename'
+		renameHint: 'click to rename',
+		more: (names: string[]) => `${names.length} more: ${names.join(', ')}`
 	},
 	join: {
 		joining: 'Opening the shared project…',
@@ -264,6 +265,8 @@ export const strings = {
 	},
 	canvas: {
 		tidyUp: 'Tidy up: arrange along the links',
+		tidyUpFailed: 'Tidy up failed. Reload the page, then try again.',
+		tidyUpOvertaken: 'Tidy up stopped: the Diagram kept changing. Try again in a moment.',
 		sides: {
 			palette: { hide: 'Hide the palette', show: 'Show the palette' },
 			panel: { hide: 'Hide the properties', show: 'Show the properties' }

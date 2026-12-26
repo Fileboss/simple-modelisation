@@ -1,5 +1,5 @@
 import { isTypingTarget } from '../ui/typing';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import type { Diagram, DiagramKind, ProjectDocument } from '@simple-modelisation/model/project.ts';
 import { DiagramCanvas, type CanvasKind } from '../canvas/DiagramCanvas';
@@ -17,6 +17,7 @@ import { strings } from '../ui/strings';
 import { useTransientNote } from '../ui/transient-note';
 import { useSmallScreen } from '../ui/media';
 import { useMenuDismiss } from '../ui/menu';
+import { PopoverMenu } from '../ui/PopoverMenu';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { shareLink, type SyncStatus } from '../storage/sync';
 import { Avatars } from '../presence/Avatars';
@@ -52,6 +53,8 @@ export function ProjectPage() {
 	// Stopping sharing opens the Local copy; the Shared Project is dropped once its page
 	// has closed (its document, sync and list subscriptions gone), not before.
 	const retired = useRef<string | null>(null);
+	/** The Local copy opened by stopping sharing here: the focus goes to its header. */
+	const [ownCopy, setOwnCopy] = useState<string | null>(null);
 	useEffect(() => {
 		const old = retired.current;
 		if (!old || old === projectId) return;
@@ -60,6 +63,7 @@ export function ProjectPage() {
 	}, [projectId, registry]);
 	const openCopy = (copyId: string) => {
 		retired.current = projectId;
+		setOwnCopy(copyId);
 		// Before the Shared Project leaves the list: the other tabs showing it follow.
 		announceReplaced(projectId, copyId);
 		void navigate(`/p/${copyId}`, { replace: true });
@@ -95,11 +99,12 @@ export function ProjectPage() {
 							projectId={projectId}
 							status={status}
 							onCopied={openCopy}
+							isOwnCopy={ownCopy === projectId}
 						/>
 					) : (
 						<header className="project-header">
 							<Link to="/">← {strings.project.backHome}</Link>
-							<h1>
+							<h1 title={project?.name() ?? summary.name}>
 								{project ? (
 									<EditableText
 										name="project-name"
@@ -107,10 +112,12 @@ export function ProjectPage() {
 										onChange={(name) => project.rename(name)}
 									/>
 								) : (
-									summary.name
+									<span>{summary.name}</span>
 								)}
 							</h1>
-							<span className={`sync-status sync-${status}`}>{strings.project.status[status]}</span>
+							<span className={`sync-status sync-${status}`} title={strings.project.status[status]}>
+								{strings.project.status[status]}
+							</span>
 							{project && <Avatars project={project} />}
 							{project && (
 								<ProjectActions
@@ -118,6 +125,7 @@ export function ProjectPage() {
 									projectId={projectId}
 									status={status}
 									onCopied={openCopy}
+									isOwnCopy={ownCopy === projectId}
 								/>
 							)}
 						</header>
@@ -138,24 +146,37 @@ type ActionsProps = {
 	projectId: string;
 	status: SyncStatus;
 	onCopied: (copyId: string) => void;
+	/** Just opened by stopping sharing: its first button takes the focus, which went with the page. */
+	isOwnCopy: boolean;
 	/** In the ☰ menu: undo and redo stay outside it. */
 	inMenu?: boolean;
 };
+
+/** Focuses `target` as it appears, when `when` and nothing else has the focus. */
+function useFocusLeft(target: RefObject<HTMLElement | null>, when: boolean) {
+	useEffect(() => {
+		if (when && document.activeElement === document.body) target.current?.focus();
+	}, [target, when]);
+}
 
 /**
  * The header on a small screen, on one line: ☰ for the Project's actions, the
  * open Diagram as a picker, undo and redo.
  */
 function CompactHeader(props: ActionsProps) {
-	const { project, status } = props;
+	const { project, status, isOwnCopy } = props;
 	useProjectVersion(project);
 	const menu = useRef<HTMLDetailsElement>(null);
 	useMenuDismiss(menu);
+	const menuButton = useRef<HTMLElement>(null);
+	useFocusLeft(menuButton, isOwnCopy);
 	const [renaming, setRenaming] = useState(false);
 	return (
 		<header className="project-header compact-header">
 			<details className="header-menu" ref={menu}>
-				<summary aria-label={strings.project.menu}>☰</summary>
+				<summary ref={menuButton} aria-label={strings.project.menu}>
+					☰
+				</summary>
 				<div className="header-menu-options">
 					<Link to="/">← {strings.project.backHome}</Link>
 					<div className="header-menu-name">
@@ -300,10 +321,13 @@ function useOpenDiagram(project: ProjectDocument) {
 	return { diagrams, open, select, add, duplicate };
 }
 
-function ProjectActions({ project, projectId, status, onCopied, inMenu }: ActionsProps) {
+function ProjectActions(props: ActionsProps) {
+	const { project, projectId, status, onCopied, isOwnCopy, inMenu } = props;
 	useUndoShortcuts(project);
 	const registry = useRegistry();
 	const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
+	const shareButton = useRef<HTMLButtonElement>(null);
+	useFocusLeft(shareButton, isOwnCopy);
 
 	const share = async () => {
 		if (status === 'local') registry.setShared(projectId, true);
@@ -317,20 +341,7 @@ function ProjectActions({ project, projectId, status, onCopied, inMenu }: Action
 
 	return (
 		<div className="project-actions">
-			{copy === 'failed' && (
-				<label className="share-link">
-					{strings.project.copyFailed}
-					<input
-						readOnly
-						autoFocus
-						name="share-link"
-						spellCheck={false}
-						value={shareLink(projectId)}
-						onFocus={(e) => e.currentTarget.select()}
-					/>
-				</label>
-			)}
-			<button className="primary" onClick={() => void share()}>
+			<button ref={shareButton} className="primary" onClick={() => void share()}>
 				{copy === 'copied'
 					? strings.project.linkCopied
 					: status === 'local'
@@ -343,6 +354,36 @@ function ProjectActions({ project, projectId, status, onCopied, inMenu }: Action
 			{!inMenu && <button onClick={() => project.undo()}>{strings.project.undo}</button>}
 			{!inMenu && <button onClick={() => project.redo()}>{strings.project.redo}</button>}
 			<ExportMenu project={project} />
+			{/* Last: in the ☰ menu, going as a button is pressed, it must not move that button. */}
+			{copy === 'failed' && (
+				<label
+					className="share-link"
+					// Its text and edges are part of it: the link keeps the focus.
+					onMouseDown={(e) => {
+						if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
+					}}
+				>
+					{strings.project.copyFailed}
+					<input
+						readOnly
+						autoFocus
+						name="share-link"
+						spellCheck={false}
+						value={shareLink(projectId)}
+						onFocus={(e) => e.currentTarget.select()}
+						// Gone once left; not when the window is, to paste the link elsewhere.
+						onBlur={(e) => {
+							if (document.activeElement !== e.currentTarget) setCopy('idle');
+						}}
+						onKeyDown={(e) => {
+							if (e.key !== 'Escape') return;
+							// The card only, not the ☰ menu around it.
+							e.stopPropagation();
+							shareButton.current?.focus();
+						}}
+					/>
+				</label>
+			)}
 		</div>
 	);
 }
@@ -354,38 +395,38 @@ function ProjectActions({ project, projectId, status, onCopied, inMenu }: Action
  */
 function StopSharing({ projectId, project, onCopied }: StopSharingProps) {
 	const registry = useRegistry();
-	const [step, setStep] = useState<'idle' | 'confirm' | 'copying' | 'failed'>('idle');
+	const [isCopying, setCopying] = useState(false);
+	const [note, setNote] = useTransientNote(8000);
 
 	const stop = async () => {
-		setStep('copying');
+		setCopying(true);
 		try {
 			onCopied(await makeLocalCopy(registry, projectId, project.doc));
 		} catch (error) {
 			console.error('Stop sharing failed', error);
-			setStep('failed');
+			setCopying(false);
+			setNote(strings.project.stopSharingFailed);
 		}
 	};
 
-	if (step === 'idle' || step === 'failed') {
-		return (
-			<>
-				{step === 'failed' && (
-					<span className="export-note">{strings.project.stopSharingFailed}</span>
-				)}
-				<button onClick={() => setStep('confirm')}>{strings.project.stopSharing}</button>
-			</>
-		);
-	}
 	return (
-		<span className="confirm-inline">
-			<span>{strings.project.confirmStopSharing}</span>
-			<button className="danger" disabled={step === 'copying'} onClick={() => void stop()}>
-				{strings.project.stopSharing}
-			</button>
-			<button disabled={step === 'copying'} onClick={() => setStep('idle')}>
-				{strings.home.cancel}
-			</button>
-		</span>
+		<>
+			{note && (
+				<span className="header-note" role="alert">
+					{note}
+				</span>
+			)}
+			{/* Asked in a popover: in the header, the question would push everything around. */}
+			<PopoverMenu trigger={strings.project.stopSharing} disabled={isCopying}>
+				<div className="popover-confirm">
+					<p>{strings.project.confirmStopSharing}</p>
+					<button className="danger" onClick={() => void stop()}>
+						{strings.project.stopSharing}
+					</button>
+					<button data-first-focus>{strings.home.cancel}</button>
+				</div>
+			</PopoverMenu>
+		</>
 	);
 }
 
@@ -434,7 +475,7 @@ function ExportMenu({ project }: { project: ProjectDocument }) {
 
 	return (
 		<>
-			{note && <span className="export-note">{note}</span>}
+			{note && <span className="header-note">{note}</span>}
 			<details className="export-menu" ref={menu}>
 				<summary>{strings.project.export}</summary>
 				<div className="export-options" onClick={() => menu.current?.removeAttribute('open')}>
@@ -515,7 +556,19 @@ function ProjectWorkspace({ project, tabs }: { project: ProjectDocument; tabs: b
 				{open ? (
 					<DiagramCanvas key={open.id} project={project} diagram={open} kind={KINDS[open.kind]} />
 				) : (
-					<p className="status">{strings.project.noDiagrams}</p>
+					<div className="status">
+						<p>{strings.project.noDiagrams}</p>
+						<div className="status-actions">
+							<button onClick={() => add('system')}>
+								<DiagramKindIcon kind="system" decorative />
+								{strings.project.addSystem}
+							</button>
+							<button onClick={() => add('mcd')}>
+								<DiagramKindIcon kind="mcd" decorative />
+								{strings.project.addMcd}
+							</button>
+						</div>
+					</div>
 				)}
 			</main>
 		</>

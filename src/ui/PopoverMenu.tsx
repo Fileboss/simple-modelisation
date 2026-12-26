@@ -7,7 +7,12 @@ type Props = {
 	/** The button's name when it shows no text, also its tooltip. */
 	label?: string;
 	className?: string;
-	/** Buttons: a click on one closes the menu, unless it stops the event. */
+	/** Opens nothing for now; the button keeps the focus it has. */
+	disabled?: boolean;
+	/**
+	 * Buttons: a click on one closes the menu, unless it stops the event. One marked
+	 * `data-first-focus` takes the focus when the menu opens (the safe answer to a question).
+	 */
 	children: ReactNode;
 };
 
@@ -15,7 +20,7 @@ type Props = {
  * A button and the menu it opens, a native popover: shown over everything, wherever the
  * button is, closed by Escape or a click elsewhere. Each opening starts its content afresh.
  */
-export function PopoverMenu({ trigger, label, className, children }: Props) {
+export function PopoverMenu({ trigger, label, className, disabled, children }: Props) {
 	const id = useId();
 	const button = useRef<HTMLButtonElement>(null);
 	const menu = useRef<HTMLDivElement>(null);
@@ -41,7 +46,8 @@ export function PopoverMenu({ trigger, label, className, children }: Props) {
 				ref={button}
 				type="button"
 				className={className}
-				popoverTarget={id}
+				aria-disabled={disabled}
+				popoverTarget={disabled ? undefined : id}
 				aria-label={label}
 				title={label}
 			>
@@ -59,6 +65,7 @@ export function PopoverMenu({ trigger, label, className, children }: Props) {
 				}}
 				onToggle={(e) => {
 					if (e.newState === 'closed') setClosings((n) => n + 1);
+					else e.currentTarget.querySelector<HTMLElement>('[data-first-focus]')?.focus();
 				}}
 				onClick={() => menu.current?.hidePopover()}
 			>

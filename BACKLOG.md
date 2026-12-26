@@ -25,6 +25,7 @@ tags: [backlog]
 
 ## Done
 
+- ui-fixes: fixes from the UI review: deleting a Project asks with the focus on Cancel, a header that keeps its height, Tidy up says when it fails, a 404 for a bundle that is gone, buttons in an empty Project
 - [runtime-skin-coherence](docs/specs/runtime-skin-coherence/): Skins and Runtimes that go together: what fits first, the rest greyed at the end, a greyed choice clears the other side; ASP.NET Core, Gin, Echo, Axum, Actix Web, Flask and Symfony; MCP refuses a pair that does not fit
 - canvas-ux: Connections that find room between close boxes and drop tiny steps, a box around Persons, a new Connection selected with its choices first, the Hosting toolbar out of the way; no Hosting or Provider on a Client, no Hosting on a Disk; 25 Database products and 5 kinds, searched by kind too; a search per section of more than 5 choices; a Job's kind: Cron, Worker or Batch
 - [async-jobs-saas](docs/specs/async-jobs-saas/): asynchronous Connections drawn dashed, a Job Component type, Skins of external services, also over MCP
