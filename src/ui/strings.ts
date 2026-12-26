@@ -276,7 +276,8 @@ export const strings = {
 	},
 	presence: {
 		you: 'you',
-		renameHint: 'click to rename'
+		renameHint: 'click to rename',
+		more: (names: string[]) => `${names.length} more: ${names.join(', ')}`
 	},
 	join: {
 		joining: 'Opening the shared project…',
@@ -288,7 +289,7 @@ export const strings = {
 	},
 	canvas: {
 		tidyUp: 'Tidy up: arrange along the links',
-		tidyUpFailed: 'Tidy up failed. Try again, or reload the page.',
+		tidyUpFailed: 'Tidy up failed. Reload the page, then try again.',
 		tidyUpOvertaken: 'Tidy up stopped: the Diagram kept changing. Try again in a moment.',
 		sides: {
 			palette: { hide: 'Hide the palette', show: 'Show the palette' },
@@ -302,6 +303,7 @@ export const strings = {
 		clickToPlace: (label: string) => `Click the canvas to place: ${label}`,
 		paletteItemHint: 'Drag it onto the canvas, or click it, then the canvas',
 		added: (label: string) => `${label} added`,
+		connected: (from: string, to: string) => `${from} connected to ${to}`,
 		movedTo: (x: number, y: number) => `Moved to ${x}, ${y}`,
 		skipToDiagram: 'Skip to the Diagram',
 		skipToProperties: 'Skip to the properties',
@@ -370,6 +372,11 @@ export const strings = {
 		moveDown: (attribute: string) => `Move ${attribute} down`,
 		cardinality: (association: string, entity: string, value: string) =>
 			`Cardinality of ${entity} in ${association}: ${value}. Next one`,
+		/** In UML, on the end of the line it is written at. */
+		multiplicity: (association: string, entity: string, value: string) =>
+			`Multiplicity at the ${entity} end of ${association}: ${value}. Next one`,
+		/** A field of one Attribute, after its visible label: "Optional (email)". */
+		ofAttribute: (label: string, attribute: string) => `${label} (${attribute})`,
 		addReflexive: 'Reflexive Association',
 		optional: 'Optional',
 		optionalHint: 'The column accepts NULL',

@@ -153,6 +153,7 @@ function AttributesEditor({ element }: { element: EntityNode | AssociationNode }
 							</button>
 						</div>
 						<DataTypeField
+							attribute={attribute.name}
 							type={attribute.type ?? dataType('text')}
 							onChange={(type) =>
 								project.setAttributeType(diagramId, element.id, attribute.id, type)
@@ -163,6 +164,7 @@ function AttributesEditor({ element }: { element: EntityNode | AssociationNode }
 								<label title={strings.mcd.identifier}>
 									<input
 										type="checkbox"
+										aria-label={strings.mcd.ofAttribute('ID', attribute.name)}
 										checked={attribute.identifier}
 										onChange={() => project.toggleIdentifier(diagramId, element.id, attribute.id)}
 									/>
@@ -172,6 +174,7 @@ function AttributesEditor({ element }: { element: EntityNode | AssociationNode }
 							<label title={strings.mcd.optionalHint}>
 								<input
 									type="checkbox"
+									aria-label={strings.mcd.ofAttribute(strings.mcd.optional, attribute.name)}
 									checked={attribute.optional ?? false}
 									disabled={attribute.identifier}
 									onChange={(e) =>
@@ -188,6 +191,7 @@ function AttributesEditor({ element }: { element: EntityNode | AssociationNode }
 							<label title={strings.mcd.uniqueHint}>
 								<input
 									type="checkbox"
+									aria-label={strings.mcd.ofAttribute(strings.mcd.unique, attribute.name)}
 									checked={attribute.unique ?? false}
 									onChange={(e) =>
 										project.setAttributeUnique(
@@ -225,7 +229,12 @@ function AttributeSql({ elementId, attribute }: { elementId: string; attribute: 
 	const [isOpen, setOpen] = useState(isUsed);
 	return (
 		<details className="disclosure" open={isOpen} onToggle={(e) => setOpen(e.currentTarget.open)}>
-			<summary>
+			<summary
+				aria-label={
+					strings.mcd.ofAttribute(strings.mcd.checkAndComment, attribute.name) +
+					(isUsed ? `, ${strings.mcd.filledIn}` : '')
+				}
+			>
 				<Icon name="right" size={14} />
 				{strings.mcd.checkAndComment}
 				{isUsed && <span className="dot" role="img" aria-label={strings.mcd.filledIn} />}
@@ -233,11 +242,13 @@ function AttributeSql({ elementId, attribute }: { elementId: string; attribute: 
 			<CheckedField
 				name="attribute-check"
 				label={strings.mcd.check}
+				attribute={attribute.name}
 				value={attribute.check ?? ''}
 				placeholder={strings.mcd.checkPlaceholder}
 				onChange={(check) => project.setAttributeCheck(diagramId, elementId, attribute.id, check)}
 			/>
 			<CommentField
+				attribute={attribute.name}
 				value={attribute.comment ?? ''}
 				onChange={(comment) =>
 					project.setAttributeComment(diagramId, elementId, attribute.id, comment)
@@ -257,19 +268,23 @@ type CheckedFieldProps = {
 	/** The field's form name: `attribute-check`, `foreign-key-name`. */
 	name: string;
 	label: string;
+	/** The Attribute it is about, one of several with the same fields. */
+	attribute?: string;
 	value: string;
 	placeholder: string;
 	/** Throws why it refuses. */
 	onChange: (value: string) => void;
 };
 
-function CheckedInput({ name, label, value, placeholder, onChange }: CheckedFieldProps) {
+function CheckedInput(props: CheckedFieldProps) {
+	const { name, label, attribute, value, placeholder, onChange } = props;
 	const [problem, setProblem] = useState<string | null>(null);
 	return (
 		<label className="panel-field">
 			<span>{label}</span>
 			<input
 				{...fieldAttributes(name)}
+				aria-label={attribute && strings.mcd.ofAttribute(label, attribute)}
 				defaultValue={value}
 				placeholder={placeholder}
 				aria-invalid={problem !== null}
@@ -422,12 +437,20 @@ function QueryField({ value, onChange }: { value: string; onChange: (value: stri
 	);
 }
 
-function CommentField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+type CommentFieldProps = {
+	value: string;
+	onChange: (value: string) => void;
+	/** The Attribute it is about; the element itself when left out. */
+	attribute?: string;
+};
+
+function CommentField({ value, onChange, attribute }: CommentFieldProps) {
 	return (
 		<label className="panel-field">
 			<span>{strings.mcd.comment}</span>
 			<textarea
 				key={value}
+				aria-label={attribute && strings.mcd.ofAttribute(strings.mcd.comment, attribute)}
 				rows={2}
 				maxLength={MAX_COMMENT}
 				defaultValue={value}
@@ -529,15 +552,22 @@ function ForeignKeyField({ edge, label }: { edge: LegEdge | IsaEdge; label: stri
 	);
 }
 
+type DataTypeFieldProps = {
+	/** The Attribute whose Data type it is, for the fields' names. */
+	attribute: string;
+	type: DataType;
+	onChange: (type: DataType) => void;
+};
+
 /** A Data type picker, with the parameters of Decimal(p,s) and Text(n). */
-function DataTypeField({ type, onChange }: { type: DataType; onChange: (type: DataType) => void }) {
+function DataTypeField({ attribute, type, onChange }: DataTypeFieldProps) {
 	const number = (value: number, label: string, change: (value: number) => DataType) => (
 		<input
 			key={`${label}-${value}`}
 			className="type-parameter"
 			type="number"
 			min={label === strings.dataTypes.scale ? 0 : 1}
-			aria-label={label}
+			aria-label={strings.mcd.ofAttribute(label, attribute)}
 			title={label}
 			defaultValue={value}
 			onBlur={(e) => {
@@ -554,7 +584,7 @@ function DataTypeField({ type, onChange }: { type: DataType; onChange: (type: Da
 	return (
 		<span className="data-type" translate="no">
 			<select
-				aria-label={strings.dataTypes.label}
+				aria-label={strings.mcd.ofAttribute(strings.dataTypes.label, attribute)}
 				value={type.kind}
 				onChange={(e) => onChange(dataType(e.currentTarget.value as DataTypeKind))}
 			>

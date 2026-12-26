@@ -7,6 +7,9 @@ import { strings } from '../ui/strings';
 import { initials } from './presence';
 import { useParticipants, usePresence } from './presence-context';
 
+/** How many others the header has room for on a narrow window; past that, a count. */
+const MAX_OTHERS = 3;
+
 /** Who is on the Project: oneself first (click to rename), then the others with their Diagram. */
 export function Avatars({ project }: { project: ProjectDocument }) {
 	const { awareness, identity, rename } = usePresence();
@@ -16,6 +19,9 @@ export function Avatars({ project }: { project: ProjectDocument }) {
 	const [isRenaming, setRenaming] = useState(false);
 	if (!awareness) return null;
 
+	const shown =
+		participants.length > MAX_OTHERS ? participants.slice(0, MAX_OTHERS - 1) : participants;
+	const more = participants.slice(shown.length);
 	const diagramName = (id: string | null) => project.diagrams().find((d) => d.id === id)?.name;
 
 	return (
@@ -41,7 +47,7 @@ export function Avatars({ project }: { project: ProjectDocument }) {
 					{initials(identity.name)}
 				</button>
 			)}
-			{participants.map((p) => {
+			{shown.map((p) => {
 				const where = diagramName(p.diagramId);
 				return (
 					<span
@@ -56,6 +62,16 @@ export function Avatars({ project }: { project: ProjectDocument }) {
 					</span>
 				);
 			})}
+			{more.length > 0 && (
+				<span
+					className="avatar avatar-more"
+					role="img"
+					title={more.map((p) => p.name).join(', ')}
+					aria-label={strings.presence.more(more.map((p) => p.name))}
+				>
+					+{more.length}
+				</span>
+			)}
 		</div>
 	);
 }

@@ -56,7 +56,7 @@ export function LegEdge({ id, source, target, data, selected }: EdgeProps) {
 				<button
 					className={`nodrag nopan cardinality ${isUml ? 'multiplicity' : ''}`}
 					style={{ transform: `translate(-50%, -50%) translate(${label.x}px, ${label.y}px)` }}
-					aria-label={strings.mcd.cardinality(
+					aria-label={strings.mcd[isUml ? 'multiplicity' : 'cardinality'](
 						String(sourceNode.internals.userNode.data.name ?? ''),
 						String(targetNode.internals.userNode.data.name ?? ''),
 						isUml ? umlMultiplicity(shown.cardinality) : shown.cardinality
