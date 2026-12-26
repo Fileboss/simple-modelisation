@@ -712,7 +712,9 @@ select {
 }
 
 .palette {
-	width: 190px;
+	width: 196px;
+	/* Where a scrollbar takes room, little of it: the names stay on one line. */
+	scrollbar-width: thin;
 	border-right: 1px solid var(--border);
 }
 
@@ -749,6 +751,7 @@ select {
 	margin-bottom: 4px;
 	border: 1px solid var(--border);
 	border-radius: var(--radius-m);
+	white-space: nowrap;
 	cursor: grab;
 	user-select: none;
 }
@@ -1124,13 +1127,15 @@ select {
 
 .attribute-row {
 	display: flex;
-	align-items: center;
+	/* The buttons as high as the field beside them. */
+	align-items: stretch;
 	gap: 2px;
 }
 
 /* ID, Optional, Unique: always one line. */
 .attribute-details {
 	flex-wrap: wrap;
+	align-items: center;
 	gap: 4px 14px;
 	margin-top: 6px;
 	color: var(--muted);
@@ -1187,6 +1192,11 @@ select {
 	flex: 1;
 	min-width: 0;
 	margin: 0;
+}
+
+.connect-field :is(select, button) {
+	height: 1.9rem;
+	padding-block: 0;
 }
 
 .leg-row {
@@ -2528,6 +2538,13 @@ span.attribute.typed.identifier {
 	}
 }
 
+/* Bigger for a finger, they overlap more: the header of a tablet has no more room. */
+@media (max-width: 1023px) and (pointer: coarse) {
+	.avatar + .avatar {
+		margin-left: -20px;
+	}
+}
+
 @media (max-width: 767px) {
 	/* At least 16px: iOS zooms into a smaller field it focuses. */
 	input,
@@ -2591,7 +2608,8 @@ span.attribute.typed.identifier {
 	/* A finger's room: 44px high wherever the page has controls, the canvas apart. */
 	:is(.home, .status, .project-header, .popover-menu, .side, .drawer, .sql-panel)
 		:is(button:not(.avatar), summary, select, input:not([type='checkbox'])),
-	.tabs-add {
+	.tabs-add,
+	.palette-item {
 		min-height: 44px;
 	}
 	:is(.panel-check, .export-check, .attribute-details label) {
@@ -2611,12 +2629,17 @@ span.attribute.typed.identifier {
 	.color-swatch,
 	.side-toggle,
 	.header-icon,
+	.sql-panel-toggle,
 	.drawer-close {
 		width: 44px;
 		height: 44px;
 	}
 	.side-closed {
 		width: 56px;
+	}
+	.export-menu > summary {
+		display: flex;
+		align-items: center;
 	}
 	.header-menu summary {
 		min-width: 44px;
