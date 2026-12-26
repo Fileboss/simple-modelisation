@@ -21,6 +21,7 @@ import type {
 	ZoneNode
 } from '@simple-modelisation/model/project.ts';
 import { HelpHeading } from '../ui/HelpHeading';
+import { LineGlyph } from '../ui/LineGlyph';
 import { strings } from '../ui/strings';
 import {
 	COMMON_RUNTIMES,
@@ -32,9 +33,9 @@ import {
 	RUNTIME_CHOICES
 } from './catalog';
 import { ChoiceGrid } from './ChoiceGrid';
-import { GenericIcon, LineGlyph, SkinLogo } from './ComponentIcon';
+import { GenericIcon, SkinLogo } from './ComponentIcon';
 import { ChoiceRow } from './ChoiceRow';
-import { HostingPicker } from './HostingPicker';
+import { HostingRow } from './HostingPicker';
 import { ProviderPicker } from './ProviderPicker';
 
 export function SystemPanel({ selection }: { selection: Selection }) {
@@ -109,7 +110,7 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 							choices={JOB_KINDS.map((kind) => ({
 								value: kind,
 								label: strings.jobKind.names[kind],
-								icon: <LineGlyph path={JOB_KIND_GLYPHS[kind]} color="currentColor" size={16} />
+								icon: <LineGlyph path={JOB_KIND_GLYPHS[kind]} size={16} />
 							}))}
 							current={component.jobKind}
 							onChoose={(kind) => {
@@ -149,7 +150,7 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 				{takesHosting(component.componentType) && (
 					<>
 						<h3>{strings.hosting.title}</h3>
-						<HostingPicker labelled componentId={component.id} current={component.hosting} />
+						<HostingRow componentId={component.id} current={component.hosting} />
 					</>
 				)}
 				{/* An External service is its own provider. */}

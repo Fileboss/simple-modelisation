@@ -14,21 +14,27 @@ export function SystemPalette() {
 				<GesturesHint />
 			</HelpHeading>
 			{COMPONENT_TYPES.map((info) => (
-				<PaletteItem key={info.type} item={info.type}>
-					<GenericIcon type={info.type} color={info.color} />
-					{info.label}
-				</PaletteItem>
+				<PaletteItem
+					key={info.type}
+					item={info.type}
+					picture={<GenericIcon type={info.type} color={info.color} size={24} />}
+					label={info.label}
+				/>
 			))}
-			<PaletteItem item={ZONE_ITEM}>
-				<svg className="zone-icon" viewBox="0 0 24 24" aria-hidden="true">
-					<rect x="2.5" y="4.5" width="19" height="15" rx="2" />
-				</svg>
-				{strings.system.zone}
-			</PaletteItem>
-			<PaletteItem item={NOTE_ITEM}>
-				<span className="palette-note" aria-hidden="true" />
-				{strings.note.title}
-			</PaletteItem>
+			<PaletteItem
+				item={ZONE_ITEM}
+				picture={
+					<svg className="zone-icon" viewBox="0 0 24 24">
+						<rect x="2.5" y="4.5" width="19" height="15" rx="2" />
+					</svg>
+				}
+				label={strings.system.zone}
+			/>
+			<PaletteItem
+				item={NOTE_ITEM}
+				picture={<span className="palette-note" />}
+				label={strings.note.title}
+			/>
 		</aside>
 	);
 }

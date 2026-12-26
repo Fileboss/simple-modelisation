@@ -12,7 +12,8 @@ import {
 	takesHosting,
 	takesRuntime
 } from '@simple-modelisation/model/component-types.ts';
-import { GenericIcon, LineGlyph, SkinLogo } from './ComponentIcon';
+import { LineGlyph } from '../ui/LineGlyph';
+import { GenericIcon, SkinLogo } from './ComponentIcon';
 import { inkOf } from '@simple-modelisation/model/ink.ts';
 import { JOB_KIND_GLYPHS } from '@simple-modelisation/model/looks.ts';
 import { hostingLook } from './hosting-catalog';

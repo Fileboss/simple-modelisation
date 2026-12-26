@@ -1,48 +1,21 @@
 import type { ComponentType } from '@simple-modelisation/model/project.ts';
 import { TYPE_LOOKS } from '@simple-modelisation/model/looks.ts';
+import { LineGlyph } from '../ui/LineGlyph';
 import type { Skin } from './catalog';
-
-/** A line glyph on a 24×24 box, stroked in `color`. */
-export function LineGlyph({
-	path,
-	color,
-	size = 28,
-	label
-}: {
-	path: string;
-	color: string;
-	size?: number;
-	label?: string;
-}) {
-	return (
-		<svg
-			viewBox="0 0 24 24"
-			width={size}
-			height={size}
-			fill="none"
-			stroke={color}
-			strokeWidth="1.8"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-			aria-label={label}
-			aria-hidden={label ? undefined : true}
-		>
-			<path d={path} />
-		</svg>
-	);
-}
 
 /** A type's generic glyph, or the one given (a Job's kind). */
 export function GenericIcon({
 	type,
 	color,
-	glyph
+	glyph,
+	size
 }: {
 	type: ComponentType;
 	color: string;
 	glyph?: string;
+	size?: number;
 }) {
-	return <LineGlyph path={glyph ?? TYPE_LOOKS[type].glyph} color={color} />;
+	return <LineGlyph path={glyph ?? TYPE_LOOKS[type].glyph} color={color} size={size} />;
 }
 
 /** A product's logo or line glyph, or its initials on its color when Simple Icons has no logo for it. */

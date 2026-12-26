@@ -13,6 +13,7 @@ import { downloadBlob, downloadText } from '../ui/download';
 import { allDiagramsZip, fileName } from '../canvas/export-all';
 import { readExportOptions, saveExportOptions } from './export-preference';
 import { AddLabel } from '../ui/AddLabel';
+import { Icon } from '../ui/Icon';
 import { useDocumentTitle } from '../ui/document-title';
 import { strings } from '../ui/strings';
 import { useTransientNote } from '../ui/transient-note';
@@ -116,7 +117,7 @@ export function ProjectPage() {
 						/>
 					) : (
 						<header className="project-header">
-							<Link to="/">← {strings.project.backHome}</Link>
+							<BackHome />
 							<h1>
 								{project ? (
 									<EditableText
@@ -166,7 +167,7 @@ type ActionsProps = {
 	onCopied: (copyId: string) => void;
 	/** Just opened by stopping sharing: its first button takes the focus, which went with the page. */
 	isOwnCopy: boolean;
-	/** In the ☰ menu: undo and redo stay outside it. */
+	/** In the phone's menu: undo and redo stay outside it. */
 	inMenu?: boolean;
 };
 
@@ -177,8 +178,17 @@ function useFocusLeft(target: RefObject<HTMLElement | null>, when: boolean) {
 	}, [target, when]);
 }
 
+function BackHome() {
+	return (
+		<Link to="/" className="back-home">
+			<Icon name="back" />
+			{strings.project.backHome}
+		</Link>
+	);
+}
+
 /**
- * The header on a small screen, on one line: ☰ for the Project's actions, the
+ * The header on a small screen, on one line: a menu for the Project's actions, the
  * open Diagram as a picker, undo and redo.
  */
 function CompactHeader(props: ActionsProps) {
@@ -197,10 +207,10 @@ function CompactHeader(props: ActionsProps) {
 			</span>
 			<details className="header-menu" ref={menu}>
 				<summary ref={menuButton} aria-label={strings.project.menu}>
-					☰
+					<Icon name="menu" size={20} />
 				</summary>
 				<div className="header-menu-options">
-					<Link to="/">← {strings.project.backHome}</Link>
+					<BackHome />
 					<div className="header-menu-name">
 						<EditableText
 							name="project-name"
@@ -228,7 +238,7 @@ function CompactHeader(props: ActionsProps) {
 				aria-disabled={!project.canUndo()}
 				onClick={() => project.undo()}
 			>
-				↶
+				<Icon name="undo" size={20} />
 			</button>
 			<button
 				className="header-icon"
@@ -237,7 +247,7 @@ function CompactHeader(props: ActionsProps) {
 				aria-disabled={!project.canRedo()}
 				onClick={() => project.redo()}
 			>
-				↷
+				<Icon name="redo" size={20} />
 			</button>
 		</header>
 	);
@@ -278,13 +288,13 @@ function DiagramPicker({ project }: { project: ProjectDocument }) {
 		>
 			<summary data-focus-back="diagram-name">
 				{open ? <DiagramLabel diagram={open} /> : strings.project.diagrams}
-				<span aria-hidden="true"> ▾</span>
+				<Icon name="down" />
 			</summary>
 			<div className="header-menu-options" onClick={close}>
 				{diagrams.map((d) => (
 					<button
 						key={d.id}
-						className={d.id === open?.id ? 'diagram-picker-open' : ''}
+						aria-current={d.id === open?.id || undefined}
 						onClick={() => select(d.id)}
 					>
 						<DiagramLabel diagram={d} />
@@ -393,7 +403,7 @@ function ProjectActions(props: ActionsProps) {
 				</>
 			)}
 			<ExportMenu project={project} />
-			{/* Last: in the ☰ menu, going as a button is pressed, it must not move that button. */}
+			{/* Last: in the phone's menu, going as a button is pressed, it must not move that button. */}
 			{copy === 'failed' && (
 				<label
 					className="share-link"
@@ -416,7 +426,7 @@ function ProjectActions(props: ActionsProps) {
 						}}
 						onKeyDown={(e) => {
 							if (e.key !== 'Escape') return;
-							// The card only, not the ☰ menu around it.
+							// The card only, not the phone's menu around it.
 							e.stopPropagation();
 							shareButton.current?.focus();
 						}}

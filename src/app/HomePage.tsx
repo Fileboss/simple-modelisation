@@ -46,6 +46,15 @@ export function HomePage() {
 
 	return (
 		<main className="home">
+			<div className="home-brand">
+				<img src="/favicon.svg" alt="" width="36" height="36" />
+				<div>
+					<p className="home-name" translate="no">
+						{strings.appName}
+					</p>
+					<p className="home-tagline">{strings.home.tagline}</p>
+				</div>
+			</div>
 			<header className="home-header">
 				<h1>{strings.home.title}</h1>
 				<div className="home-actions">

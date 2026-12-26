@@ -31,6 +31,7 @@ export const strings = {
 	},
 	home: {
 		title: 'Projects',
+		tagline: 'System design diagrams and MCDs, drawn together, with their PostgreSQL script.',
 		empty: 'No projects yet. Create one to start modeling.',
 		newProject: 'New Project',
 		addExample: 'Add the Example Project',
@@ -118,6 +119,7 @@ export const strings = {
 	sql: {
 		title: 'SQL',
 		tabs: { mld: 'MLD', sql: 'PostgreSQL' },
+		tabsLabel: 'Shown as',
 		expand: 'Show the MLD and SQL',
 		collapse: 'Hide the MLD and SQL',
 		copy: 'Copy',
@@ -386,6 +388,7 @@ export const strings = {
 		removeUniqueGroup: 'Remove Unique Group',
 		cancel: 'Cancel',
 		checkAndComment: 'Check, Comment',
+		filledIn: 'filled in',
 		check: 'Check (SQL)',
 		checkPlaceholder: 'price >= 0',
 		comment: 'Comment',

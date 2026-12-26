@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
+import { Icon } from './Icon';
 import { strings } from './strings';
 
 type Props = {
@@ -26,7 +27,7 @@ export function HelpHeading({ title, level = 2, children }: Props) {
 					title={label}
 					onClick={() => setOpen(!isOpen)}
 				>
-					i
+					<Icon name="info" size={18} />
 				</button>
 			</div>
 			<div id={id} className="help-text" hidden={!isOpen}>

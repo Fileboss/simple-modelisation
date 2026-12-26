@@ -3,12 +3,14 @@ import { strings } from '../ui/strings';
 import { PlaceContext, useCanvas } from './canvas-context';
 import { armPaletteItem, endPaletteDrag, startPaletteDrag, useArmedItem } from './palette-drag';
 
+type Props = { item: string; picture: ReactNode; label: string };
+
 /**
  * One palette item: dragged onto the canvas; clicked or tapped to arm it, then
  * placed by a click on the canvas (a second one on the item disarms); or, from
  * the keyboard and screen readers, placed at once in the middle of the view.
  */
-export function PaletteItem({ item, children }: { item: string; children: ReactNode }) {
+export function PaletteItem({ item, picture, label }: Props) {
 	const { diagramId } = useCanvas();
 	const place = use(PlaceContext);
 	const current = useArmedItem();
@@ -20,7 +22,7 @@ export function PaletteItem({ item, children }: { item: string; children: ReactN
 	return (
 		// Not a <button>: Firefox does not drag one.
 		<div
-			className={`palette-item ${armed ? 'palette-item-armed' : ''}`}
+			className="palette-item option"
 			draggable
 			role="button"
 			tabIndex={0}
@@ -41,7 +43,10 @@ export function PaletteItem({ item, children }: { item: string; children: ReactN
 				if (!e.repeat) placeNow();
 			}}
 		>
-			{children}
+			<span className="palette-picture" aria-hidden="true">
+				{picture}
+			</span>
+			{label}
 		</div>
 	);
 }

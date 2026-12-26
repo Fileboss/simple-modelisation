@@ -20,7 +20,7 @@ export function ColorSwatches<C extends string>(props: Props<C>) {
 						aria-pressed={color === current}
 						aria-label={names[color]}
 						title={names[color]}
-						className={`color-swatch ${color === current ? 'color-swatch-current' : ''}`}
+						className="color-swatch"
 						style={look(color)}
 						onClick={() => onPick(color)}
 					/>

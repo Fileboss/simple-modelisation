@@ -44,11 +44,7 @@ export function ChoiceGrid({ none, choices, common, current, onChoose, fit }: Pr
 		onChoose(id);
 	};
 	const noneTile = (
-		<button
-			className={`skin ${current ? '' : 'skin-current'}`}
-			aria-pressed={!current}
-			onClick={() => choose(null)}
-		>
+		<button className="skin option" aria-pressed={!current} onClick={() => choose(null)}>
 			{none.icon}
 			{none.label}
 		</button>
@@ -59,7 +55,7 @@ export function ChoiceGrid({ none, choices, common, current, onChoose, fit }: Pr
 		return (
 			<button
 				key={choice.id}
-				className={`skin ${isCurrent ? 'skin-current' : ''} ${isOff ? 'skin-off' : ''}`}
+				className={`skin option ${isOff ? 'skin-off' : ''}`}
 				// Clicked again, the current one is cleared, whether it fits or not.
 				title={isCurrent ? strings.hosting.clear : isOff ? fit!.why(choice.id) : undefined}
 				aria-description={isOff && !isCurrent ? fit!.why(choice.id) : undefined}
