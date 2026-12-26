@@ -26,6 +26,7 @@ tags: [backlog]
 
 ## Done
 
+- [mcp-usability](docs/specs/mcp-usability/): MCP arguments refused rather than ignored, compact reads whose values the tools take back, images as short-lived links, Notes placed beside their element, tool hints and server instructions
 - [visual-unity](docs/specs/visual-unity/): shared sizes, radii and shadows, two looks for a chosen option instead of five, SVG icons in place of characters, aligned palettes and Attributes, the app's name on the home page
 - [accessibility](docs/specs/accessibility/): drawing with the keyboard, arrow-key moves that are saved, names for screen readers, readable colors, bigger targets
 - ui-fixes: fixes from the UI review: deleting a Project asks with the focus on Cancel, a header that keeps its height, Tidy up says when it fails, a 404 for a bundle that is gone, buttons in an empty Project

@@ -6,7 +6,6 @@ import {
 	takesRuntime,
 	type ComponentType
 } from '@simple-modelisation/model/component-types.ts';
-import { dataType, isDataType, type DataType } from '@simple-modelisation/model/data-types.ts';
 import { SKIN_LOOKS } from '@simple-modelisation/model/looks.ts';
 import {
 	AREA_COLORS,
@@ -42,6 +41,7 @@ import {
 } from '@simple-modelisation/model/project.ts';
 import {
 	estimatedSize,
+	elementOfNote,
 	layoutDiagram,
 	layoutFingerprint,
 	noteSize
@@ -70,6 +70,7 @@ import {
 	viewSqlProblem
 } from '@simple-modelisation/model/sql/views.ts';
 import {
+	inside,
 	nodeBox,
 	overlaps,
 	zoneContent,
@@ -79,8 +80,10 @@ import {
 import { z } from 'zod';
 import type { ProjectAccess, RegisterTool } from './mcp.ts';
 import { projectArgument } from './mcp.ts';
+import { DATA_TYPES_TEXT, parseDataType } from './mcp-data-types.ts';
 import { ToolError } from './mcp-error.ts';
-import { pick, pickDiagram } from './mcp-views.ts';
+import { strict } from './mcp-schema.ts';
+import { known, pick, pickDiagram } from './mcp-views.ts';
 
 const diagramArgument = z.string().describe('Diagram id or exact name.');
 const hostingArgument = z
@@ -91,7 +94,7 @@ const hostingArgument = z
 const providerArgument = z
 	.enum(PROVIDERS)
 	.describe(
-		`Whose infrastructure the Component runs on: ${PROVIDERS.join(', ')}. It goes with any Hosting. Not for a person or a client.`
+		'Whose infrastructure the Component runs on, with any Hosting. Not for a person or a client.'
 	);
 const componentTypeArgument = z
 	.enum(COMPONENT_TYPE_IDS)
@@ -120,15 +123,14 @@ const labelPosition = z
 	.describe(
 		'How far along the drawn line its label is, from 0 (the start) to 1 (the arrow); null or left out of a new one: placed automatically, clear of boxes and other labels.'
 	);
-const anchorArgument = z
-	.enum(ANCHORS)
-	.describe(
-		'Where on the Component the end is attached: a side, or its first or last quarter (top-left: the top side, towards the left). The line is drawn from there around its two Components. Null or left out of a new one: automatic, the sides they face.'
-	);
+const anchorArgument = z.enum(ANCHORS);
+const FROM_ANCHOR =
+	'Where on the Component the end is attached: a side, or its first or last quarter (top-left: the top side, towards the left). The line is drawn from there around its two Components. Null or left out of a new one: automatic, the sides they face.';
+const TO_ANCHOR = 'As from_anchor, for the end with the arrow.';
 const runtimeArgument = z
 	.enum(RUNTIMES)
 	.describe(
-		`What runs a service's or a job's code on the server: ${RUNTIMES.join(', ')} (go and rust for native binaries). They take it whether or not they have a Skin, but it must be one a framework or library Skin runs on (nestjs: nodejs or bun; django: python), and an external service takes none.`
+		`What runs a service's or a job's code on the server (go and rust for native binaries). They take it whether or not they have a Skin, but it must be one a framework or library Skin runs on (nestjs: nodejs or bun; django: python), and an external service takes none.`
 	);
 /** Room an Area drawn around elements leaves, under its label. */
 const AREA_MARGIN = { top: 44, side: 24 };
@@ -139,11 +141,7 @@ const name = () => z.string().trim().min(1).max(200);
 const cardinality = z
 	.enum(CARDINALITIES)
 	.describe('Merise Cardinality on the Leg next to this Entity.');
-const typeArgument = z
-	.string()
-	.describe(
-		'Data type: integer, bigint, decimal(p,s), text, text(n), boolean, date, datetime, uuid, json (JSONB), blob (BYTEA) or serial (auto-increment). Default text.'
-	);
+const typeArgument = z.string().describe(`Data type: ${DATA_TYPES_TEXT}. text unless given.`);
 const checkText = z
 	.string()
 	.max(MAX_CHECK)
@@ -159,7 +157,7 @@ const foreignKeyArgument = z
 	.nullable()
 	.optional()
 	.describe('The name of the foreign key it makes in the SQL; null for the generated one.');
-const attributeInput = z.object({
+const attributeInput = strict({
 	name: name(),
 	type: typeArgument.optional(),
 	identifier: z.boolean().optional().describe('Part of the Identifier (Entities only).'),
@@ -180,41 +178,27 @@ function requireForeignKeyName(name: string | null | undefined) {
 	if (name && !isForeignKeyName(name)) throw new ToolError(ENGLISH_PROBLEMS.foreignKeyName);
 }
 
-/** Refuses Attributes with a Data type or a Check that is wrong, before anything is written. */
-function requireAttributes(attributes: { type?: string; check?: string }[]) {
-	for (const { type, check } of attributes) {
-		if (type) parseDataType(type);
-		requireCheck(check);
+/** Refuses NULL where the Project document would quietly drop it, so the agent knows it was not set. */
+function requireNullable(identifier: boolean | undefined, type: string | undefined) {
+	if (identifier) throw new ToolError('An Identifier never accepts NULL.');
+	if (type === 'serial') {
+		throw new ToolError('An auto-increment (serial) Attribute never accepts NULL.');
 	}
 }
 
-/** `decimal(10,2)`, `text(120)`, `serial`… into a Data type. */
-export function parseDataType(text: string): DataType {
-	const match = /^\s*([a-z-]+)\s*(?:\(\s*(\d+)\s*(?:,\s*(\d+)\s*)?\))?\s*$/i.exec(text);
-	const kind = match?.[1].toLowerCase();
-	const first = match?.[2] ? Number(match[2]) : undefined;
-	const second = match?.[3] ? Number(match[3]) : undefined;
-	const type: unknown =
-		kind === 'decimal' || kind === 'numeric'
-			? first === undefined
-				? dataType('decimal')
-				: // As in SQL, decimal(p) has no fractional digits.
-					{ kind: 'decimal', precision: first, scale: second ?? 0 }
-			: kind === 'varchar' || (kind === 'text' && first !== undefined)
-				? first === undefined
-					? dataType('varchar')
-					: { kind: 'varchar', length: first }
-				: kind === 'auto-increment' || kind === 'autoincrement'
-					? dataType('serial')
-					: kind === 'timestamp'
-						? dataType('datetime')
-						: kind === 'jsonb'
-							? dataType('json')
-							: kind === 'bytea' || kind === 'binary'
-								? dataType('blob')
-								: { kind };
-	if (!isDataType(type)) throw new ToolError(`Unknown Data type "${text}".`);
-	return type;
+/** Refuses new Attributes the Project document would not take as given, before anything is written. */
+function requireAttributes(attributes: Partial<z.infer<typeof attributeInput>>[]) {
+	for (const { type, check, identifier, optional } of attributes) {
+		const kind = type === undefined ? undefined : parseDataType(type).kind;
+		requireCheck(check);
+		if (optional) requireNullable(identifier, kind);
+	}
+}
+
+/** Refuses a call that gives nothing to change, naming what it takes. */
+function requireChange(fields: Record<string, unknown>) {
+	if (Object.values(fields).some((value) => value !== undefined)) return;
+	throw new ToolError(`Give what to change: ${Object.keys(fields).join(', ')}.`);
 }
 
 // Room for an element plus an Association between two neighbours, as the app draws them.
@@ -248,11 +232,11 @@ export function freeSpot(drawn: DiagramNode[]): { x: number; y: number } {
 const nodesOf = (project: ProjectDocument, diagramId: string, type?: string) =>
 	project.nodes(diagramId).filter((n) => !type || n.type === type);
 
-const zoneArgument = z.string().describe('Zone id or exact name.');
+const zoneArgument = z.string().min(1).describe('Zone id or exact name.');
 const zoneProviderArgument = z
 	.enum(PROVIDERS)
 	.describe(
-		`The Provider of everything in the Zone, taken by Components that have none of their own: ${PROVIDERS.join(', ')}.`
+		'The Provider of everything in the Zone, taken by Components that have none of their own.'
 	);
 
 /**
@@ -294,6 +278,130 @@ function placeNew(
 		: { x: zone.x + ZONE_PADDING.side, y: zone.y + ZONE_PADDING.top };
 	growToHold(project, diagramId, zoneId, { ...spot, ...size });
 	return spot;
+}
+
+/** How far from its element a Note is tried, in this order. */
+const NOTE_GAPS = [40, 20, 80, 120, 160];
+/** The room a Note leaves around it, at least. */
+const NOTE_CLEAR = 10;
+/** How far a Note slides along its element's side at a time, when it has no room at its corner. */
+const NOTE_SLIDE = 20;
+
+/**
+ * Where a Note about `target` goes: beside it in the same Zone, nearer to it
+ * than to any other element, so that Tidy up keeps it there. A Zone without
+ * room grows, right or down. Where everything is too tight, beside it but nearer
+ * to another; surrounded, after the others.
+ */
+function placeBeside(
+	project: ProjectDocument,
+	diagramId: string,
+	target: DiagramNode,
+	size: { width: number; height: number }
+): Point {
+	const nodes = withoutAreas(nodesOf(project, diagramId));
+	const parents = zoneParents(nodes, estimatedSize);
+	const zoneId = parents.get(target.id);
+	const around = new Set<string>();
+	for (let at = zoneId; at; at = parents.get(at)) around.add(at);
+	const others = nodes.filter((n) => n.id !== target.id && !around.has(n.id));
+	const box = nodeBox(target, estimatedSize);
+	// Tidy up leaves a Note in its Zone: only an element of the same one draws it away.
+	type Nearest = 'of all' | 'in its Zone' | 'no';
+	/** Whether a Note at `spot`, `gap` away from its element, is clear of `among`. */
+	const isFree = (spot: Point, gap: number, among: DiagramNode[], nearest: Nearest) =>
+		!among.some((n) => {
+			const draws =
+				!['note', 'zone', 'cif'].includes(n.type) &&
+				(nearest === 'of all' || (nearest === 'in its Zone' && parents.get(n.id) === zoneId));
+			const clear = draws ? Math.max(gap + 1, NOTE_CLEAR) : NOTE_CLEAR;
+			return overlaps(nodeBox(n, estimatedSize), {
+				x: spot.x - clear,
+				y: spot.y - clear,
+				width: size.width + 2 * clear,
+				height: size.height + 2 * clear
+			});
+		});
+	/** From its element's top or left end, in steps along a side `length` long and back past its start. */
+	const along = (length: number, own: number, slides: boolean) => {
+		const steps = [0];
+		if (!slides) return steps;
+		for (let step = NOTE_SLIDE; step < Math.max(length, own); step += NOTE_SLIDE) {
+			if (step < length) steps.push(step);
+			if (step < own) steps.push(-step);
+		}
+		return steps;
+	};
+	const rightAndUnder = (gap: number, slides: boolean): Point[] => [
+		...along(box.height, size.height, slides).map((step) => ({
+			x: box.x + box.width + gap,
+			y: box.y + step
+		})),
+		...along(box.width, size.width, slides).map((step) => ({
+			x: box.x + step,
+			y: box.y + box.height + gap
+		}))
+	];
+	const overAndLeft = (gap: number, slides: boolean): Point[] => [
+		...along(box.width, size.width, slides).map((step) => ({
+			x: box.x + step,
+			y: box.y - size.height - gap
+		})),
+		...along(box.height, size.height, slides).map((step) => ({
+			x: box.x - size.width - gap,
+			y: box.y + step
+		}))
+	];
+	const zone =
+		zoneId &&
+		nodeBox(
+			nodes.find((n) => n.id === zoneId)!,
+			estimatedSize
+		);
+	const held = zoneId && new Set(zoneContent(parents, zoneId));
+	const content = others.filter((n) => held && held.has(n.id));
+	const growing = (nearest: Nearest, slides: boolean) => {
+		if (!zone) return undefined;
+		for (const gap of NOTE_GAPS) {
+			// Not past its top or left side: a Zone grows right and down only.
+			const spot = rightAndUnder(gap, slides).find(
+				(s) =>
+					s.x >= zone.x + ZONE_PADDING.side &&
+					s.y >= zone.y + ZONE_PADDING.top &&
+					isFree(s, gap, content, nearest)
+			);
+			if (spot) return spot;
+		}
+	};
+	for (const nearest of ['of all', 'in its Zone', 'no'] as const) {
+		for (const slides of [false, true]) {
+			for (const gap of NOTE_GAPS) {
+				const spot = [...rightAndUnder(gap, slides), ...overAndLeft(gap, slides)].find(
+					(s) => (!zone || inside({ ...s, ...size }, zone)) && isFree(s, gap, others, nearest)
+				);
+				if (spot) return spot;
+			}
+			const spot = growing(nearest, slides);
+			if (!spot) continue;
+			growToHold(project, diagramId, zoneId!, { ...spot, ...size });
+			return spot;
+		}
+	}
+	// Surrounded: after the others, as any new element.
+	return placeNew(project, diagramId, size, zoneId);
+}
+
+/** What to tell of a Note that found no room beside `target`: Tidy up will keep it elsewhere. */
+function strayHint(nodes: DiagramNode[], noteId: string, target: DiagramNode) {
+	// Tidy up keeps no Note beside a Zone or a CIF: near one, it is where it was asked.
+	if (target.type === 'zone' || target.type === 'cif') return undefined;
+	const beside = elementOfNote(nodes, noteId);
+	if (beside === target.id) return undefined;
+	const nameOf = (id: string) => String(nodes.find((n) => n.id === id)?.name ?? id);
+	const where = beside ? `it is nearer to "${nameOf(beside)}"` : 'it is far from it';
+	return {
+		hint: `No room for the Note beside "${nameOf(target.id)}": ${where}. Move it, or what surrounds it, with move_elements.`
+	};
 }
 
 /**
@@ -500,6 +608,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 			name: name(),
 			skin: z
 				.string()
+				.min(1)
 				.optional()
 				.describe(
 					`A product or framework, e.g. postgresql, redis, kafka, nginx. A service's Skin is its framework (${SERVICE_FRAMEWORKS.join(', ')}), a product (caddy, vaultwarden…) or an external service (${SERVICE_SAAS.join(', ')}), which leaves its hosting to you; a web app, front end included, is a service. A job's is what runs it: ${SKIN_IDS.job.join(', ')}. A database's is a product, or its kind when none is chosen: ${DATABASE_KINDS.join(', ')}. A client is what the end user runs it in: browser, android, ios, desktop.`
@@ -510,7 +619,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 			disk_kind: z
 				.enum(DISK_KINDS)
 				.optional()
-				.describe('For a disk (physical storage attached to a machine): hdd, ssd, nvme or usb.'),
+				.describe('For a disk: physical storage attached to a machine.'),
 			job_kind: jobKindArgument.optional(),
 			zone: zoneArgument.optional().describe('Zone id or exact name to place the Component in.')
 		},
@@ -577,6 +686,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 		},
 		({ project, diagram, zone, name, x, y, width, height, provider }) =>
 			access.write(project, (p) => {
+				requireChange({ name, x, y, width, height, provider });
 				const d = pickDiagram(p, diagram, 'system');
 				const nodes = nodesOf(p, d.id);
 				const target = pick(
@@ -620,6 +730,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 			name: name().optional(),
 			skin: z
 				.string()
+				.min(1)
 				.optional()
 				.describe(
 					'A product or framework its type offers (a refusal lists them), or "generic". What runs a service or a job is its runtime.'
@@ -725,8 +836,8 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 			flow: flowArgument.optional(),
 			async: asyncArgument.optional(),
 			label_position: labelPosition.optional(),
-			from_anchor: anchorArgument.optional(),
-			to_anchor: anchorArgument.optional()
+			from_anchor: anchorArgument.optional().describe(FROM_ANCHOR),
+			to_anchor: anchorArgument.optional().describe(TO_ANCHOR)
 		},
 		({
 			project,
@@ -775,8 +886,8 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 			label_position: labelPosition.nullable().optional(),
 			from: z.string().optional().describe('Component id or exact name it starts at.'),
 			to: z.string().optional().describe('Component id or exact name it reaches.'),
-			from_anchor: anchorArgument.nullable().optional(),
-			to_anchor: anchorArgument.nullable().optional()
+			from_anchor: anchorArgument.nullable().optional().describe(FROM_ANCHOR),
+			to_anchor: anchorArgument.nullable().optional().describe(TO_ANCHOR)
 		},
 		({
 			project,
@@ -805,10 +916,11 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				const target = connections.find((e) => e.id === connection);
 				if (!target) {
 					// Connections have no name: list them by their ends.
-					const known = connections
-						.map((e) => `${e.id} (${nameOf(e.source)} → ${nameOf(e.target)})`)
-						.join(', ');
-					throw new ToolError(`No connection "${connection}". Known: ${known || 'none'}.`);
+					const candidates = connections.map((e) => {
+						const ends = `${nameOf(e.source)} → ${nameOf(e.target)}`;
+						return { name: ends, text: `${e.id} (${ends})` };
+					});
+					throw new ToolError(`No connection "${connection}". ${known(candidates, connection)}`);
 				}
 				// Checked before anything is written: where both ends will be.
 				const components = nodes.filter((n) => n.type === 'component');
@@ -840,44 +952,38 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 
 	tool(
 		'add_note',
-		'Writes a Note on a Diagram (either kind): free text on a sticky note that explains the Diagram (a schedule, a constraint) without being part of it. Placed beside the element given in near, else in a free spot; Tidy up leaves it where it is.',
+		'Writes a Note on a Diagram (either kind): free text on a sticky note that explains the Diagram (a schedule, a constraint) without being part of it. Placed beside the element given in near, a hint saying when there was no room for it, else in a free spot; layout_diagram keeps a Note beside the element it is nearest to.',
 		{
 			project: projectArgument,
 			diagram: diagramArgument,
 			text: z.string().max(2000),
-			color: z
-				.enum(NOTE_COLORS)
+			color: z.enum(NOTE_COLORS).optional().describe('The paper, yellow by default.'),
+			near: z
+				.string()
+				.min(1)
 				.optional()
-				.describe('The paper: yellow (default), pink, green, blue, purple.'),
-			near: z.string().optional().describe('Element id or exact name to place the Note beside.')
+				.describe('Element id or exact name to place the Note beside.')
 		},
 		({ project, diagram, text, color, near }) =>
 			access.write(project, (p) => {
 				const d = pickDiagram(p, diagram);
 				const nodes = nodesOf(p, d.id);
-				let spot: { x: number; y: number };
-				if (near) {
-					const target = pick(
-						withoutAreas(nodes).filter((n) => n.type !== 'note'),
-						near,
-						'element'
-					);
-					// Beside it in its Zone, room made as for any element; else to its right if free.
-					const zone = zoneParents(nodes, estimatedSize).get(target.id);
-					const box = nodeBox(target, estimatedSize);
-					const right = { x: box.x + box.width + 40, y: box.y, ...noteSize(text) };
-					const free = !withoutAreas(nodes).some((n) => overlaps(nodeBox(n, estimatedSize), right));
-					spot = zone
-						? placeNew(p, d.id, noteSize(text), zone)
-						: free
-							? right
-							: spotAmong(nodes, noteSize(text));
-				} else {
-					spot = d.kind === 'system' ? spotAmong(nodes, noteSize(text)) : freeSpot(nodes);
-				}
+				const target =
+					near !== undefined
+						? pick(
+								withoutAreas(nodes).filter((n) => n.type !== 'note'),
+								near,
+								'element'
+							)
+						: undefined;
+				const spot = target
+					? placeBeside(p, d.id, target, noteSize(text))
+					: d.kind === 'system'
+						? spotAmong(nodes, noteSize(text))
+						: freeSpot(nodes);
 				const id = p.addNote(d.id, spot.x, spot.y, text);
 				if (color) p.setNoteColor(d.id, id, color);
-				return { id };
+				return { id, ...(target && strayHint(nodesOf(p, d.id), id, target)) };
 			})
 	);
 
@@ -908,9 +1014,8 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				const notes = nodesOf(p, d.id, 'note');
 				const target = notes.find((n) => n.id === note);
 				if (!target) {
-					throw new ToolError(
-						`No note "${note}". Known: ${notes.map((n) => n.id).join(', ') || 'none'}.`
-					);
+					const candidates = notes.map((n) => ({ name: String(n.text), text: n.id }));
+					throw new ToolError(`No note "${note}". ${known(candidates, note)}`);
 				}
 				if (text !== undefined) p.setNoteText(d.id, target.id, text);
 				if (color) p.setNoteColor(d.id, target.id, color);
@@ -925,9 +1030,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 		width: z.number().min(AREA_MIN.width).max(MAX_AREA_SIDE).optional(),
 		height: z.number().min(AREA_MIN.height).max(MAX_AREA_SIDE).optional()
 	};
-	const areaColor = z
-		.enum(AREA_COLORS)
-		.describe(`A light color: ${AREA_COLORS.join(', ')} (blue by default).`);
+	const areaColor = z.enum(AREA_COLORS).describe('A light color, blue by default.');
 	const areaLabelText = z.string().max(MAX_AREA_LABEL);
 
 	tool(
@@ -1109,6 +1212,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 		({ project, diagram, element, attribute, ...fields }) =>
 			access.write(project, (p) => {
 				const { name, type, identifier, optional, position, unique, check, comment } = fields;
+				requireChange({ name, type, identifier, optional, unique, check, comment, position });
 				const {
 					diagramId,
 					target,
@@ -1119,14 +1223,8 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				}
 				const dataType = type === undefined ? undefined : parseDataType(type);
 				requireCheck(check);
-				// What the app would quietly undo is refused, so the agent knows NULL was not set.
 				if (optional) {
-					if (identifier ?? found.identifier) {
-						throw new ToolError('An Identifier never accepts NULL.');
-					}
-					if ((dataType ?? found.type).kind === 'serial') {
-						throw new ToolError('An auto-increment (serial) Attribute never accepts NULL.');
-					}
+					requireNullable(identifier ?? found.identifier, (dataType ?? found.type).kind);
 				}
 				const id = found.id;
 				if (name !== undefined) p.renameAttribute(diagramId, target.id, id, name);
@@ -1161,11 +1259,12 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 
 	tool(
 		'set_entity',
-		"Sets the Comment of an Entity or an Association (COMMENT ON in the SQL) and an Entity's Unique groups (its Attributes unique together; one alone is set_attribute unique). Fields left out stay as they are.",
+		"Changes an Entity or an Association: its name, its Comment (COMMENT ON in the SQL), and an Entity's Unique groups (its Attributes unique together; one alone is set_attribute unique). Fields left out stay as they are.",
 		{
 			project: projectArgument,
 			diagram: diagramArgument,
 			element: z.string().describe('Entity or Association id or exact name.'),
+			name: name().optional(),
 			comment: commentText.nullable().optional(),
 			unique_groups: z
 				.array(z.array(z.string()).min(2).max(100))
@@ -1173,8 +1272,9 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				.optional()
 				.describe('All the groups, each of Attribute ids or exact names; [] for none.')
 		},
-		({ project, diagram, element, comment, unique_groups: groups }) =>
+		({ project, diagram, element, name, comment, unique_groups: groups }) =>
 			access.write(project, (p) => {
+				requireChange({ name, comment, unique_groups: groups });
 				const d = pickDiagram(p, diagram, 'mcd');
 				const target = pick(
 					nodesOf(p, d.id).filter((n) => n.type === 'entity' || n.type === 'association'),
@@ -1190,6 +1290,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 					if (found.length < 2) throw new ToolError('A Unique group is of two Attributes or more.');
 					return found;
 				});
+				if (name !== undefined) p.renameNode(d.id, target.id, name);
 				if (comment !== undefined) p.setComment(d.id, target.id, comment ?? '');
 				if (ids) p.setUniqueGroups(d.id, target.id, ids);
 				return { id: target.id };
@@ -1278,7 +1379,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 			})
 	);
 
-	const legInput = z.object({ entity: z.string(), cardinality });
+	const legInput = strict({ entity: z.string(), cardinality });
 	tool(
 		'add_association',
 		'Adds an Association: give legs, two or more { entity, cardinality } (three or more make an N-ary Association, the same Entity may appear twice), or from and to for a binary one.',
@@ -1290,7 +1391,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 			from: legInput.optional(),
 			to: legInput.optional(),
 			attributes: z
-				.array(attributeInput.omit({ identifier: true }))
+				.array(strict(attributeInput.omit({ identifier: true }).shape))
 				.max(100)
 				.optional()
 		},
@@ -1463,6 +1564,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 		({ project, diagram, association, entity, relative, ...fields }) =>
 			access.write(project, (p) => {
 				const { cardinality: given, foreign_key: foreignKey } = fields;
+				requireChange({ cardinality: given, foreign_key: foreignKey, relative });
 				requireForeignKeyName(foreignKey);
 				const d = pickDiagram(p, diagram, 'mcd');
 				const target = pick(nodesOf(p, d.id, 'association'), association, 'association');
@@ -1502,6 +1604,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 			diagram: diagramArgument,
 			element: z
 				.string()
+				.min(1)
 				.optional()
 				.describe('Element id or exact name; omit to rename the Diagram.'),
 			name: name()
@@ -1580,19 +1683,16 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 		}
 	);
 
-	const move = z
-		.object({
-			element: z.string().describe('Element id or exact name.'),
-			x: z.number().optional(),
-			y: z.number().optional(),
-			dx: z.number().optional().describe('Offset to the right, with dy.'),
-			dy: z.number().optional().describe('Offset downwards, with dx.')
-		})
-		.refine(
-			(m) =>
-				(m.x !== undefined || m.y !== undefined) !== (m.dx !== undefined || m.dy !== undefined),
-			'Give x and y (a position) or dx and dy (an offset), not both.'
-		);
+	const move = strict({
+		element: z.string().describe('Element id or exact name.'),
+		x: z.number().optional(),
+		y: z.number().optional(),
+		dx: z.number().optional().describe('Offset to the right, with dy.'),
+		dy: z.number().optional().describe('Offset downwards, with dx.')
+	}).refine(
+		(m) => (m.x !== undefined || m.y !== undefined) !== (m.dx !== undefined || m.dy !== undefined),
+		'Give x and y (a position) or dx and dy (an offset), not both.'
+	);
 	tool(
 		'move_elements',
 		"Moves elements of a Diagram (any kind: Components, Zones, Notes, Areas, Entities, Associations, Views, CIFs, Inheritances) to a position (x, y: the top-left corner) or by an offset (dx, dy), all in one step. A Zone takes along what it holds. The routes of the moved elements' Connections or Legs are dropped, as when dragging. Use it to fix a layout after layout_diagram: get_diagram gives every element's place and size.",

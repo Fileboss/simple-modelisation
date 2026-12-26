@@ -554,6 +554,10 @@ function applyRelativeLinks(
 	);
 }
 
+/** The `id` every Entity starts with, untouched: ignoring it loses nothing. */
+const isStartingId = (a: Attribute) =>
+	a.name === 'id' && a.type.kind === 'serial' && !a.unique && !a.check && !a.comment;
+
 const CONSTRAINT_WORDS = { X: 'at most', T: 'at least', XT: 'exactly' } as const;
 
 /**
@@ -561,7 +565,7 @@ const CONSTRAINT_WORDS = { X: 'at most', T: 'at least', XT: 'exactly' } as const
  * reference, a child's table is keyed by a foreign key to its parent's; pushed
  * down, it copies its parent's table, which then goes; pushed up, the child's
  * Attributes join its parent's table, with a type column. A child's own
- * Identifier is ignored. Returns the Entities pushed down and the children.
+ * Identifier is ignored, with a warning when that loses something. Returns the Entities pushed down and the children.
  */
 function applyInheritances(
 	entities: EntityNode[],
@@ -620,7 +624,7 @@ function applyInheritances(
 		const inheritance = inheritanceOf.get(childId)!;
 		const parent = byId.get(inheritance.parent)!;
 		const parentTable = tables.get(parent.id)!;
-		if ((child.attributes ?? []).some((a) => a.identifier)) {
+		if ((child.attributes ?? []).some((a) => a.identifier && !isStartingId(a))) {
 			warnings.push(
 				`Entity "${child.name}" inherits its Identifier from ${parent.name}: its own is ignored.`
 			);

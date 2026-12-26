@@ -209,7 +209,7 @@ export async function layoutDiagram(
 	const inZone = zoneParents(allNodes, estimatedSize);
 	const anchored = anchorNotes(
 		allNodes.filter((n) => n.type === 'note').sort(byId),
-		allNodes.filter((n) => !['note', 'zone', 'cif'].includes(n.type)).sort(byId),
+		followed(allNodes),
 		inZone,
 		sizeOf
 	);
@@ -370,6 +370,23 @@ const SIDES: Side[] = ['bottom', 'top', 'right', 'left'];
 
 /** A Note following an element: on which side of it, how far, and how far along that side. */
 type Anchor = { note: DiagramNode; to: string; side: Side; gap: number; along: number };
+
+/** The id of the element Tidy up keeps a Note beside; undefined when it is near none in its Zone. */
+export function elementOfNote(nodes: DiagramNode[], noteId: string): string | undefined {
+	const [anchor] = anchorNotes(
+		nodes.filter((n) => n.id === noteId),
+		followed(nodes),
+		zoneParents(withoutAreas(nodes), estimatedSize),
+		estimatedSize
+	);
+	return anchor?.to;
+}
+
+/** What a Note can follow, in a stable order. */
+const followed = (nodes: DiagramNode[]) =>
+	withoutAreas(nodes)
+		.filter((n) => !['note', 'zone', 'cif'].includes(n.type))
+		.sort(byId);
 
 /** Each Note's nearest element within reach, and where the Note lies from it. */
 function anchorNotes(
