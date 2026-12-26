@@ -265,7 +265,7 @@ export const strings = {
 	},
 	canvas: {
 		tidyUp: 'Tidy up: arrange along the links',
-		tidyUpFailed: 'Tidy up failed. Try again, or reload the page.',
+		tidyUpFailed: 'Tidy up failed. Reload the page, then try again.',
 		tidyUpOvertaken: 'Tidy up stopped: the Diagram kept changing. Try again in a moment.',
 		sides: {
 			palette: { hide: 'Hide the palette', show: 'Show the palette' },

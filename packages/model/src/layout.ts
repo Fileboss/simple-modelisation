@@ -176,7 +176,8 @@ function loadElk(): Promise<Elk> {
 		) as new () => Elk;
 		return new ELK();
 	});
-	// A failed load (offline, a stale chunk) must not stick: the next layout retries.
+	// A failed load (offline, a stale chunk) must not stick: the next layout retries, though
+	// Chromium itself remembers a failed import until the page is reloaded.
 	elk.catch(() => (elk = undefined));
 	return elk;
 }
