@@ -301,6 +301,7 @@ export const strings = {
 		clickToPlace: (label: string) => `Click the canvas to place: ${label}`,
 		paletteItemHint: 'Drag it onto the canvas, or click it, then the canvas',
 		added: (label: string) => `${label} added`,
+		connected: (from: string, to: string) => `${from} connected to ${to}`,
 		movedTo: (x: number, y: number) => `Moved to ${x}, ${y}`,
 		skipToDiagram: 'Skip to the Diagram',
 		skipToProperties: 'Skip to the properties',

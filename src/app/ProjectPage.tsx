@@ -1,4 +1,4 @@
-import { isTypingTarget } from '../ui/typing';
+import { isTypingTarget, isUndoKey } from '../ui/typing';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import type { Diagram, DiagramKind, ProjectDocument } from '@simple-modelisation/model/project.ts';
@@ -615,17 +615,31 @@ function ProjectWorkspace({ project, tabs }: { project: ProjectDocument; tabs: b
 	);
 }
 
-/** Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z redoes, except while typing in a field. */
+/**
+ * Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z redoes, except in a field typed in since it took the
+ * focus: the browser undoes the typing. In one just saved with Enter, they undo what it saved.
+ */
 function useUndoShortcuts(project: ProjectDocument) {
 	useEffect(() => {
+		let typedIn: EventTarget | null = null;
+		const onFocus = () => (typedIn = null);
+		const onInput = (e: Event) => {
+			// A list has nothing to undo by itself.
+			if (!(e.target instanceof HTMLSelectElement)) typedIn = e.target;
+		};
 		const onKeyDown = (e: KeyboardEvent) => {
-			if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
-			if (isTypingTarget(e.target)) return;
+			if (!isUndoKey(e) || (e.target === typedIn && isTypingTarget(e.target))) return;
 			e.preventDefault();
 			if (e.shiftKey) project.redo();
 			else project.undo();
 		};
+		window.addEventListener('focusin', onFocus);
+		window.addEventListener('input', onInput);
 		window.addEventListener('keydown', onKeyDown);
-		return () => window.removeEventListener('keydown', onKeyDown);
+		return () => {
+			window.removeEventListener('focusin', onFocus);
+			window.removeEventListener('input', onInput);
+			window.removeEventListener('keydown', onKeyDown);
+		};
 	}, [project]);
 }

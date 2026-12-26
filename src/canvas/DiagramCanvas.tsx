@@ -73,6 +73,7 @@ import { carryOver } from './carry-over';
 import { edgeLabel, nodeLabel } from './element-names';
 import type { Size } from '@simple-modelisation/model/layout.ts';
 import { useSnapGestures } from './use-snap-gestures';
+import { ArrowRun } from './arrow-run';
 import { LongPress } from './long-press';
 import {
 	isSidesShortcut,
@@ -82,6 +83,7 @@ import {
 	type Side,
 	type SidesOpen
 } from './side-panels';
+import { isTypingTarget, isUndoKey } from '../ui/typing';
 import { isCanvasClipboard, selectionShortcut, withSelection } from './selection';
 import {
 	clipBounds,
@@ -694,6 +696,8 @@ function Canvas({ project, diagram, kind }: Props) {
 		project.stopCapturing();
 		const made = kind.connect(project, diagram.id, source, target);
 		if (made) selectOnly(made);
+		const name = (id: string) => String(nodes.find((n) => n.id === id)?.ariaLabel ?? '');
+		announce(strings.canvas.connected(name(source), name(target)));
 		return Boolean(made);
 	};
 
@@ -703,23 +707,37 @@ function Canvas({ project, diagram, kind }: Props) {
 	/** The element whose Enter went to the properties: with several selected, the one to go back to. */
 	const cameFrom = useRef<string | null>(null);
 	const goToPanel = () => {
-		if (smallScreen) return setDrawer('panel');
+		if (smallScreen) {
+			setDrawer('panel');
+			// Already open (after "Connect"), it lost the focus with the button; no field takes it,
+			// which would bring the keyboard up on a phone.
+			requestAnimationFrame(() => {
+				if (document.activeElement === document.body)
+					panelRef.current?.closest<HTMLElement>('.drawer')?.focus({ preventScroll: true });
+			});
+			return;
+		}
 		setSides((open) => ({ ...open, panel: true }));
 		requestAnimationFrame(() => {
 			const field = panelRef.current?.querySelector<HTMLElement>(FIELDS);
 			(field ?? panelRef.current)?.focus();
 		});
 	};
+	/**
+	 * Enter saves a field by leaving it, and a new value, an undo's too, draws it afresh: the
+	 * focus stays there.
+	 */
+	const keepField = (e: ReactKeyboardEvent) => {
+		const isEnter = e.key === 'Enter' && e.target instanceof HTMLInputElement;
+		if (!isEnter && !isUndoKey(e)) return;
+		const fields = () => [...(panelRef.current?.querySelectorAll<HTMLElement>(FIELDS) ?? [])];
+		const at = fields().indexOf(e.target as HTMLElement);
+		requestAnimationFrame(() => {
+			if (document.activeElement === document.body) fields()[at]?.focus();
+		});
+	};
 	const onPanelKey = (e: ReactKeyboardEvent) => {
-		if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
-			// Enter saves a field by leaving it, and a new value draws it afresh: the focus stays there.
-			const fields = () => [...(panelRef.current?.querySelectorAll<HTMLElement>(FIELDS) ?? [])];
-			const at = fields().indexOf(e.target);
-			requestAnimationFrame(() => {
-				if (document.activeElement === document.body) fields()[at]?.focus();
-			});
-			return;
-		}
+		keepField(e);
 		const from = cameFrom.current;
 		const id = from && selectedIds.includes(from) ? from : selectedIds[0];
 		if (e.key !== 'Escape' || e.defaultPrevented || !id) return;
@@ -730,13 +748,12 @@ function Canvas({ project, diagram, kind }: Props) {
 		e.stopPropagation();
 		focusElement(flowRef.current, id);
 	};
-	// The arrow press before: one close to it, on the same selection, is in its undo step.
-	const lastArrow = useRef({ at: -Infinity, selection: '' });
+	const arrows = useRef(new ArrowRun());
 	const isArrowMove = useRef(false);
 	useEffect(
 		() =>
 			project.subscribeLocalEdits(() => {
-				if (!isArrowMove.current) lastArrow.current = { at: -Infinity, selection: '' };
+				if (!isArrowMove.current) arrows.current.end();
 			}),
 		[project]
 	);
@@ -747,31 +764,38 @@ function Canvas({ project, diagram, kind }: Props) {
 		const fixed = new Set(drawn.nodes.filter((n) => n.draggable === false).map((n) => n.id));
 		const chosen = selectedNodes.filter((n) => !fixed.has(n.id));
 		if (chosen.length === 0) return;
-		const moving = new Set(chosen.map((n) => n.id));
-		const parents = zoneParents(all, estimatedSize);
-		for (const node of chosen) {
-			if (node.type === 'zone') for (const id of zoneContent(parents, node.id)) moving.add(id);
-		}
-		const before = lastArrow.current;
-		if (at - before.at > KEY_MOVE_PAUSE || before.selection !== selectionKey) {
-			project.stopCapturing();
-		}
+		const { moving, isNew } = arrows.current.press(at, selectionKey, () => {
+			const ids = new Set(chosen.map((n) => n.id));
+			const parents = zoneParents(all, estimatedSize);
+			for (const node of chosen) {
+				if (node.type === 'zone') for (const id of zoneContent(parents, node.id)) ids.add(id);
+			}
+			return ids;
+		});
+		if (isNew) project.stopCapturing();
 		const moves = all
 			.filter((n) => moving.has(n.id))
 			.map((n) => ({ id: n.id, x: n.x + dx, y: n.y + dy }));
 		isArrowMove.current = true;
 		project.moveNodes(diagram.id, moves);
 		isArrowMove.current = false;
-		lastArrow.current = { at, selection: selectionKey };
 		const first = moves.find((move) => move.id === chosen[0].id);
-		if (first) announce(strings.canvas.movedTo(first.x, first.y));
+		if (!first) return;
+		announce(strings.canvas.movedTo(first.x, first.y));
+		const { width = 0, height = 0 } = chosen[0].measured ?? {};
+		// At once: held, the key would restart an animation at each repeat.
+		showBox({ x: first.x, y: first.y, width, height }, 0);
 	};
 	/** Enter and the arrows on a selected element, before React Flow, which would move it on screen only. */
 	const onElementKey = (e: ReactKeyboardEvent) => {
 		const element = e.target as Element;
 		// The rectangle around a box selection has the focus for all it holds.
 		const isGroup = element.matches('.react-flow__nodesselection-rect');
-		if (!isGroup && !element.matches('.react-flow__node, .react-flow__edge')) return;
+		if (!isGroup && !element.matches('.react-flow__node, .react-flow__edge')) {
+			// A button in a node or in its toolbar: React Flow would take the key for the node.
+			if (e.key in ARROWS && !isTypingTarget(element)) e.stopPropagation();
+			return;
+		}
 		if (e.metaKey || e.ctrlKey || e.altKey) {
 			// The browser's or the system's shortcut: React Flow would move the nodes on this
 			// screen only, without a word to the Project.
@@ -881,6 +905,8 @@ function Canvas({ project, diagram, kind }: Props) {
 			}
 		};
 		const onKey = (e: KeyboardEvent) => {
+			// Already used: the Escape that closed a drawer gave the focus back to the canvas.
+			if (e.defaultPrevented) return;
 			const shortcut = selectionShortcut(e, canvasActive.current);
 			if (!shortcut) return;
 			if (shortcut === 'copy' || shortcut === 'cut' || shortcut === 'paste') {
@@ -1030,9 +1056,9 @@ function Canvas({ project, diagram, kind }: Props) {
 	// in the same undo step.
 	const dropped = useRef<{ id: string; centre: Point; free: boolean; focus: boolean } | null>(null);
 	const { placeCentred, clearGuides } = snapping;
-	/** Brings a box to the middle of the view if a part of it is out of sight. */
+	/** Brings a box to the middle of the view if a part of it is out of sight and all of it fits. */
 	const showBox = useCallback(
-		(box: Box) => {
+		(box: Box, duration = prefersReducedMotion() ? 0 : 200) => {
 			const view = flowRef.current?.getBoundingClientRect();
 			if (!view) return;
 			const from = screenToFlowPosition({ x: view.left, y: view.top });
@@ -1042,9 +1068,10 @@ function Canvas({ project, diagram, kind }: Props) {
 				box.y >= from.y &&
 				box.x + box.width <= to.x &&
 				box.y + box.height <= to.y;
-			if (inside) return;
+			const fits = box.width <= to.x - from.x && box.height <= to.y - from.y;
+			if (inside || !fits) return;
 			const { x, y } = centreOf(box);
-			void setCenter(x, y, { zoom: getZoom(), duration: prefersReducedMotion() ? 0 : 200 });
+			void setCenter(x, y, { zoom: getZoom(), duration });
 		},
 		[screenToFlowPosition, setCenter, getZoom]
 	);
@@ -1334,7 +1361,9 @@ function Canvas({ project, diagram, kind }: Props) {
 					)}
 					{drawer === 'panel' && (
 						<Drawer title={strings.drawer.panel} onClose={() => setDrawer(null)}>
-							<aside className="panel">{panel}</aside>
+							<aside className="panel" ref={panelRef} onKeyDown={keepField}>
+								{panel}
+							</aside>
 						</Drawer>
 					)}
 					{drawer === 'footer' && kind.Footer && (
@@ -1418,9 +1447,6 @@ const MULTI_SELECTION_KEYS =
 		: ['Shift', 'Control'];
 
 type MenuAction = keyof typeof strings.menu;
-
-/** Arrow presses further apart than this, in milliseconds, are undone separately: as Yjs groups edits. */
-const KEY_MOVE_PAUSE = 500;
 
 const ARROWS: Partial<Record<string, [number, number]>> = {
 	ArrowLeft: [-1, 0],
