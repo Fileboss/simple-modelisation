@@ -118,7 +118,6 @@ export const strings = {
 	sql: {
 		title: 'SQL',
 		tabs: { mld: 'MLD', sql: 'PostgreSQL' },
-		tabsLabel: 'Shown as',
 		expand: 'Show the MLD and SQL',
 		collapse: 'Hide the MLD and SQL',
 		copy: 'Copy',
@@ -370,6 +369,11 @@ export const strings = {
 		moveDown: (attribute: string) => `Move ${attribute} down`,
 		cardinality: (association: string, entity: string, value: string) =>
 			`Cardinality of ${entity} in ${association}: ${value}. Next one`,
+		/** In UML, on the end of the line it is written at. */
+		multiplicity: (association: string, entity: string, value: string) =>
+			`Multiplicity at the ${entity} end of ${association}: ${value}. Next one`,
+		/** A field of one Attribute, after its visible label: "Optional (email)". */
+		ofAttribute: (label: string, attribute: string) => `${label} (${attribute})`,
 		addReflexive: 'Reflexive Association',
 		optional: 'Optional',
 		optionalHint: 'The column accepts NULL',
