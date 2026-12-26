@@ -18,12 +18,11 @@ export function McdPalette() {
 	return (
 		<aside className="palette">
 			<h2>{strings.mcd.notation}</h2>
-			<div className="notation-switch" role="radiogroup" aria-label={strings.mcd.notation}>
+			<div className="notation-switch" role="group" aria-label={strings.mcd.notation}>
 				{(['merise', 'uml'] as const).map((value) => (
 					<button
 						key={value}
-						role="radio"
-						aria-checked={notation === value}
+						aria-pressed={notation === value}
 						className={notation === value ? 'notation-current' : ''}
 						onClick={() => setNotation(diagramId, value)}
 					>
@@ -43,12 +42,11 @@ export function McdPalette() {
 				</label>
 			)}
 			<h2>{strings.mcd.tidyDirection}</h2>
-			<div className="notation-switch" role="radiogroup" aria-label={strings.mcd.tidyDirection}>
+			<div className="notation-switch" role="group" aria-label={strings.mcd.tidyDirection}>
 				{(['horizontal', 'vertical'] as const).map((value) => (
 					<button
 						key={value}
-						role="radio"
-						aria-checked={direction === value}
+						aria-pressed={direction === value}
 						className={direction === value ? 'notation-current' : ''}
 						onClick={() => project.setTidyDirection(diagramId, value)}
 					>

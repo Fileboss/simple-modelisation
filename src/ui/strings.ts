@@ -8,6 +8,27 @@ export const strings = {
 	loading: 'Loading…',
 	/** Read out before an add button's label, in place of its "+". */
 	add: 'Add',
+	/** What a field holds, for screen readers, where no label shows; by its form name. */
+	fields: {
+		'project-name': 'Project name',
+		'diagram-name': 'Diagram name',
+		'participant-name': 'Your name',
+		'component-name': 'Component name',
+		'zone-name': 'Zone name',
+		'connection-label': 'Connection label',
+		'entity-name': 'Entity name',
+		'association-name': 'Association name',
+		'attribute-name': 'Attribute name',
+		'view-name': 'View name',
+		'area-label': 'Area label'
+	},
+	/** Links as a screen reader names them. */
+	links: {
+		connection: (source: string, target: string) => `Connection from ${source} to ${target}`,
+		leg: (association: string, entity: string) => `Leg from ${association} to ${entity}`,
+		reads: (view: string, read: string) => `${view} reads ${read}`,
+		isa: (child: string) => `Inheritance link to ${child}`
+	},
 	home: {
 		title: 'Projects',
 		empty: 'No projects yet. Create one to start modeling.',
@@ -47,6 +68,7 @@ export const strings = {
 		cannotShow: 'This Project could not be shown.',
 		reload: 'Reload',
 		renameDiagram: 'Rename Diagram',
+		renameHint: (name: string) => `${name} (click to rename)`,
 		confirmDeleteDiagram: (name: string) => `Delete ${name}?`,
 		diagrams: 'Diagrams',
 		menu: 'Menu',
@@ -276,11 +298,24 @@ export const strings = {
 		touchGestures:
 			'Tap an item, then tap the canvas to place it. One finger pans, two fingers zoom. Drag from a dot to connect; press and hold an element for its actions.',
 		tapToPlace: (label: string) => `Tap the canvas to place: ${label}`,
+		clickToPlace: (label: string) => `Click the canvas to place: ${label}`,
+		paletteItemHint: 'Drag it onto the canvas, or click it, then the canvas',
+		added: (label: string) => `${label} added`,
+		connected: (from: string, to: string) => `${from} connected to ${to}`,
+		movedTo: (x: number, y: number) => `Moved to ${x}, ${y}`,
+		skipToDiagram: 'Skip to the Diagram',
+		skipToProperties: 'Skip to the properties',
+		nodeKeys:
+			'Press Enter to select it, then the arrow keys to move it, Enter again for its properties, Delete to remove it, Escape to leave it.',
+		edgeKeys:
+			'Press Enter to select it, Enter again for its properties, Delete to remove it, Escape to leave it.',
 		cancel: 'Cancel',
 		gestures:
-			'Drag on the background to select, Shift+click to add, Cmd/Ctrl+A for all, Escape for none, Delete to remove; Cmd/Ctrl+C, X, V copy, cut and paste, Cmd/Ctrl+D duplicates. Pan with two fingers, a right-drag or Space+drag. Hold Alt while moving to place freely.'
+			'Drag on the background to select, Shift+click to add, Cmd/Ctrl+A for all, Escape for none, Delete to remove; Cmd/Ctrl+C, X, V copy, cut and paste, Cmd/Ctrl+D duplicates. Pan with two fingers, a right-drag or Space+drag. Hold Alt while moving to place freely. Arrow keys move the selection (Shift: further), Enter goes to its properties and Escape back.'
 	},
 	panel: {
+		connectTo: 'Connect to',
+		connect: 'Connect',
 		name: 'Name',
 		type: 'Type',
 		label: 'Label'
@@ -288,7 +323,7 @@ export const strings = {
 	system: {
 		palette: 'Components',
 		paletteHint:
-			'Drag onto the canvas. Drag from a dot on a component to connect it. A Zone groups what is drawn inside it: drag it by its title.',
+			'Drag onto the canvas, or click, then click the canvas. Drag from a dot on a component to connect it, or use Connect to in its properties. A Zone groups what is drawn inside it: drag it by its title.',
 		panelHint: 'Select a component, a connection or a zone to edit it.',
 		zone: 'Zone',
 		zoneHint:
@@ -325,14 +360,21 @@ export const strings = {
 		association: 'Association',
 		leg: 'Leg',
 		paletteHint:
-			'Drag an Entity onto the canvas. Drag from a dot of an Entity to another Entity to create an Association, or to another dot of the same Entity for a reflexive one. Drag between an Association and an Entity to add a Leg: three Legs or more make an N-ary Association. Click a Cardinality to change it. Drag a View onto the canvas, then from one of its dots to each Entity, Association or View it reads.',
+			'Drag an Entity onto the canvas, or click it, then the canvas. Drag from a dot of an Entity to another Entity to create an Association, or to another dot of the same Entity for a reflexive one. Drag between an Association and an Entity to add a Leg: three Legs or more make an N-ary Association. Click a Cardinality to change it. Drag a View onto the canvas, then from one of its dots to each Entity, Association or View it reads.',
 		panelHint: 'Select an Entity, an Association, a View or a Leg to edit it.',
 		attributes: 'Attributes',
 		identifier: 'Part of the Identifier',
 		addAttribute: 'Attribute',
-		removeAttribute: 'Remove Attribute',
-		moveUp: 'Move Up',
-		moveDown: 'Move Down',
+		removeAttribute: (attribute: string) => `Remove ${attribute}`,
+		moveUp: (attribute: string) => `Move ${attribute} up`,
+		moveDown: (attribute: string) => `Move ${attribute} down`,
+		cardinality: (association: string, entity: string, value: string) =>
+			`Cardinality of ${entity} in ${association}: ${value}. Next one`,
+		/** In UML, on the end of the line it is written at. */
+		multiplicity: (association: string, entity: string, value: string) =>
+			`Multiplicity at the ${entity} end of ${association}: ${value}. Next one`,
+		/** A field of one Attribute, after its visible label: "Optional (email)". */
+		ofAttribute: (label: string, attribute: string) => `${label} (${attribute})`,
 		addReflexive: 'Reflexive Association',
 		optional: 'Optional',
 		optionalHint: 'The column accepts NULL',

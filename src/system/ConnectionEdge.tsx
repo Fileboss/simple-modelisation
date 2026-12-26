@@ -27,6 +27,7 @@ import {
 } from '@simple-modelisation/model/project.ts';
 import { ConnectionEnds } from './ConnectionEnds';
 import { useEndDrag, type EndDrag } from './use-end-drag';
+import { inkOf } from '@simple-modelisation/model/ink.ts';
 import { ASYNC_DASH, asyncDashLength, FLOW_COLORS } from '@simple-modelisation/model/looks.ts';
 import { useCoarsePointer } from '../ui/media';
 import { strings } from '../ui/strings';
@@ -153,7 +154,9 @@ function ConnectionLine(props: LineProps) {
 					>
 						{lines.map((line, i) => (
 							<div key={i}>
-								{i === 0 && known && <span style={{ color: flowColor }}>{flowName}</span>}
+								{i === 0 && known && (
+									<span style={{ color: flowColor && inkOf(flowColor) }}>{flowName}</span>
+								)}
 								{i === 0 ? line.slice(flowName.length) : line}
 							</div>
 						))}

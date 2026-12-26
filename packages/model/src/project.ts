@@ -1691,6 +1691,15 @@ export class ProjectDocument {
 		this.undoManager.redo();
 	}
 
+	/** Whether there is an edit made here to undo; read again on each change of the Project. */
+	canUndo(): boolean {
+		return this.undoManager.canUndo();
+	}
+
+	canRedo(): boolean {
+		return this.undoManager.canRedo();
+	}
+
 	/** Ends the current undo step, so the next change undoes on its own. */
 	stopCapturing(): void {
 		this.undoManager.stopCapturing();

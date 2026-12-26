@@ -1,4 +1,4 @@
-import { isTypingTarget } from '../ui/typing';
+import { isTypingTarget, isUndoKey } from '../ui/typing';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import type { Diagram, DiagramKind, ProjectDocument } from '@simple-modelisation/model/project.ts';
@@ -13,6 +13,7 @@ import { downloadBlob, downloadText } from '../ui/download';
 import { allDiagramsZip, fileName } from '../canvas/export-all';
 import { readExportOptions, saveExportOptions } from './export-preference';
 import { AddLabel } from '../ui/AddLabel';
+import { useDocumentTitle } from '../ui/document-title';
 import { strings } from '../ui/strings';
 import { useTransientNote } from '../ui/transient-note';
 import { useSmallScreen } from '../ui/media';
@@ -31,6 +32,15 @@ import { forgetProject, makeLocalCopy } from './project-storage';
 import { useProjects, useRegistry } from './registry-context';
 import { listing } from './listing';
 import { announceReplaced, subscribeReplaced } from '../storage/tab-channel';
+
+/** What the skip button at the top of the page goes to. */
+const DIAGRAM_ID = 'diagram';
+
+/** The canvas itself, past the palette; the page's content when no Diagram is open. */
+function focusDiagram() {
+	const main = document.getElementById(DIAGRAM_ID);
+	(main?.querySelector<HTMLElement>('.flow') ?? main)?.focus();
+}
 
 const KINDS: Record<DiagramKind, CanvasKind> = {
 	system: systemKind,
@@ -93,6 +103,9 @@ export function ProjectPage() {
 			{/* The whole page, header included; another Project starts afresh. */}
 			<ErrorBoundary key={projectId}>
 				<div className="project">
+					<button className="skip-button" onClick={focusDiagram}>
+						{strings.canvas.skipToDiagram}
+					</button>
 					{smallScreen && project ? (
 						<CompactHeader
 							project={project}
@@ -104,9 +117,10 @@ export function ProjectPage() {
 					) : (
 						<header className="project-header">
 							<Link to="/">← {strings.project.backHome}</Link>
-							<h1 title={project?.name() ?? summary.name}>
+							<h1>
 								{project ? (
 									<EditableText
+										button
 										name="project-name"
 										value={project.name()}
 										onChange={(name) => project.rename(name)}
@@ -115,7 +129,11 @@ export function ProjectPage() {
 									<span>{summary.name}</span>
 								)}
 							</h1>
-							<span className={`sync-status sync-${status}`} title={strings.project.status[status]}>
+							<span
+								className={`sync-status sync-${status}`}
+								role="status"
+								title={strings.project.status[status]}
+							>
 								{strings.project.status[status]}
 							</span>
 							{project && <Avatars project={project} />}
@@ -173,6 +191,10 @@ function CompactHeader(props: ActionsProps) {
 	const [renaming, setRenaming] = useState(false);
 	return (
 		<header className="project-header compact-header">
+			{/* The status shows in the menu, closed most of the time. */}
+			<span className="visually-hidden" role="status">
+				{strings.project.status[status]}
+			</span>
 			<details className="header-menu" ref={menu}>
 				<summary ref={menuButton} aria-label={strings.project.menu}>
 					☰
@@ -188,7 +210,9 @@ function CompactHeader(props: ActionsProps) {
 							onEditingChange={setRenaming}
 						/>
 						{!renaming && (
-							<button onClick={() => setRenaming(true)}>{strings.project.rename}</button>
+							<button data-focus-back="project-name" onClick={() => setRenaming(true)}>
+								{strings.project.rename}
+							</button>
 						)}
 					</div>
 					<span className={`sync-status sync-${status}`}>{strings.project.status[status]}</span>
@@ -201,6 +225,7 @@ function CompactHeader(props: ActionsProps) {
 				className="header-icon"
 				aria-label={strings.project.undo}
 				title={strings.project.undo}
+				aria-disabled={!project.canUndo()}
 				onClick={() => project.undo()}
 			>
 				↶
@@ -209,6 +234,7 @@ function CompactHeader(props: ActionsProps) {
 				className="header-icon"
 				aria-label={strings.project.redo}
 				title={strings.project.redo}
+				aria-disabled={!project.canRedo()}
 				onClick={() => project.redo()}
 			>
 				↷
@@ -250,7 +276,7 @@ function DiagramPicker({ project }: { project: ProjectDocument }) {
 				if (!e.currentTarget.open) setClosings((n) => n + 1);
 			}}
 		>
-			<summary>
+			<summary data-focus-back="diagram-name">
 				{open ? <DiagramLabel diagram={open} /> : strings.project.diagrams}
 				<span aria-hidden="true"> ▾</span>
 			</summary>
@@ -324,6 +350,8 @@ function useOpenDiagram(project: ProjectDocument) {
 function ProjectActions(props: ActionsProps) {
 	const { project, projectId, status, onCopied, isOwnCopy, inMenu } = props;
 	useUndoShortcuts(project);
+	// Undo and Redo follow each change: whether there is anything to undo.
+	useProjectVersion(project);
 	const registry = useRegistry();
 	const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
 	const shareButton = useRef<HTMLButtonElement>(null);
@@ -342,17 +370,28 @@ function ProjectActions(props: ActionsProps) {
 	return (
 		<div className="project-actions">
 			<button ref={shareButton} className="primary" onClick={() => void share()}>
-				{copy === 'copied'
-					? strings.project.linkCopied
-					: status === 'local'
-						? strings.project.share
-						: strings.project.copyLink}
+				<span aria-live="polite">
+					{copy === 'copied'
+						? strings.project.linkCopied
+						: status === 'local'
+							? strings.project.share
+							: strings.project.copyLink}
+				</span>
 			</button>
 			{status !== 'local' && (
 				<StopSharing project={project} projectId={projectId} onCopied={onCopied} />
 			)}
-			{!inMenu && <button onClick={() => project.undo()}>{strings.project.undo}</button>}
-			{!inMenu && <button onClick={() => project.redo()}>{strings.project.redo}</button>}
+			{!inMenu && (
+				<>
+					{/* Not `disabled`: the last undo would lose the keyboard focus. */}
+					<button aria-disabled={!project.canUndo()} onClick={() => project.undo()}>
+						{strings.project.undo}
+					</button>
+					<button aria-disabled={!project.canRedo()} onClick={() => project.redo()}>
+						{strings.project.redo}
+					</button>
+				</>
+			)}
 			<ExportMenu project={project} />
 			{/* Last: in the ☰ menu, going as a button is pressed, it must not move that button. */}
 			{copy === 'failed' && (
@@ -527,6 +566,7 @@ function ProjectWorkspace({ project, tabs }: { project: ProjectDocument; tabs: b
 	const { diagrams, open, select, add, duplicate } = useOpenDiagram(project);
 	// Entries this version cannot read (malformed, or from another version): left out, and said.
 	const unreadable = project.unreadable(open?.id);
+	useDocumentTitle(open?.name, project.name());
 
 	// Others see which Diagram this Participant is on; the canvas reports its own cursor and selection.
 	const { awareness } = usePresence();
@@ -552,7 +592,7 @@ function ProjectWorkspace({ project, tabs }: { project: ProjectDocument; tabs: b
 					onAdd={add}
 				/>
 			)}
-			<main className="canvas">
+			<main className="canvas" id={DIAGRAM_ID} tabIndex={-1}>
 				{open ? (
 					<DiagramCanvas key={open.id} project={project} diagram={open} kind={KINDS[open.kind]} />
 				) : (
@@ -575,17 +615,34 @@ function ProjectWorkspace({ project, tabs }: { project: ProjectDocument; tabs: b
 	);
 }
 
-/** Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z redoes, except while typing in a field. */
+/**
+ * Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z redoes, except in a field typed in since it took the
+ * focus: the browser undoes the typing. In one just saved with Enter, they undo what it saved.
+ * A longer text, saved when it is left, is always being written.
+ */
 function useUndoShortcuts(project: ProjectDocument) {
 	useEffect(() => {
+		let typedIn: EventTarget | null = null;
+		const onFocus = () => (typedIn = null);
+		const onInput = (e: Event) => {
+			// A list has nothing to undo by itself.
+			if (!(e.target instanceof HTMLSelectElement)) typedIn = e.target;
+		};
 		const onKeyDown = (e: KeyboardEvent) => {
-			if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
-			if (isTypingTarget(e.target)) return;
+			if (!isUndoKey(e)) return;
+			const isWritten = e.target === typedIn || e.target instanceof HTMLTextAreaElement;
+			if (isWritten && isTypingTarget(e.target)) return;
 			e.preventDefault();
 			if (e.shiftKey) project.redo();
 			else project.undo();
 		};
+		window.addEventListener('focusin', onFocus);
+		window.addEventListener('input', onInput);
 		window.addEventListener('keydown', onKeyDown);
-		return () => window.removeEventListener('keydown', onKeyDown);
+		return () => {
+			window.removeEventListener('focusin', onFocus);
+			window.removeEventListener('input', onInput);
+			window.removeEventListener('keydown', onKeyDown);
+		};
 	}, [project]);
 }

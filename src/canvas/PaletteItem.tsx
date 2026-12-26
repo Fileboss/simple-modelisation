@@ -1,26 +1,45 @@
-import type { ReactNode } from 'react';
-import { useCoarsePointer } from '../ui/media';
-import { useCanvas } from './canvas-context';
+import { use, type ReactNode } from 'react';
+import { strings } from '../ui/strings';
+import { PlaceContext, useCanvas } from './canvas-context';
 import { armPaletteItem, endPaletteDrag, startPaletteDrag, useArmedItem } from './palette-drag';
 
 /**
- * One palette item: dragged onto the canvas with a mouse; on a touch screen,
- * tapped to arm it, then placed by a tap on the canvas (a second tap disarms).
+ * One palette item: dragged onto the canvas; clicked or tapped to arm it, then
+ * placed by a click on the canvas (a second one on the item disarms); or, from
+ * the keyboard and screen readers, placed at once in the middle of the view.
  */
 export function PaletteItem({ item, children }: { item: string; children: ReactNode }) {
-	const coarsePointer = useCoarsePointer();
 	const { diagramId } = useCanvas();
+	const place = use(PlaceContext);
 	const current = useArmedItem();
 	const armed = current?.item === item && current.diagramId === diagramId;
+	const placeNow = () => {
+		armPaletteItem(null);
+		place(item);
+	};
 	return (
+		// Not a <button>: Firefox does not drag one.
 		<div
 			className={`palette-item ${armed ? 'palette-item-armed' : ''}`}
 			draggable
-			role={coarsePointer ? 'button' : undefined}
-			aria-pressed={coarsePointer ? armed : undefined}
-			onDragStart={(e) => startPaletteDrag(e, item)}
+			role="button"
+			tabIndex={0}
+			aria-pressed={armed}
+			title={strings.canvas.paletteItemHint}
+			onDragStart={(e) => {
+				armPaletteItem(null);
+				startPaletteDrag(e, item);
+			}}
 			onDragEnd={endPaletteDrag}
-			onClick={coarsePointer ? () => armPaletteItem(armed ? null : { item, diagramId }) : undefined}
+			// A click without a pointer (`detail` 0) comes from a screen reader.
+			onClick={(e) =>
+				e.detail === 0 ? placeNow() : armPaletteItem(armed ? null : { item, diagramId })
+			}
+			onKeyDown={(e) => {
+				if (e.key !== 'Enter' && e.key !== ' ') return;
+				e.preventDefault();
+				if (!e.repeat) placeNow();
+			}}
 		>
 			{children}
 		</div>

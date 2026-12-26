@@ -4,6 +4,7 @@ import { EditableText } from '../canvas/EditableText';
 import { ProjectDocument } from '@simple-modelisation/model/project.ts';
 import type { ProjectSummary } from '../document/registry';
 import { renameStoredProject, saveProjectDoc } from '../storage/persistence';
+import { useDocumentTitle } from '../ui/document-title';
 import { strings } from '../ui/strings';
 import { addExample, offerExample } from './example-project';
 import { forgetProject } from './project-storage';
@@ -22,6 +23,7 @@ export function HomePage() {
 	const fileInput = useRef<HTMLInputElement>(null);
 	const [importError, setImportError] = useState<string | null>(null);
 	const exampleOffered = useExampleOffered();
+	useDocumentTitle(strings.home.title);
 
 	const create = () => {
 		const project = registry.create();
@@ -65,7 +67,7 @@ export function HomePage() {
 				/>
 			</header>
 			{importError && (
-				<p className="error">
+				<p className="error" role="alert">
 					{strings.home.importFailed} {importError}
 					<br />
 					{strings.home.importHint(strings.project.export, strings.project.exportProject)}

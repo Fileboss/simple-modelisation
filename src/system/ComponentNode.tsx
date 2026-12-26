@@ -13,6 +13,7 @@ import {
 	takesRuntime
 } from '@simple-modelisation/model/component-types.ts';
 import { GenericIcon, LineGlyph, SkinLogo } from './ComponentIcon';
+import { inkOf } from '@simple-modelisation/model/ink.ts';
 import { JOB_KIND_GLYPHS } from '@simple-modelisation/model/looks.ts';
 import { hostingLook } from './hosting-catalog';
 import { HostingIcon } from './HostingIcon';
@@ -51,7 +52,7 @@ function PersonNode({ id, data, selected }: NodeProps) {
 				onChange={(name) => project.renameNode(diagramId, id, name)}
 			/>
 			{kind !== person.name && (
-				<span className="component-kind" style={{ color }}>
+				<span className="component-kind" style={{ color: inkOf(color) }}>
 					{kind}
 				</span>
 			)}
@@ -123,7 +124,7 @@ function SoftwareNode({ id, data, selected }: NodeProps) {
 					onChange={(name) => project.renameNode(diagramId, id, name)}
 				/>
 				{kind !== component.name && (
-					<span className="component-kind" style={{ color }}>
+					<span className="component-kind" style={{ color: inkOf(color) }}>
 						{kind}
 					</span>
 				)}

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { inkOf } from '@simple-modelisation/model/ink.ts';
 
 /** One button of a ChoiceRow: its value, its name, a picture before it, and a color for its text when not current. */
 export type RowChoice<T extends string> = {
@@ -37,7 +38,7 @@ export function ChoiceRow<T extends string>({
 					<button
 						key={choice.value ?? 'none'}
 						className={isCurrent ? 'choice-row-current' : ''}
-						style={color ? { color } : undefined}
+						style={color ? { color: inkOf(color) } : undefined}
 						aria-pressed={isCurrent}
 						onClick={() => onChoose(isCurrent ? null : choice.value)}
 					>

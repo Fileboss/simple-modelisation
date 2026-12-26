@@ -46,14 +46,11 @@ a {
 	outline-offset: 2px;
 }
 
-/* Disabled without losing the focus, as `disabled` would. */
-button[aria-disabled='true'] {
-	opacity: 0.5;
-	cursor: default;
-}
-
 /* Containers given the focus so that their keys work: no ring around a whole panel. */
 .drawer:focus-visible,
+.panel:focus-visible,
+.canvas:focus-visible,
+.flow:focus-visible,
 .react-flow__nodesselection-rect:focus-visible {
 	outline: none;
 }
@@ -81,6 +78,21 @@ a,
 .palette-item {
 	touch-action: manipulation;
 	-webkit-tap-highlight-color: rgb(37 99 235 / 0.15);
+}
+
+/* Shown while it has the keyboard focus, over what it skips. */
+.skip-button {
+	position: absolute;
+	top: 8px;
+	left: 50%;
+	z-index: 40;
+	transform: translateX(-50%);
+	box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+}
+
+.skip-button:not(:focus-visible) {
+	clip-path: inset(50%);
+	pointer-events: none;
 }
 
 /* Read out by screen readers, not shown. */
@@ -130,6 +142,12 @@ button:where(:not(.react-flow__controls-button)):hover {
 
 .react-flow__controls-button:hover {
 	border-color: var(--muted);
+}
+
+button[aria-disabled='true'],
+button:where(:not(.react-flow__controls-button)):disabled {
+	opacity: 0.45;
+	cursor: default;
 }
 
 button.primary {
@@ -248,10 +266,27 @@ select {
 }
 
 /* One line whatever the name's length: the header keeps its height. */
-.project-header h1 > span {
+.project-header h1 > span,
+.project-header h1 > .editable-button {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+/* A name that a click changes: a text until the pointer or the focus is on it. */
+.project-header .editable-button {
+	flex: 0 1 auto;
+	min-width: 0;
+	margin: 0 -7px;
+	padding: 2px 6px;
+	border-color: transparent;
+	background: none;
+	font-weight: inherit;
+	cursor: text;
+}
+
+.project-header .editable-button:hover {
+	border-color: var(--border);
 }
 
 .project-header h1 > input {
@@ -584,6 +619,12 @@ select {
 	border-color: var(--muted);
 }
 
+/* A palette item waits for a click to be placed. */
+.flow-armed .react-flow__pane,
+.flow-armed .react-flow__node {
+	cursor: copy;
+}
+
 .palette-item-armed,
 .palette-item-armed:hover {
 	border-color: var(--accent);
@@ -612,8 +653,8 @@ select {
 
 .help-button {
 	flex: none;
-	width: 20px;
-	height: 20px;
+	width: 24px;
+	height: 24px;
 	padding: 0;
 	border-radius: 50%;
 	color: var(--muted);
@@ -668,6 +709,7 @@ select {
 }
 
 .attribute-editor summary {
+	line-height: 24px;
 	cursor: pointer;
 }
 
@@ -847,8 +889,12 @@ select {
 	stroke-width: 3px !important;
 }
 
-/* The properties panel has the same choice, named, and covers no Connection. */
-.workspace-panel .hosting-toolbar {
+/*
+ * The properties panel has the same choice, named, and covers no Connection. An armed
+ * palette item can be placed under it.
+ */
+.workspace-panel .hosting-toolbar,
+.flow-armed .hosting-toolbar {
 	display: none;
 }
 
@@ -940,8 +986,27 @@ select {
 	border-color: var(--border);
 }
 
-.attribute-editor button {
+.attribute-editor button,
+.view-reads button {
+	min-width: 24px;
+	min-height: 24px;
 	padding: 0 5px;
+}
+
+/* A list and its button on one line. */
+.connect-field {
+	display: flex;
+	align-items: flex-end;
+	gap: 6px;
+	margin-top: 16px;
+	padding-top: 12px;
+	border-top: 1px solid var(--border);
+}
+
+.connect-field .panel-field {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
 }
 
 .leg-row {
@@ -1106,7 +1171,7 @@ span.attribute.typed.identifier {
 
 .sync-local {
 	background: var(--border);
-	color: var(--muted);
+	color: #544d5e;
 }
 
 .sync-offline {
@@ -1206,6 +1271,7 @@ span.attribute.typed.identifier {
 }
 
 .flow-column {
+	position: relative;
 	display: flex;
 	flex: 1;
 	flex-direction: column;
@@ -1976,7 +2042,7 @@ span.attribute.typed.identifier {
 }
 
 .note-empty {
-	color: #9a8f6e;
+	color: #6b6145;
 	font-style: italic;
 }
 
@@ -2083,7 +2149,7 @@ span.attribute.typed.identifier {
 
 .side-toggle {
 	position: relative;
-	width: 22px;
+	width: 24px;
 	height: 26px;
 	padding: 0;
 	border-radius: 6px;
@@ -2456,19 +2522,58 @@ span.attribute.typed.identifier {
 
 @media (pointer: coarse) {
 	.tab {
-		--tab-more: 34px;
-	}
-	.popover-menu > button {
-		min-height: 40px;
+		--tab-more: 40px;
+		height: 44px;
 	}
 	.connection-end {
 		width: 28px;
 		height: 28px;
 		border-width: 3px;
 	}
-	.help-button {
+
+	/* A finger's room: 44px high wherever the page has controls, the canvas apart. */
+	:is(.home, .status, .project-header, .popover-menu, .side, .drawer, .sql-panel)
+		:is(button:not(.avatar), summary, select, input:not([type='checkbox'])),
+	.tabs-add {
+		min-height: 44px;
+	}
+	:is(.panel-check, .export-check, .attribute-details label) {
+		min-height: 44px;
+		align-items: center;
+	}
+	:is(.panel, .export-options) input[type='checkbox'] {
+		width: 20px;
+		height: 20px;
+	}
+	.attribute-editor button,
+	.view-reads button {
+		min-width: 40px;
+	}
+	.help-button,
+	.color-swatch,
+	.side-toggle,
+	.header-icon,
+	.drawer-close {
+		width: 44px;
+		height: 44px;
+	}
+	.side-closed {
+		width: 56px;
+	}
+	.header-menu summary {
+		min-width: 44px;
+		justify-content: center;
+	}
+	.attribute-editor summary {
+		line-height: 44px;
+	}
+	.avatar {
 		width: 36px;
 		height: 36px;
+	}
+	.react-flow__controls-button {
+		width: 44px;
+		height: 44px;
 	}
 	.area-border {
 		--grip: 26px;

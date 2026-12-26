@@ -49,5 +49,6 @@ export const systemKind: CanvasKind = {
 		const type = item as ComponentType;
 		return project.addComponent(diagramId, type, componentTypeInfo(type).label, x, y);
 	},
+	canConnect: (from, to) => from === 'component' && to === 'component',
 	connect: (project, diagramId, source, target) => project.addConnection(diagramId, source, target)
 };

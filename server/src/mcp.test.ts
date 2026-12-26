@@ -20,7 +20,15 @@ afterEach(async () => {
 async function setup(options: { maxDocumentBytes?: number } = {}) {
 	const dataDir = mkdtempSync(path.join(tmpdir(), 'mcp-test-'));
 	cleanups.push(() => rmSync(dataDir, { recursive: true, force: true }));
-	const server = await startSyncServer({ port: 0, dataDir, log: () => undefined, ...options });
+	// On the address the tests connect to: a port free on every address may be another
+	// program's on this one, which would then answer in the server's place.
+	const server = await startSyncServer({
+		port: 0,
+		address: '127.0.0.1',
+		dataDir,
+		log: () => undefined,
+		...options
+	});
 	cleanups.push(() => server.stop());
 	const id = crypto.randomUUID();
 	const browser = await share(server, id);

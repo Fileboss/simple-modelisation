@@ -48,6 +48,7 @@ export function SqlPanel({ diagram, embedded }: { diagram: Diagram; embedded?: b
 						className="sql-panel-toggle"
 						aria-expanded={isOpen}
 						onClick={toggle}
+						aria-label={isOpen ? strings.sql.collapse : strings.sql.expand}
 						title={isOpen ? strings.sql.collapse : strings.sql.expand}
 					>
 						{isOpen ? '▾' : '▸'}
@@ -57,6 +58,7 @@ export function SqlPanel({ diagram, embedded }: { diagram: Diagram; embedded?: b
 					<button
 						key={name}
 						className={`sql-tab ${tab === name ? 'sql-tab-open' : ''}`}
+						aria-pressed={isOpen && tab === name}
 						onClick={() => {
 							setTab(name);
 							if (!isOpen) toggle();
@@ -77,11 +79,13 @@ export function SqlPanel({ diagram, embedded }: { diagram: Diagram; embedded?: b
 								void copyText(text).then((done) => setCopy(done ? 'copied' : 'failed'))
 							}
 						>
-							{copy === 'copied'
-								? strings.sql.copied
-								: copy === 'failed'
-									? strings.sql.copyFailed
-									: strings.sql.copy}
+							<span aria-live="polite">
+								{copy === 'copied'
+									? strings.sql.copied
+									: copy === 'failed'
+										? strings.sql.copyFailed
+										: strings.sql.copy}
+							</span>
 						</button>
 						<button
 							onClick={() =>

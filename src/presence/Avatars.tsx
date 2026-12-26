@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { EditableText } from '../canvas/EditableText';
 import { useProjectVersion } from '../app/project-hooks';
 import type { ProjectDocument } from '@simple-modelisation/model/project.ts';
+import { inkOn } from '@simple-modelisation/model/ink.ts';
 import { strings } from '../ui/strings';
 import { initials } from './presence';
 import { useParticipants, usePresence } from './presence-context';
@@ -37,7 +38,8 @@ export function Avatars({ project }: { project: ProjectDocument }) {
 			) : (
 				<button
 					className="avatar avatar-me"
-					style={{ background: identity.color }}
+					data-focus-back="participant-name"
+					style={{ background: identity.color, color: inkOn(identity.color) }}
 					title={`${identity.name} (${strings.presence.you}) · ${strings.presence.renameHint}`}
 					aria-label={`${identity.name} (${strings.presence.you})`}
 					onClick={() => setRenaming(true)}
@@ -51,7 +53,8 @@ export function Avatars({ project }: { project: ProjectDocument }) {
 					<span
 						key={p.clientId}
 						className="avatar"
-						style={{ background: p.color }}
+						role="img"
+						style={{ background: p.color, color: inkOn(p.color) }}
 						title={where ? `${p.name} · ${where}` : p.name}
 						aria-label={p.name}
 					>
@@ -62,6 +65,7 @@ export function Avatars({ project }: { project: ProjectDocument }) {
 			{more.length > 0 && (
 				<span
 					className="avatar avatar-more"
+					role="img"
 					title={more.map((p) => p.name).join(', ')}
 					aria-label={strings.presence.more(more.map((p) => p.name))}
 				>

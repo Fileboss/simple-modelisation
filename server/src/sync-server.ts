@@ -18,6 +18,8 @@ import { SECURITY_HEADERS, serveStatic } from './static-files.ts';
 
 export type SyncServerOptions = {
 	port: number;
+	/** The address to listen on; every one of the machine's by default. */
+	address?: string;
 	/**
 	 * `sqlite` keeps Shared Projects in a file; `none` makes the server a relay:
 	 * a document lives in memory only while someone has it open.
@@ -152,6 +154,7 @@ export async function startSyncServer(options: SyncServerOptions): Promise<SyncS
 
 	const server = new Server({
 		port: options.port,
+		address: options.address,
 		quiet: true,
 		// Room for a first sync well past the document limit, so it reaches the size check
 		// and the client is told the document is too large; beyond, ws closes it (1009).

@@ -27,6 +27,7 @@ import {
 	TYPE_LOOKS,
 	type SkinLook
 } from '../looks.ts';
+import { inkOf } from '../ink.ts';
 import { skinFits } from '../skins.ts';
 import {
 	anchorsOf,
@@ -191,7 +192,7 @@ export function systemSvg(
 				const y = at.y + (i - (lines.length - 1) / 2) * LABEL_LINE_HEIGHT;
 				const content =
 					i === 0 && flow
-						? `<tspan fill="${color}">${escape(name)}</tspan>${escape(line.slice(name.length))}`
+						? `<tspan fill="${inkOf(color)}">${escape(name)}</tspan>${escape(line.slice(name.length))}`
 						: escape(line);
 				pillShapes.push(
 					`<text x="${at.x}" y="${y}" font-size="11.25" fill="${TEXT}" text-anchor="middle" dy="0.35em">${content}</text>`
@@ -318,7 +319,7 @@ function componentShape(
 	if (subtitle && subtitle !== name) {
 		parts.push(
 			`<text x="${text}" y="${middle - 8}" font-size="15" font-weight="600" fill="${TEXT}" dy="0.35em"${narrowed}>${escape(name)}</text>`,
-			`<text x="${text}" y="${middle + 11}" font-size="11.25" fill="${color}" dy="0.35em">${escape(subtitle)}</text>`
+			`<text x="${text}" y="${middle + 11}" font-size="11.25" fill="${inkOf(color)}" dy="0.35em">${escape(subtitle)}</text>`
 		);
 	} else {
 		parts.push(
@@ -365,7 +366,7 @@ function personShape(
 	];
 	if (kind !== name) {
 		parts.push(
-			`<text x="${centre}" y="${disc + 20 + 34}" font-size="11.25" fill="${color}" text-anchor="middle" dy="0.35em">${escape(kind)}</text>`
+			`<text x="${centre}" y="${disc + 20 + 34}" font-size="11.25" fill="${inkOf(color)}" text-anchor="middle" dy="0.35em">${escape(kind)}</text>`
 		);
 	}
 	return parts.join('');

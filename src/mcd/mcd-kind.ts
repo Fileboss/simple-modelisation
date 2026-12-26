@@ -5,10 +5,11 @@ import { estimatedSize, noteSize } from '@simple-modelisation/model/layout.ts';
 import { measureNote } from '../canvas/measure-text';
 import { NoteNode } from '../canvas/NoteNode';
 import { AREA_ITEM, NOTE_ITEM } from '../canvas/palette-drag';
-import { AREA_DEFAULT, NEW_VIEW_SQL, READABLE_TYPES } from '@simple-modelisation/model/project.ts';
+import { AREA_DEFAULT, NEW_VIEW_SQL } from '@simple-modelisation/model/project.ts';
 import { AreaNode } from './AreaNode';
 import { strings } from '../ui/strings';
 import { LegEdge } from './LegEdge';
+import { mcdLink } from './links';
 import { McdPalette } from './McdPalette';
 import { McdPanel } from './McdPanel';
 import { getNotation, getTypesShown, umlLayout, useNotation } from './notation';
@@ -107,21 +108,16 @@ export const mcdKind: CanvasKind = {
 					label: strings.mcd.entity
 				};
 	},
-	// Entity to Entity (or two dots of one Entity) makes an Association; an Association and an
-	// Entity, a Leg (N-ary from three); a View and what it reads, the link, whichever end the drag
-	// started from (from a View to a View: the first reads the second); anything else joins nothing.
+	canConnect: (from, to) => mcdLink(from, to) !== null,
+	// Two dots of one Entity make a reflexive Association. From a View to a View, the first
+	// reads the second; a View and another, whichever end the drag started from.
 	connect: (project, diagramId, source, target) => {
-		const [from, to] = [project.nodeType(diagramId, source), project.nodeType(diagramId, target)];
-		if (from === 'view' && READABLE_TYPES.includes(to ?? '')) {
-			project.addRead(diagramId, source, target);
-			return;
-		}
-		if (to === 'view' && READABLE_TYPES.includes(from ?? '')) {
-			project.addRead(diagramId, target, source);
-			return;
-		}
-		if (from === 'entity' && to === 'entity') project.addAssociation(diagramId, source, target);
-		else if (from === 'association' && to === 'entity') project.addLeg(diagramId, source, target);
-		else if (from === 'entity' && to === 'association') project.addLeg(diagramId, target, source);
+		const from = project.nodeType(diagramId, source);
+		const made = mcdLink(from, project.nodeType(diagramId, target));
+		if (made === 'association') project.addAssociation(diagramId, source, target);
+		else if (made === 'leg' && from === 'association') project.addLeg(diagramId, source, target);
+		else if (made === 'leg') project.addLeg(diagramId, target, source);
+		else if (made === 'read' && from === 'view') project.addRead(diagramId, source, target);
+		else if (made === 'read') project.addRead(diagramId, target, source);
 	}
 };

@@ -30,6 +30,7 @@ import {
 	type ComponentType,
 	type CSSProperties,
 	type DragEvent,
+	type KeyboardEvent as ReactKeyboardEvent,
 	type MouseEvent as ReactMouseEvent
 } from 'react';
 import type {
@@ -61,14 +62,18 @@ import { useTransientNote } from '../ui/transient-note';
 import { prefersReducedMotion, useCoarsePointer, useSmallScreen } from '../ui/media';
 import { Drawer } from '../ui/Drawer';
 import { downloadBlob } from '../ui/download';
-import { CanvasContext } from './canvas-context';
+import { CanvasContext, PlaceContext } from './canvas-context';
+import { ConnectField } from './ConnectField';
+import { freePlace } from './free-place';
 import { rasterizeSvg } from './export-image';
 import { registerExporter, type ExportOptions } from './exporter';
 import type { Layout } from './layout';
 import type { Box } from './geometry';
 import { carryOver } from './carry-over';
+import { edgeLabel, nodeLabel } from './element-names';
 import type { Size } from '@simple-modelisation/model/layout.ts';
 import { useSnapGestures } from './use-snap-gestures';
+import { ArrowRun } from './arrow-run';
 import { LongPress } from './long-press';
 import {
 	isSidesShortcut,
@@ -78,6 +83,7 @@ import {
 	type Side,
 	type SidesOpen
 } from './side-panels';
+import { isTypingTarget, isUndoKey } from '../ui/typing';
 import { isCanvasClipboard, selectionShortcut, withSelection } from './selection';
 import {
 	clipBounds,
@@ -151,6 +157,8 @@ export type CanvasKind = {
 	) => string | undefined;
 	/** The size and name a palette item is previewed with while it is dragged over the canvas. */
 	dropPreview: (item: string) => { width: number; height: number; label: string };
+	/** Whether an element of one type can be linked to another one, for the panel's "Connect to". */
+	canConnect: (from: string, to: string) => boolean;
 	/** Links two elements; the id of what to select next, so that its properties show. */
 	connect: (
 		project: ProjectDocument,
@@ -182,7 +190,7 @@ export function DiagramCanvas(props: Props) {
  * in local state while dragging; the Project document stays the source of truth.
  */
 function Canvas({ project, diagram, kind }: Props) {
-	const { screenToFlowPosition, fitView, getNodes } = useReactFlow();
+	const { screenToFlowPosition, fitView, getNodes, getZoom, setCenter } = useReactFlow();
 	const flowRef = useRef<HTMLDivElement>(null);
 	const coarsePointer = useCoarsePointer();
 	// On a small screen the palette, the panel and the footer are drawers, one open at a time.
@@ -229,6 +237,10 @@ function Canvas({ project, diagram, kind }: Props) {
 
 	// A short message over the canvas: the clipboard was refused, Tidy up failed.
 	const [note, showNote] = useTransientNote();
+	// What the keyboard did, for screen readers.
+	const [announcement, setAnnouncement] = useState({ text: '', turn: 0 });
+	// The same words again are a new announcement.
+	const announce = (text: string) => setAnnouncement(({ turn }) => ({ text, turn: turn + 1 }));
 
 	// Fit once the tidied positions have reached React Flow, not before.
 	const [fitPending, setFitPending] = useState(false);
@@ -297,7 +309,13 @@ function Canvas({ project, diagram, kind }: Props) {
 		// Areas under everything, the bigger under the smaller.
 		const areas = new Map(areasInOrder(all).map((area, rank) => [area.id, rank]));
 		return (kind.derive?.(all) ?? all).map((n): Node => {
-			const node = { id: n.id, type: n.type, position: { x: n.x, y: n.y }, data: n };
+			const node = {
+				id: n.id,
+				type: n.type,
+				position: { x: n.x, y: n.y },
+				data: n,
+				ariaLabel: nodeLabel(n)
+			};
 			// The sizes the user gives, set here so that a resize shows live and ends on them.
 			const size = { width: n.width as number, height: n.height as number };
 			switch (n.type) {
@@ -323,11 +341,13 @@ function Canvas({ project, diagram, kind }: Props) {
 		const all = project.edges(diagram.id);
 		// Edges joining the same two nodes (a reflexive Association's Legs) are drawn apart.
 		const twins = twinPositions(all);
+		const names = new Map(project.nodes(diagram.id).map((n) => [n.id, String(n.name ?? '')]));
 		return all.map((e) => ({
 			id: e.id,
 			type: e.type,
 			source: e.source,
 			target: e.target,
+			ariaLabel: edgeLabel(e, (id) => names.get(id) ?? ''),
 			data: { ...e, ...twins.get(e.id)! }
 		}));
 	}, [project, diagram.id]);
@@ -581,7 +601,7 @@ function Canvas({ project, diagram, kind }: Props) {
 	// Where the pointer is over the canvas, on screen: a paste lands under it, wherever the
 	// view has moved since.
 	const pointerAt = useRef<Point | null>(null);
-	// Whether the canvas was the last thing clicked: its shortcuts act only then.
+	// Whether the canvas was the last thing clicked or focused: its shortcuts act only then.
 	const canvasActive = useRef(false);
 	const menuActions = useRef<{
 		clipboard: (action: 'copy' | 'cut' | 'paste') => void;
@@ -664,11 +684,146 @@ function Canvas({ project, diagram, kind }: Props) {
 		);
 	};
 	const [connecting, setConnecting] = useState(false);
+	const selectOnly = useCallback(
+		(id: string) => {
+			setNodes((current) => current.map((n) => ({ ...n, selected: n.id === id })));
+			setEdges((current) => current.map((e) => ({ ...e, selected: e.id === id })));
+		},
+		[setNodes, setEdges]
+	);
+	/** Links two elements and selects the link, if it has properties to choose; whether it does. */
+	const link = (source: string, target: string): boolean => {
+		project.stopCapturing();
+		const made = kind.connect(project, diagram.id, source, target);
+		if (made) selectOnly(made);
+		const name = (id: string) => String(nodes.find((n) => n.id === id)?.ariaLabel ?? '');
+		announce(strings.canvas.connected(name(source), name(target)));
+		return Boolean(made);
+	};
+
+	// From an element to its properties and back, without the pointer.
+	const panelRef = useRef<HTMLElement>(null);
+	const selectedIds = [...selectedNodes, ...selectedEdges].map((element) => element.id);
+	/** The element whose Enter went to the properties: with several selected, the one to go back to. */
+	const cameFrom = useRef<string | null>(null);
+	const goToPanel = () => {
+		if (smallScreen) {
+			setDrawer('panel');
+			// Already open (after "Connect"), it lost the focus with the button; no field takes it,
+			// which would bring the keyboard up on a phone.
+			requestAnimationFrame(() => {
+				if (document.activeElement === document.body)
+					panelRef.current?.closest<HTMLElement>('.drawer')?.focus({ preventScroll: true });
+			});
+			return;
+		}
+		setSides((open) => ({ ...open, panel: true }));
+		requestAnimationFrame(() => {
+			const field = panelRef.current?.querySelector<HTMLElement>(FIELDS);
+			(field ?? panelRef.current)?.focus();
+		});
+	};
+	/**
+	 * Enter saves a field by leaving it, and a new value, an undo's too, draws it afresh: the
+	 * focus stays there.
+	 */
+	const keepField = (e: ReactKeyboardEvent) => {
+		const isEnter = e.key === 'Enter' && e.target instanceof HTMLInputElement;
+		if (!isEnter && !isUndoKey(e)) return;
+		const fields = () => [...(panelRef.current?.querySelectorAll<HTMLElement>(FIELDS) ?? [])];
+		const at = fields().indexOf(e.target as HTMLElement);
+		requestAnimationFrame(() => {
+			if (document.activeElement === document.body) fields()[at]?.focus();
+		});
+	};
+	const onPanelKey = (e: ReactKeyboardEvent) => {
+		keepField(e);
+		const from = cameFrom.current;
+		const id = from && selectedIds.includes(from) ? from : selectedIds[0];
+		if (e.key !== 'Escape' || e.defaultPrevented || !id) return;
+		// A search field is cleared first.
+		if (e.target instanceof HTMLInputElement && e.target.type === 'search' && e.target.value)
+			return;
+		// Kept from the canvas, which would leave the element.
+		e.stopPropagation();
+		focusElement(flowRef.current, id);
+	};
+	const arrows = useRef(new ArrowRun());
+	const isArrowMove = useRef(false);
+	useEffect(
+		() =>
+			project.subscribeLocalEdits(() => {
+				if (!isArrowMove.current) arrows.current.end();
+			}),
+		[project]
+	);
+	/** Moves the selection, a Zone with what it holds; saved at once. */
+	const moveSelected = (dx: number, dy: number, at: number) => {
+		const all = project.nodes(diagram.id);
+		// Some are placed by the drawing, not by hand: a binary Association in UML.
+		const fixed = new Set(drawn.nodes.filter((n) => n.draggable === false).map((n) => n.id));
+		const chosen = selectedNodes.filter((n) => !fixed.has(n.id));
+		if (chosen.length === 0) return;
+		const { moving, isNew } = arrows.current.press(at, selectionKey, () => {
+			const ids = new Set(chosen.map((n) => n.id));
+			const parents = zoneParents(all, estimatedSize);
+			for (const node of chosen) {
+				if (node.type === 'zone') for (const id of zoneContent(parents, node.id)) ids.add(id);
+			}
+			return ids;
+		});
+		if (isNew) project.stopCapturing();
+		const moves = all
+			.filter((n) => moving.has(n.id))
+			.map((n) => ({ id: n.id, x: n.x + dx, y: n.y + dy }));
+		isArrowMove.current = true;
+		project.moveNodes(diagram.id, moves);
+		isArrowMove.current = false;
+		const first = moves.find((move) => move.id === chosen[0].id);
+		if (!first) return;
+		announce(strings.canvas.movedTo(first.x, first.y));
+		const { width = 0, height = 0 } = chosen[0].measured ?? {};
+		// At once: held, the key would restart an animation at each repeat.
+		showBox({ x: first.x, y: first.y, width, height }, 0);
+	};
+	/** Enter and the arrows on a selected element, before React Flow, which would move it on screen only. */
+	const onElementKey = (e: ReactKeyboardEvent) => {
+		const element = e.target as Element;
+		// The rectangle around a box selection has the focus for all it holds.
+		const isGroup = element.matches('.react-flow__nodesselection-rect');
+		if (!isGroup && !element.matches('.react-flow__node, .react-flow__edge')) {
+			// A button in a node or in its toolbar: React Flow would take the key for the node.
+			if (e.key in ARROWS && !isTypingTarget(element)) e.stopPropagation();
+			return;
+		}
+		if (e.metaKey || e.ctrlKey || e.altKey) {
+			// The browser's or the system's shortcut: React Flow would move the nodes on this
+			// screen only, without a word to the Project.
+			if (e.key in ARROWS) e.stopPropagation();
+			return;
+		}
+		const id = element.getAttribute('data-id');
+		if (!isGroup && !selectedIds.includes(id ?? '')) return;
+		const [dx, dy] = ARROWS[e.key] ?? [0, 0];
+		if (e.key === 'Enter' && !e.repeat) {
+			cameFrom.current = id;
+			goToPanel();
+		} else if ((dx || dy) && selectedNodes.length > 0) {
+			const step = e.shiftKey ? 20 : 5;
+			moveSelected(dx * step, dy * step, e.timeStamp);
+		} else return;
+		e.preventDefault();
+		e.stopPropagation();
+	};
 
 	// Keyboard and clipboard, while the canvas was the last thing clicked: Cmd/Ctrl+A selects
 	// everything, Escape nothing; copy, cut, paste and Cmd/Ctrl+D duplicate the selection.
 	useEffect(() => {
 		const onPointer = (e: PointerEvent) => {
+			canvasActive.current = Boolean(flowRef.current?.contains(e.target as globalThis.Node));
+		};
+		// Reached with the keyboard, the canvas is active as if it had been clicked.
+		const onFocus = (e: FocusEvent) => {
 			canvasActive.current = Boolean(flowRef.current?.contains(e.target as globalThis.Node));
 		};
 		const copied = () => {
@@ -692,6 +847,11 @@ function Canvas({ project, diagram, kind }: Props) {
 			const pasted = new Set(project.paste(diagram.id, clip, dx, dy));
 			setNodes((current) => current.map((n) => ({ ...n, selected: pasted.has(n.id) })));
 			setEdges((current) => current.map((e) => ({ ...e, selected: pasted.has(e.id) })));
+			// From an element with the focus to its copy, which the arrows then move.
+			if (document.activeElement?.matches('.react-flow__node')) {
+				const [first] = pasted;
+				focusElement(flowRef.current, first);
+			}
 		};
 		/** Removes what a cut copied: a Zone goes with what it holds. */
 		const remove = (clip: Clip) => {
@@ -745,6 +905,8 @@ function Canvas({ project, diagram, kind }: Props) {
 			}
 		};
 		const onKey = (e: KeyboardEvent) => {
+			// Already used: the Escape that closed a drawer gave the focus back to the canvas.
+			if (e.defaultPrevented) return;
 			const shortcut = selectionShortcut(e, canvasActive.current);
 			if (!shortcut) return;
 			if (shortcut === 'copy' || shortcut === 'cut' || shortcut === 'paste') {
@@ -782,12 +944,14 @@ function Canvas({ project, diagram, kind }: Props) {
 			pasteClip(clip, true);
 		};
 		window.addEventListener('pointerdown', onPointer, true);
+		window.addEventListener('focusin', onFocus);
 		window.addEventListener('keydown', onKey);
 		document.addEventListener('copy', onCopy);
 		document.addEventListener('cut', onCopy);
 		document.addEventListener('paste', onPaste);
 		return () => {
 			window.removeEventListener('pointerdown', onPointer, true);
+			window.removeEventListener('focusin', onFocus);
 			window.removeEventListener('keydown', onKey);
 			document.removeEventListener('copy', onCopy);
 			document.removeEventListener('cut', onCopy);
@@ -838,13 +1002,21 @@ function Canvas({ project, diagram, kind }: Props) {
 		endPaletteDrag();
 		if (box) place(item, box, isFree(item, event));
 	};
-	// The armed palette item, placed where the canvas is tapped: on the background or on
-	// a node (into a Zone).
+	// The last press on the canvas, and whether it became a drag.
+	const pressedAt = useRef<Point>({ x: 0, y: 0 });
+	const dragged = useRef(false);
+	// The armed palette item, placed where the canvas is clicked, whatever is there: the
+	// background, a node (into a Zone), a link or its label.
 	const placeArmed = (event: ReactMouseEvent) => {
 		// The click a long press ends with is not a tap.
 		if (longPress.current?.fired) return;
 		const current = armedPaletteItem();
 		if (current?.diagramId !== diagram.id) return;
+		// A key pressed on a button of the canvas, or the end of a drag: not a click to place at.
+		if (event.detail === 0 || dragged.current) return;
+		// The controls, menus and messages over the canvas keep their clicks.
+		if ((event.target as Element).closest(OVER_CANVAS)) return;
+		event.stopPropagation();
 		const { item } = current;
 		armPaletteItem(null);
 		const { width, height } = kind.dropPreview(item);
@@ -853,17 +1025,56 @@ function Canvas({ project, diagram, kind }: Props) {
 		snapping.clearGuides();
 		place(item, box, isFree(item, event));
 	};
-	const place = (item: string, box: Box, free: boolean) => {
+	const place = (item: string, box: Box, free: boolean, focus = false) => {
 		project.stopCapturing();
 		framed.current = true;
 		const id = kind.drop(project, diagram.id, item, box.x, box.y);
-		if (id) dropped.current = { id, centre: centreOf(box), free };
+		if (id) dropped.current = { id, centre: centreOf(box), free, focus };
+		if (id && focus) announce(strings.canvas.added(kind.dropPreview(item).label));
+	};
+	/** Adds a palette item in the middle of the view, clear of the boxes there, and focuses it. */
+	const placeInView = (item: string) => {
+		const bounds = flowRef.current?.getBoundingClientRect();
+		if (!bounds) return;
+		setDrawer(null);
+		const middle = { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 };
+		const { width, height } = kind.dropPreview(item);
+		// Over a Zone or an Area is in it; a new one is put beside everything.
+		const isFrame = item === AREA_ITEM || item === 'zone';
+		// As drawn: UML places some elements itself, and hides others.
+		const taken = drawn.nodes
+			.filter((n) => !n.hidden && (isFrame || (n.type !== 'zone' && n.type !== 'area')))
+			.map((n) => ({
+				...n.position,
+				width: n.measured?.width ?? n.width ?? 0,
+				height: n.measured?.height ?? n.height ?? 0
+			}));
+		place(item, freePlace(screenToFlowPosition(middle), { width, height }, taken), true, true);
 	};
 	// The preview has the model's estimated size: once the canvas has measured the new
 	// element, it is centred where the preview was (snapped again at its real size),
 	// in the same undo step.
-	const dropped = useRef<{ id: string; centre: Point; free: boolean } | null>(null);
+	const dropped = useRef<{ id: string; centre: Point; free: boolean; focus: boolean } | null>(null);
 	const { placeCentred, clearGuides } = snapping;
+	/** Brings a box to the middle of the view if a part of it is out of sight and all of it fits. */
+	const showBox = useCallback(
+		(box: Box, duration = prefersReducedMotion() ? 0 : 200) => {
+			const view = flowRef.current?.getBoundingClientRect();
+			if (!view) return;
+			const from = screenToFlowPosition({ x: view.left, y: view.top });
+			const to = screenToFlowPosition({ x: view.right, y: view.bottom });
+			const inside =
+				box.x >= from.x &&
+				box.y >= from.y &&
+				box.x + box.width <= to.x &&
+				box.y + box.height <= to.y;
+			const fits = box.width <= to.x - from.x && box.height <= to.y - from.y;
+			if (inside || !fits) return;
+			const { x, y } = centreOf(box);
+			void setCenter(x, y, { zoom: getZoom(), duration });
+		},
+		[screenToFlowPosition, setCenter, getZoom]
+	);
 	useEffect(() => {
 		const pending = dropped.current;
 		const node = pending && nodes.find((n) => n.id === pending.id);
@@ -875,19 +1086,51 @@ function Canvas({ project, diagram, kind }: Props) {
 		if (box.x !== node.position.x || box.y !== node.position.y) {
 			project.moveNode(diagram.id, pending.id, box.x, box.y);
 		}
-	}, [nodes, placeCentred, clearGuides, project, diagram.id]);
+		if (!pending.focus) return;
+		// Not cancelled by the next change of the nodes, which measuring this one brings.
+		requestAnimationFrame(() => {
+			selectOnly(pending.id);
+			focusElement(flowRef.current, pending.id);
+			showBox(box);
+		});
+	}, [showBox, selectOnly, nodes, placeCentred, clearGuides, project, diagram.id]);
 	useEffect(() => {
 		if (framed.current || nodes.length === 0) return;
 		framed.current = true;
 		if (!dropped.current) setFitPending(true);
 	}, [nodes]);
 
+	// What the panel edits can be linked from it, as a drag from its dots does.
+	const linked = selection.node;
+	const choices = linked
+		? nodes
+				.filter((n) => n.id !== linked.id && kind.canConnect(linked.type, n.type ?? ''))
+				.map((n) => ({ id: n.id, label: String(n.ariaLabel) }))
+				.sort((a, b) => a.label.localeCompare(b.label))
+		: [];
+	const palette = (
+		<PlaceContext value={placeInView}>
+			<kind.Palette />
+		</PlaceContext>
+	);
 	const panel =
 		// A Note is the same in every kind of Diagram.
 		selection.node?.type === 'note' ? (
 			<NotePanel key={selection.node.id} note={selection.node as NoteNode} />
 		) : (
-			<kind.Panel selection={selection} />
+			<>
+				<kind.Panel selection={selection} />
+				{linked && (
+					<ConnectField
+						key={linked.id}
+						choices={choices}
+						onConnect={(id) => {
+							// The new Connection's panel takes the place of this one, and of the button.
+							if (link(linked.id, id)) requestAnimationFrame(goToPanel);
+						}}
+					/>
+				)}
+			</>
 		);
 	const selected = selectedNodes.length + selectedEdges.length > 0;
 
@@ -898,13 +1141,18 @@ function Canvas({ project, diagram, kind }: Props) {
 					<div className="side-bar">
 						<SideToggle side="palette" open={sides.palette} onToggle={toggleSide} />
 					</div>
-					{sides.palette && <kind.Palette />}
+					{sides.palette && palette}
 				</div>
 			)}
 			<div className="flow-column">
+				<span className="visually-hidden" role="status">
+					<span key={announcement.turn}>{announcement.text}</span>
+				</span>
 				<div
 					ref={flowRef}
-					className={`flow ${connecting ? 'flow-connecting' : ''}`}
+					// Focused by the page's skip button.
+					tabIndex={-1}
+					className={`flow ${connecting ? 'flow-connecting' : ''} ${armed ? 'flow-armed' : ''}`}
 					onDrop={onDrop}
 					onDragOver={onDragOver}
 					onDragLeave={onDragLeave}
@@ -917,9 +1165,21 @@ function Canvas({ project, diagram, kind }: Props) {
 						pointerAt.current = null;
 						cursor.leave();
 					}}
-					onPointerDownCapture={(e) => longPress.current?.pointerDown(e)}
+					onKeyDownCapture={onElementKey}
+					onClickCapture={placeArmed}
+					onPointerDownCapture={(e) => {
+						pressedAt.current = { x: e.clientX, y: e.clientY };
+						longPress.current?.pointerDown(e);
+					}}
 					onPointerMoveCapture={(e) => longPress.current?.pointerMove(e)}
-					onPointerUpCapture={() => longPress.current?.pointerUp()}
+					onPointerUpCapture={(e) => {
+						const { x, y } = pressedAt.current;
+						// A finger's drag makes no click, and its taps are never quite still.
+						dragged.current =
+							e.pointerType !== 'touch' &&
+							Math.hypot(e.clientX - x, e.clientY - y) > CLICK_DISTANCE;
+						longPress.current?.pointerUp();
+					}}
 					onPointerCancelCapture={() => longPress.current?.pointerUp()}
 					// Our long-press menu replaces the browser's for a finger; a mouse keeps its own.
 					onContextMenu={(e) => {
@@ -927,6 +1187,11 @@ function Canvas({ project, diagram, kind }: Props) {
 						if (type ? type !== 'mouse' : coarsePointer) e.preventDefault();
 					}}
 				>
+					{!smallScreen && (
+						<button className="skip-button" onClick={goToPanel}>
+							{strings.canvas.skipToProperties}
+						</button>
+					)}
 					<ReactFlow
 						nodes={drawn.nodes}
 						edges={drawn.edges}
@@ -941,8 +1206,7 @@ function Canvas({ project, diagram, kind }: Props) {
 						onSelectionDragStart={(_event, dragged) => onNodeDragStart(dragged)}
 						onSelectionDrag={(_event, dragged) => onNodeDrag(dragged)}
 						onSelectionDragStop={(_event, dragged) => onNodeDragStop(dragged)}
-						onPaneClick={placeArmed}
-						onNodeClick={placeArmed}
+
 						onNodeDoubleClick={(event, node) => {
 							// A double tap opens the panel, except where it edits text in place.
 							const target = event.target as Element;
@@ -952,13 +1216,7 @@ function Canvas({ project, diagram, kind }: Props) {
 						onConnectStart={() => setConnecting(true)}
 						onConnectEnd={() => setConnecting(false)}
 						connectionRadius={coarsePointer ? 44 : 20}
-						onConnect={({ source, target }) => {
-							project.stopCapturing();
-							const made = kind.connect(project, diagram.id, source, target);
-							if (!made) return;
-							setNodes((current) => withSelection(current, false));
-							setEdges((current) => current.map((e) => ({ ...e, selected: e.id === made })));
-						}}
+						onConnect={({ source, target }) => link(source, target)}
 						onDelete={({ nodes: deletedNodes, edges: deletedEdges }) => {
 							project.stopCapturing();
 							project.deleteElements(
@@ -990,6 +1248,7 @@ function Canvas({ project, diagram, kind }: Props) {
 						// A selected edge stays under the boxes.
 						elevateEdgesOnSelect={false}
 						proOptions={{ hideAttribution: true }}
+						ariaLabelConfig={ELEMENT_KEYS}
 					>
 						<Background gap={16} />
 						<ZoomVariable />
@@ -1039,12 +1298,11 @@ function Canvas({ project, diagram, kind }: Props) {
 					{menu && (
 						<div
 							className="context-menu"
-							role="menu"
 							style={{ left: menu.x, top: menu.y }}
 							onPointerDown={() => (menuPress.current = true)}
 						>
 							{menuActionsOn(menu.on, smallScreen).map((action) => (
-								<button key={action} role="menuitem" onClick={() => runMenu(action)}>
+								<button key={action} onClick={() => runMenu(action)}>
 									{strings.menu[action]}
 								</button>
 							))}
@@ -1052,7 +1310,9 @@ function Canvas({ project, diagram, kind }: Props) {
 					)}
 					{armed && (
 						<p className="canvas-note armed-note" role="status">
-							{strings.canvas.tapToPlace(kind.dropPreview(armed).label)}
+							{(coarsePointer ? strings.canvas.tapToPlace : strings.canvas.clickToPlace)(
+								kind.dropPreview(armed).label
+							)}
 							<button onClick={() => armPaletteItem(null)}>{strings.canvas.cancel}</button>
 						</p>
 					)}
@@ -1096,12 +1356,14 @@ function Canvas({ project, diagram, kind }: Props) {
 					</div>
 					{drawer === 'palette' && (
 						<Drawer title={strings.drawer.palette} onClose={() => setDrawer(null)}>
-							<kind.Palette />
+							{palette}
 						</Drawer>
 					)}
 					{drawer === 'panel' && (
 						<Drawer title={strings.drawer.panel} onClose={() => setDrawer(null)}>
-							<aside className="panel">{panel}</aside>
+							<aside className="panel" ref={panelRef} onKeyDown={keepField}>
+								{panel}
+							</aside>
 						</Drawer>
 					)}
 					{drawer === 'footer' && kind.Footer && (
@@ -1115,7 +1377,17 @@ function Canvas({ project, diagram, kind }: Props) {
 					<div className="side-bar">
 						<SideToggle side="panel" open={sides.panel} onToggle={toggleSide} selected={selected} />
 					</div>
-					{sides.panel && <aside className="panel">{panel}</aside>}
+					{sides.panel && (
+						<aside
+							className="panel"
+							ref={panelRef}
+							tabIndex={-1}
+							aria-label={strings.drawer.panel}
+							onKeyDown={onPanelKey}
+						>
+							{panel}
+						</aside>
+					)}
 				</div>
 			)}
 		</div>
@@ -1175,6 +1447,42 @@ const MULTI_SELECTION_KEYS =
 		: ['Shift', 'Control'];
 
 type MenuAction = keyof typeof strings.menu;
+
+const ARROWS: Partial<Record<string, [number, number]>> = {
+	ArrowLeft: [-1, 0],
+	ArrowRight: [1, 0],
+	ArrowUp: [0, -1],
+	ArrowDown: [0, 1]
+};
+
+/** What the properties panel is filled in with. */
+const FIELDS = 'input, select, textarea';
+
+/** What React Flow describes its focused elements with. */
+const ELEMENT_KEYS = {
+	'node.a11yDescription.default': strings.canvas.nodeKeys,
+	'node.a11yDescription.keyboardDisabled': strings.canvas.nodeKeys,
+	'edge.a11yDescription.default': strings.canvas.edgeKeys
+};
+
+/**
+ * Gives the focus to a node or a link of the canvas. A new one is hidden, and refuses
+ * the focus, until React Flow has measured it: tried again for a few frames.
+ */
+function focusElement(flow: HTMLElement | null, id: string, frames = 10) {
+	const element = [
+		...(flow?.querySelectorAll<HTMLElement>('.react-flow__node, .react-flow__edge') ?? [])
+	].find((candidate) => candidate.getAttribute('data-id') === id);
+	element?.focus({ preventScroll: true });
+	if (document.activeElement === element || frames === 0) return;
+	requestAnimationFrame(() => focusElement(flow, id, frames - 1));
+}
+
+/** How far, in pixels, the pointer may move between a press and its release for a click to place. */
+const CLICK_DISTANCE = 5;
+
+/** What is over the canvas, not on it. */
+const OVER_CANVAS = '.react-flow__controls, .context-menu, .canvas-note, .skip-button';
 
 /** The long-press menu at its largest (five 44px entries), to keep it inside the canvas. */
 const MENU_SIZE = { width: 176, height: 5 * 44 + 10 };

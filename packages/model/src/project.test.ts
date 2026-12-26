@@ -28,6 +28,21 @@ describe('ProjectDocument', () => {
 		expect(project.name()).toBe('Shop');
 	});
 
+	it('says whether there is something to undo or redo', () => {
+		const project = new ProjectDocument();
+		const seen: [boolean, boolean][] = [];
+		// As the buttons read it: when the Project says it changed.
+		project.subscribe(() => seen.push([project.canUndo(), project.canRedo()]));
+		project.rename('Shop');
+		project.undo();
+		project.redo();
+		expect(seen).toEqual([
+			[true, false],
+			[false, true],
+			[true, false]
+		]);
+	});
+
 	it('adopts a name once, without making it undoable', () => {
 		const project = new ProjectDocument();
 		project.adoptName('Legacy');
