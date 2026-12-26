@@ -121,6 +121,24 @@ describe('deleting a Project', () => {
 		expect(recordedDeletions()).toEqual([]);
 	});
 
+	it('is finished when another tab edited the Project meanwhile, even if a page loads then', async () => {
+		const { shop, load, listed, documents } = browser();
+		const { registry, storage } = load();
+		const other = load();
+		const deleting = forgetProject(registry, shop, storage);
+		other.registry.touch(shop, 3000);
+		expect(listed()).toContain(shop);
+		await deleting;
+		const next = load();
+		await resumeDeletions(next.registry, next.storage);
+		// The other tab's edit reaches this one, which deletes the Project again.
+		Y.applyUpdate(registry.doc, Y.encodeStateAsUpdate(other.registry.doc));
+		expect(listed()).not.toContain(shop);
+		await new Promise((r) => setTimeout(r, 30));
+		expect(documents).not.toContain(shop);
+		expect(recordedDeletions()).toEqual([]);
+	});
+
 	it('waits for a Project being joined again, and leaves it its document', async () => {
 		const { shop, load, documents } = browser();
 		const tab = load();

@@ -2,6 +2,7 @@ import { IndexeddbPersistence } from 'y-indexeddb';
 import * as Y from 'yjs';
 import { ProjectDocument } from '@simple-modelisation/model/project.ts';
 import { ProjectRegistry, type ProjectSummary } from '../document/registry';
+import { rolesOf, shareWork } from './keeper';
 import { joinTabs } from './tab-channel';
 
 const PREFIX = 'simple-modelisation';
@@ -16,14 +17,30 @@ async function openStored(name: string): Promise<{ doc: Y.Doc; close: () => void
 	const persistence = new IndexeddbPersistence(name, doc);
 	await persistence.whenSynced;
 	const leaveTabs = joinTabs(name, doc);
+	const stopSharing = shareStoring(persistence, doc);
 	return {
 		doc,
 		close: () => {
 			leaveTabs();
+			stopSharing();
 			void persistence.destroy();
 			doc.destroy();
 		}
 	};
+}
+
+/** Has the document's edits stored by their own tab and its keeper, not by every tab. */
+function shareStoring(persistence: IndexeddbPersistence, doc: Y.Doc): () => void {
+	const store = persistence._storeUpdate;
+	// Added to what is stored: replacing it could drop an edit another tab just stored.
+	const { handle, stop } = shareWork(rolesOf(doc)?.keeper, persistence, store, () =>
+		store(Y.encodeStateAsUpdate(doc), null)
+	);
+	doc.off('update', store);
+	// Replaced on the persistence too, which stops listening with it once destroyed.
+	persistence._storeUpdate = handle as typeof store;
+	doc.on('update', handle);
+	return stop;
 }
 
 /** Loads the Project list from the browser and keeps it saved until `close`. */

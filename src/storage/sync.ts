@@ -1,11 +1,12 @@
 import { HocuspocusProvider, WebSocketStatus } from '@hocuspocus/provider';
-import type * as Y from 'yjs';
+import * as Y from 'yjs';
 import {
 	DOCUMENT_TOO_LARGE,
 	REFUSAL,
 	SYNC_PATH,
 	type SyncIntent
 } from '../../server/src/protocol.ts';
+import { rolesOf, shareWork } from './keeper';
 
 /** How long a Project refused by a full server waits before asking again. */
 const BUSY_RETRY_MS = 30_000;
@@ -49,8 +50,12 @@ export function connectSync(
 	let retry: ReturnType<typeof setTimeout> | undefined;
 	// The provider may report while it is being built: wait for it.
 	let provider: HocuspocusProvider | undefined = undefined;
+	const sender = rolesOf(doc)?.sender;
 	const report = () => {
 		if (!provider) return;
+		// A tab sends the others' edits only while the server takes them from it.
+		if (connected && synced && !full && !refusal) sender?.ask();
+		else sender?.letGo();
 		const status =
 			refusal ?? (full ? 'full' : connected && synced && unsynced === 0 ? 'synced' : 'offline');
 		onStatus(status, provider.awareness!);
@@ -108,6 +113,7 @@ export function connectSync(
 				report();
 			}
 		});
+		shareSending(provider, doc);
 		report();
 	};
 	open();
@@ -115,8 +121,25 @@ export function connectSync(
 		disconnect: () => {
 			clearTimeout(retry);
 			provider?.destroy();
+			sender?.letGo();
 		}
 	};
+}
+
+/**
+ * Has the document's edits sent by their own tab and its sender, not by every
+ * tab. What a connection misses while it is down is sent when it is back.
+ */
+function shareSending(provider: HocuspocusProvider, doc: Y.Doc): void {
+	const send = provider.boundDocumentUpdateHandler;
+	const { handle, stop } = shareWork(rolesOf(doc)?.sender, provider, send, () =>
+		send(Y.encodeStateAsUpdate(doc), null)
+	);
+	doc.off('update', send);
+	// Replaced on the provider too, which stops listening with it once destroyed.
+	provider.boundDocumentUpdateHandler = handle as typeof send;
+	doc.on('update', handle);
+	provider.on('destroy', stop);
 }
 
 export function shareLink(projectId: string): string {
