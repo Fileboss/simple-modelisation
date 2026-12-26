@@ -315,7 +315,7 @@ select {
 .project-actions {
 	position: relative;
 	align-items: center;
-	min-width: 0;
+	flex: none;
 	margin-left: auto;
 }
 
@@ -1142,13 +1142,25 @@ span.attribute.typed.identifier {
 
 .shared-badge,
 .sync-status {
-	/* A long status ("Sharing refused…") takes two lines, which the header has room for. */
 	flex: none;
 	max-width: 280px;
 	padding: 1px 8px;
 	border-radius: 999px;
 	font-size: 0.75rem;
 	font-weight: 600;
+}
+
+/* A long status ("Sharing refused…") takes two lines at most, which the header has room for:
+   on a narrow window it is cut, whole in its tooltip. */
+.project-header > .sync-status {
+	flex: 0 1 auto;
+	min-width: 56px;
+	/* The two lines, without half of a third. */
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	border-radius: 10px;
 }
 
 .shared-badge,
@@ -1199,6 +1211,7 @@ span.attribute.typed.identifier {
 
 .avatars {
 	display: flex;
+	flex: none;
 	align-items: center;
 	gap: 4px;
 }
@@ -1216,6 +1229,11 @@ span.attribute.typed.identifier {
 	font-size: 0.7rem;
 	font-weight: 700;
 	cursor: default;
+}
+
+.avatar-more {
+	background: var(--border);
+	color: var(--text);
 }
 
 .avatar-me {
@@ -1733,10 +1751,19 @@ span.attribute.typed.identifier {
 	border-top: none;
 }
 
-.export-note {
-	max-width: 240px;
-	line-height: 1.2;
-	color: var(--muted);
+/* What went wrong, under the header's buttons for a moment: like the share link, it takes no
+   room among them. */
+.header-note {
+	position: absolute;
+	top: calc(100% + 6px);
+	right: 0;
+	z-index: 21;
+	padding: 8px 10px;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--surface);
+	box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+	white-space: nowrap;
 	font-size: 0.85rem;
 }
 
@@ -2267,10 +2294,11 @@ span.attribute.typed.identifier {
 	margin: 0;
 }
 
-.header-menu-options .share-link {
+.header-menu-options :is(.share-link, .header-note) {
 	position: static;
 	flex-wrap: wrap;
 	box-shadow: none;
+	white-space: normal;
 }
 
 .header-menu-options .share-link input {
@@ -2416,6 +2444,28 @@ span.attribute.typed.identifier {
 .drawer .sql-panel-embedded {
 	height: 100%;
 	border: none;
+}
+
+/* Room for the header's buttons on a tablet or in a narrow window. */
+@media (min-width: 768px) and (max-width: 1023px) {
+	.project-header {
+		gap: 8px;
+		padding-inline: 12px;
+	}
+
+	.project-header h1 {
+		min-width: 40px;
+	}
+
+	.project-actions {
+		gap: 6px;
+	}
+}
+
+@media (max-width: 1023px) {
+	.avatar + .avatar {
+		margin-left: -12px;
+	}
 }
 
 @media (max-width: 767px) {
