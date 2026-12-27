@@ -1,17 +1,6 @@
+import { pngScale } from '@simple-modelisation/model/svg/png-scale.ts';
+
 export type ImageFormat = 'png' | 'svg';
-
-// Canvas limits every browser accepts: Safari caps the area, Chrome and Firefox each side.
-const MAX_SIDE = 16384;
-const MAX_AREA = 16777216;
-
-/** The PNG's scale: 2 for sharp text, less when a large Diagram would go past the canvas limits. */
-export function pngScale(frame: { width: number; height: number }): number {
-	return Math.min(
-		2,
-		MAX_SIDE / Math.max(frame.width, frame.height),
-		Math.sqrt(MAX_AREA / (frame.width * frame.height))
-	);
-}
 
 /**
  * A plain SVG image (the kind's own drawing) as a PNG, at the scale `pngScale`

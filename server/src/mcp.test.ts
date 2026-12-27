@@ -2371,6 +2371,58 @@ describe('MCP image links', () => {
 		expect(await unknown.text()).toContain('export the Diagram again');
 	});
 
+	it('shows a Diagram as PNG, with a link to a sharper one', async () => {
+		const { client, id } = await setup();
+		const act = on(client, { project: id, diagram: 'Architecture' });
+		const { id: api } = await act('add_component', { type: 'service', name: 'API' });
+		const png = async (args: Record<string, unknown> = {}) => {
+			const { content, isError } = await client.callTool({
+				name: 'export_diagram',
+				arguments: { project: id, format: 'png', ...args }
+			});
+			const [text, image] = content as { text?: string; data?: string; mimeType?: string }[];
+			if (isError) return { error: text.text };
+			return { ...JSON.parse(text.text!), image };
+		};
+		/** A PNG's width, from its header. */
+		const width = (data: Buffer) => {
+			expect(data.subarray(1, 4).toString()).toBe('PNG');
+			return data.readUInt32BE(16);
+		};
+
+		const small = await png();
+		expect(small.empty_not_drawn).toEqual(['Data']);
+		expect(small.notes).toBeUndefined();
+		expect(small.image.mimeType).toBe('image/png');
+		const link = await fetch(small.images[0].url);
+		expect(link.headers.get('content-type')).toBe('image/png');
+		expect(link.headers.get('content-disposition')).toContain('Architecture.png');
+		// Already small enough to look at: the same image.
+		expect(Buffer.from(await link.arrayBuffer()).toString('base64')).toBe(small.image.data);
+		expect((await fetch(small.images[0].url.replace(/png$/, 'svg'))).status).toBe(404);
+
+		// Reduced for the agent, not in the link; and a name the fonts cannot draw.
+		const { id: far } = await act('add_component', { type: 'service', name: '顧客' });
+		await act('move_elements', { moves: [{ element: far, x: 5000, y: 0 }] });
+		const wide = await png();
+		expect(width(Buffer.from(wide.image.data, 'base64'))).toBe(2000);
+		const sharp = Buffer.from(await (await fetch(wide.images[0].url)).arrayBuffer());
+		expect(width(sharp)).toBeGreaterThan(9000);
+		expect(wide.notes).toEqual([
+			expect.stringMatching(/^Shown at 3\d% /),
+			expect.stringMatching(/empty boxes.*: 顧 客$/)
+		]);
+
+		await act('move_elements', { moves: [{ element: api, x: -9_000_000, y: 0 }] });
+		expect((await png()).error).toMatch(/^Too spread out/);
+
+		await call(client, 'add_note', { project: id, diagram: 'Data', text: 'Drawn' });
+		expect((await png()).error).toBe(
+			'A PNG shows one Diagram at a time: give diagram (Architecture, Data).'
+		);
+		expect((await png({ diagram: 'Data' })).images[0].diagram).toBe('Data');
+	});
+
 	it('starts links with the address a trusted proxy gives, and ignores it otherwise', async () => {
 		for (const trustProxy of [true, false]) {
 			const { client, id, server } = await setup({ trustProxy });

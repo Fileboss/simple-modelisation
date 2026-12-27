@@ -13,6 +13,7 @@ import { strict } from './mcp-schema.ts';
 import { describeDiagram, describeProject, exportDiagrams, mcdSql } from './mcp-views.ts';
 import { registerBatchTool } from './mcp-batch.ts';
 import { registerWriteTools } from './mcp-write.ts';
+import { drawPng } from './png.ts';
 
 /** The path of the MCP endpoint, beside the app and the sync. */
 export const MCP_PATH = '/mcp';
@@ -45,7 +46,7 @@ type Options = {
 const INSTRUCTIONS = `Reads and edits the Diagrams of a Shared Project of simple-modelisation, given its Share link; people who have it open see each change live.
 Start with get_project, then get_diagram for the Diagram you work on: it gives every element's id, name, place and size.
 Elements are named by id or exact name; use the id when several share a name.
-To build a Diagram or make many changes, prefer one batch to many calls. Then call layout_diagram, and move_elements for what it got wrong. On a Diagram people arranged by hand, move only what you need: layout_diagram moves everything.`;
+To build a Diagram or make many changes, prefer one batch to many calls. Then call layout_diagram, and move_elements for what it got wrong. On a Diagram people arranged by hand, move only what you need: layout_diagram moves everything. To see what you drew, export_diagram with format png.`;
 
 /**
  * What a client may assume of a tool, from the verb its name starts with; hints
@@ -242,10 +243,14 @@ export function createMcpHandler(options: Options) {
 		);
 		tool(
 			'export_diagram',
-			`A Diagram drawn as an SVG image (plain shapes on white: opens in browsers, on GitHub, in design tools and slides); without a diagram, every Diagram of the Project. Answers a link to download each from, for ${LINK_MINUTES} minutes. Diagrams with nothing in them are not drawn.`,
+			`A Diagram drawn as an image, on white. As SVG (plain shapes: opens in browsers, on GitHub, in design tools and slides), answers a link to download it from; without a diagram, one for every Diagram of the Project. As PNG, shows you the image, to check what you drew, and answers a link to it; one Diagram at a time. Links work for ${LINK_MINUTES} minutes. Diagrams with nothing in them are not drawn.`,
 			{
 				project: projectArgument,
 				diagram: z.string().min(1).optional().describe('Diagram id or exact name; omit for all.'),
+				format: z
+					.enum(['svg', 'png'])
+					.optional()
+					.describe('svg (the default), to keep or edit; png, to see the Diagram yourself.'),
 				notation: z
 					.enum(['merise', 'uml'])
 					.optional()
@@ -268,15 +273,42 @@ export function createMcpHandler(options: Options) {
 					.boolean()
 					.optional()
 					.describe(
-						'Put the SVG itself in the answer rather than a link (default false): tens of thousands of characters, for when you cannot open links.'
+						'Put the SVG itself in the answer rather than a link (default false): tens of thousands of characters, for when you cannot open links. A PNG is always in the answer.'
 					)
 			},
-			async ({ project, diagram, legend, notation, types, inline }) => {
+			async ({ project, diagram, format = 'svg', legend, notation, types, inline }) => {
 				const { images, empty } = await access.read(project, (p) =>
 					exportDiagrams(p, diagram, { legend, notation, types })
 				);
-				if (!inline) {
-					const paths = links.add(images);
+				if (format === 'png' && images.length > 0) {
+					if (images.length > 1) {
+						throw new ToolError(
+							`A PNG shows one Diagram at a time: give diagram (${images.map((i) => i.name).join(', ')}).`
+						);
+					}
+					const [{ name, svg }] = images;
+					const { shown, full, notes } = await drawPng(svg).catch((error: unknown) => {
+						if (!(error instanceof ToolError)) log(`failed mcp png: ${String(error)}`);
+						throw error;
+					});
+					const paths = links.add([{ name, format, data: full }]);
+					if (!paths) throw new ToolError('Too large to draw as PNG: use svg.');
+					return new ToolContent([
+						{
+							type: 'text',
+							text: JSON.stringify({
+								images: [{ diagram: name, url: origin + paths[0] }],
+								...(empty.length && { empty_not_drawn: empty }),
+								...(notes.length && { notes })
+							})
+						},
+						{ type: 'image', data: shown.toString('base64'), mimeType: 'image/png' }
+					]);
+				}
+				if (!inline || format === 'png') {
+					const paths = links.add(
+						images.map(({ name, svg }) => ({ name, format: 'svg', data: svg }))
+					);
 					if (!paths) throw new ToolError('Too big together: export one Diagram at a time.');
 					return {
 						images: images.map(({ name }, i) => ({ diagram: name, url: origin + paths[i] })),

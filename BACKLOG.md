@@ -11,7 +11,6 @@ tags: [backlog]
 
 - Model cleanups: edges() without reading every node again, pasteable once per paste, one bounding-box helper
 - MCP bookkeeping: reads that store the document again, MCP loads outside the sync's document count, one shared size check for MCP writes and the sync
-- PNG from export_diagram, so agents can see the diagram they drew (a server-side rasterizer)
 - SQL generation options (ON DELETE / ON UPDATE) and other databases
 - Custom Skins
 - Keyboard ways to resize a Zone, an Area or a Note and to move a Connection's label
@@ -29,6 +28,7 @@ tags: [backlog]
 
 ## Done
 
+- [mcp-png-export](docs/specs/mcp-png-export/): `export_diagram` as PNG, in the answer for agents to see what they drew, with a link to a sharper one
 - [connection-steps](docs/specs/connection-steps/): numbered Steps on Connections, to read a journey through the system, with parallel Steps, insertion and closing of gaps, on the canvas, in the images and over MCP
 - [tab-sync-cost](docs/specs/tab-sync-cost/): each edit stored and sent at most twice however many tabs, a join answered by one tab, a deletion that wins over an edit in another tab
 - [mcp-usability](docs/specs/mcp-usability/): MCP arguments refused rather than ignored, compact reads whose values the tools take back, images as short-lived links, Notes placed beside their element, tool hints and server instructions

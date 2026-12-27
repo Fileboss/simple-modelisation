@@ -84,9 +84,10 @@ export const fit = (text: string, perChar: number, room: number) =>
 export function escape(text: string): string {
 	return (
 		text
-			// XML 1.0 forbids control characters other than tab, line feed and carriage return.
+			// XML 1.0 forbids control characters other than tab, line feed and carriage return,
+			// and these two: a strict reader refuses the whole image.
 			// eslint-disable-next-line no-control-regex
-			.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+			.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
 			.replace(/&/g, '&amp;')
 			.replace(/</g, '&lt;')
 			.replace(/>/g, '&gt;')

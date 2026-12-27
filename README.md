@@ -5,7 +5,7 @@ A lightweight, collaborative web app where developers draw:
 - **System design diagrams**: Components wearing market-product Skins (PostgreSQL, Redis, Kafka…), grouped in Zones, with Hosting and Provider badges.
 - **MCDs** in Merise or UML, with their MLD and PostgreSQL script.
 
-Projects live in the browser. Share one and it syncs in real time with whoever holds the link; AI agents can read and edit Shared Projects over MCP and export Diagrams as SVG.
+Projects live in the browser. Share one and it syncs in real time with whoever holds the link; AI agents can read and edit Shared Projects over MCP and export Diagrams as SVG or PNG.
 
 ![The MCD of simple-modelisation's own data model, with its MLD and the properties of an Entity](docs/images/mcd.png)
 
