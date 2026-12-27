@@ -579,7 +579,7 @@ describe('Tidy up direction', () => {
 });
 
 describe('layoutFingerprint', () => {
-	it('changes with a Connection label or Flow, and with the direction', () => {
+	it('changes with a Connection label, Flow or Steps, and with the direction', () => {
 		const project = new ProjectDocument();
 		const d = project.addDiagram('system');
 		const a = project.addComponent(d, 'service', 'A', 0, 0);
@@ -592,6 +592,9 @@ describe('layoutFingerprint', () => {
 		const labelled = print();
 		project.setConnectionFlow(d, c, 'read');
 		expect(print()).not.toBe(labelled);
+		const withFlow = print();
+		project.setConnectionSteps(d, c, [1]);
+		expect(print()).not.toBe(withFlow);
 		expect(layoutFingerprint(project.nodes(d), project.edges(d), 'vertical')).not.toBe(print());
 	});
 });

@@ -22,6 +22,7 @@ import {
 	type ConnectionEdge
 } from './project.ts';
 import { connectionRoute, labelPoint, pointAlong, type Side } from './geometry.ts';
+import { readSteps, stepsText } from './steps.ts';
 import { clearPosition, pillSize, pillText, type MeasureText } from './label-placement.ts';
 import { ENGLISH_NAMES } from './names.ts';
 import { overlaps, zoneParents } from './zones.ts';
@@ -68,8 +69,9 @@ const LOOSE_PER_ROW = 5;
 /** A Connection's pill size, none without one, at the rough width of its English text. */
 function pillOf(edge: DiagramEdge): Size | undefined {
 	const text = pillTextOf(edge);
-	if (!text) return undefined;
-	const { width, height } = pillSize(text);
+	const steps = stepsText(readSteps(edge.steps));
+	if (!text && !steps) return undefined;
+	const { width, height } = pillSize(text, undefined, steps);
 	return { width, height };
 }
 
@@ -786,7 +788,7 @@ export function layoutFingerprint(
 		withoutAreas(nodes)
 			.sort(byId)
 			.map((n) => [n.id, n.x, n.y, estimatedSize(n)]),
-		// A Connection's label and Flow make its pill, which needs room along its link.
+		// A Connection's Steps, label and Flow make its pill, which needs room along its link.
 		[...edges]
 			.sort(byId)
 			.map((e) => [
@@ -795,6 +797,7 @@ export function layoutFingerprint(
 				e.target,
 				e.label ?? null,
 				e.flow ?? null,
+				e.steps ?? null,
 				e.labelPosition ?? null,
 				e.sourceAnchor ?? null,
 				e.targetAnchor ?? null

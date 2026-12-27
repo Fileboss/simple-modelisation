@@ -13,6 +13,8 @@ export type LabelledConnection = {
 	source: string;
 	target: string;
 	label: string;
+	/** Its Steps as shown before its label. */
+	steps?: string;
 	/** Stored bends, when a Tidy up routed it. */
 	points?: Point[];
 	anchors?: Anchors;
@@ -90,15 +92,26 @@ export function pillLines(text: string, measure: MeasureText = roughWidth): stri
 	return kept;
 }
 
-export type PillSize = { lines: string[]; width: number; height: number };
+/** `stepsWidth`: the segment at the pill's start its Steps are in, 0 without any. */
+export type PillSize = { lines: string[]; width: number; height: number; stepsWidth: number };
 
-/** A pill's size as styled (.edge-label): its lines, 6px padding and a 1px border on each side. */
-export function pillSize(text: string, measure: MeasureText = roughWidth): PillSize {
-	const lines = pillLines(text, measure);
+/**
+ * A pill's size as styled (.edge-label): the segment of its Steps, its lines, 6px
+ * padding and a 1px border on each side. With Steps alone it has no line.
+ */
+export function pillSize(
+	text: string,
+	measure: MeasureText = roughWidth,
+	steps: string = ''
+): PillSize {
+	const lines = text || !steps ? pillLines(text, measure) : [];
+	// Bold, a little wider than measured, with 5px on each side; one digit makes it square.
+	const stepsWidth = steps ? Math.max(16, Math.ceil(measure(steps) * 1.1) + 10) : 0;
 	return {
 		lines,
-		width: Math.max(...lines.map(measure)) + 14,
-		height: 18 + (lines.length - 1) * LABEL_LINE_HEIGHT
+		width: stepsWidth + (lines.length > 0 ? Math.max(...lines.map(measure)) + 14 : 2),
+		height: 18 + Math.max(0, lines.length - 1) * LABEL_LINE_HEIGHT,
+		stepsWidth
 	};
 }
 
@@ -220,7 +233,8 @@ export function placeLabels(
 	connections: LabelledConnection[],
 	measure: MeasureText = roughWidth,
 	/** A pill's size, for a caller that keeps them. */
-	sizeOf: (text: string) => PillSize = (text) => pillSize(text, measure)
+	sizeOf: (text: string, steps?: string) => PillSize = (text, steps) =>
+		pillSize(text, measure, steps)
 ): Map<string, Point> {
 	const placed: Box[] = [];
 	const result = new Map<string, Point>();
@@ -242,11 +256,11 @@ export function placeLabels(
 		...[...routes.values()].map(arrowhead)
 	];
 	// Those put somewhere first: the others make room for them.
-	const labelled = ordered.filter((c) => c.label && routes.has(c.id));
+	const labelled = ordered.filter((c) => (c.label || c.steps) && routes.has(c.id));
 	for (const connection of labelled) {
 		if (connection.labelPosition === undefined) continue;
 		const route = routes.get(connection.id)!;
-		const size = sizeOf(connection.label);
+		const size = sizeOf(connection.label, connection.steps);
 		const ends = [boxes.get(connection.source)!, boxes.get(connection.target)!];
 		const at = pointAlong(route, clearPosition(route, connection.labelPosition, size, ends));
 		placed.push(centred(size, at));
@@ -254,7 +268,7 @@ export function placeLabels(
 	}
 	for (const connection of labelled) {
 		if (connection.labelPosition !== undefined) continue;
-		const size = sizeOf(connection.label);
+		const size = sizeOf(connection.label, connection.steps);
 		const options = candidates(routes.get(connection.id)!);
 		let best = options[0];
 		let bestScore = Infinity;

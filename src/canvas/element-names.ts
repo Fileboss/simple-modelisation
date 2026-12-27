@@ -4,6 +4,7 @@ import type {
 	DiagramEdge,
 	DiagramNode
 } from '@simple-modelisation/model/project.ts';
+import { stepsText } from '@simple-modelisation/model/steps.ts';
 import { strings } from '../ui/strings';
 
 /** How much of a Note is read out as its name. */
@@ -41,8 +42,9 @@ export function edgeLabel(edge: DiagramEdge, nameOf: (id: string) => string): st
 	const [source, target] = [nameOf(edge.source), nameOf(edge.target)];
 	switch (edge.type) {
 		case 'connection': {
-			const { flow, label } = edge as ConnectionEdge;
-			const written = [flow && strings.flow.names[flow], label].filter(Boolean);
+			const { flow, label, steps } = edge as ConnectionEdge;
+			const stepped = steps && strings.steps.read(stepsText(steps), steps.length);
+			const written = [stepped, flow && strings.flow.names[flow], label].filter(Boolean);
 			return [strings.links.connection(source, target), ...written].join(', ');
 		}
 		case 'leg':

@@ -63,6 +63,7 @@ import {
 	skinRuntimes,
 	type SkinId
 } from '@simple-modelisation/model/skins.ts';
+import { MAX_STEP, MAX_STEPS, readSteps, shiftOthers } from '@simple-modelisation/model/steps.ts';
 import {
 	cleanViewSql,
 	ENGLISH_VIEW_PROBLEMS,
@@ -116,6 +117,17 @@ const asyncArgument = z
 	.describe(
 		'Whether the caller does not wait for an answer (an event, a message on a queue): drawn dashed. It goes with any Flow.'
 	);
+const stepsArgument = z
+	.array(z.number().int().min(1).max(MAX_STEP))
+	.max(MAX_STEPS)
+	.describe(
+		'When a journey through the system goes over this Connection: [1], or [1, 4] when it comes back; shown before its label. A Diagram has one journey; Connections with the same number happen at the same time. [] for none.'
+	);
+const shiftArgument = z
+	.boolean()
+	.describe(
+		'true inserts its steps in the journey: from each number another Connection already has, the others go up by one.'
+	);
 const labelPosition = z
 	.number()
 	.min(0)
@@ -132,6 +144,20 @@ const runtimeArgument = z
 	.describe(
 		`What runs a service's or a job's code on the server (go and rust for native binaries). They take it whether or not they have a Skin, but it must be one a framework or library Skin runs on (nestjs: nodejs or bun; django: python), and an external service takes none.`
 	);
+/** Refuses to insert steps that would push another Connection's past the last number. */
+function requireRoom(
+	p: ProjectDocument,
+	diagramId: string,
+	connectionId: string,
+	steps: readonly number[] | undefined
+): void {
+	const all = p.connectionSteps(diagramId);
+	const own = steps ? (readSteps(steps) ?? []) : (all.get(connectionId) ?? []);
+	if (own.length === 0) throw new ToolError('shift_steps inserts steps: give steps too.');
+	if (shiftOthers(all.set(connectionId, own), connectionId) === null) {
+		throw new ToolError(`No room to shift the other steps: the last one is ${MAX_STEP}.`);
+	}
+}
 /** Room an Area drawn around elements leaves, under its label. */
 const AREA_MARGIN = { top: 44, side: 24 };
 const MAX_AREA_SIDE = 100_000;
@@ -826,7 +852,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 
 	tool(
 		'connect_components',
-		'Draws a directed Connection between two Components, from the one that initiates (the caller, the client) to the one it reaches, with an optional label (HTTP, gRPC…) and Flow, dashed when asynchronous.',
+		'Draws a directed Connection between two Components, from the one that initiates (the caller, the client) to the one it reaches, with an optional label (HTTP, gRPC…) and Flow, dashed when asynchronous, numbered with its steps in a journey.',
 		{
 			project: projectArgument,
 			diagram: diagramArgument,
@@ -835,6 +861,8 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 			label: z.string().max(200).optional(),
 			flow: flowArgument.optional(),
 			async: asyncArgument.optional(),
+			steps: stepsArgument.optional(),
+			shift_steps: shiftArgument.optional(),
 			label_position: labelPosition.optional(),
 			from_anchor: anchorArgument.optional().describe(FROM_ANCHOR),
 			to_anchor: anchorArgument.optional().describe(TO_ANCHOR)
@@ -847,6 +875,8 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 			label,
 			flow,
 			async: isAsync,
+			steps,
+			shift_steps: shift,
 			label_position: position,
 			...anchors
 		}) =>
@@ -855,11 +885,14 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				const components = nodesOf(p, d.id, 'component');
 				const source = pick(components, from, 'component');
 				const target = pick(components, to, 'component');
+				if (shift) requireRoom(p, d.id, 'new', steps);
 				const id = p.addConnection(d.id, source.id, target.id);
 				if (!id) throw new ToolError('A Component cannot connect to itself.');
 				if (label) p.setEdgeLabel(d.id, id, label);
 				if (flow) p.setConnectionFlow(d.id, id, flow);
 				if (isAsync) p.setConnectionAsync(d.id, id, true);
+				if (steps) p.setConnectionSteps(d.id, id, steps);
+				if (shift) p.shiftOtherSteps(d.id, id);
 				if (position !== undefined) p.setLabelPosition(d.id, id, position);
 				const { from_anchor: fromAnchor, to_anchor: toAnchor } = anchors;
 				if (fromAnchor) p.attachConnection(d.id, id, 'source', source.id, fromAnchor);
@@ -870,7 +903,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 
 	tool(
 		'set_connection',
-		'Changes a Connection in place: its label ("" clears it), its Flow ("none" clears it), whether it is asynchronous, where its label is, and what its ends are attached to: from or to moves an end to another Component, at an automatic place unless its anchor is given.',
+		'Changes a Connection in place: its label ("" clears it), its Flow ("none" clears it), whether it is asynchronous, its steps in a journey ([] clears them), where its label is, and what its ends are attached to: from or to moves an end to another Component, at an automatic place unless its anchor is given.',
 		{
 			project: projectArgument,
 			diagram: diagramArgument,
@@ -883,6 +916,8 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 					'What the data does, seen from the Component the arrow starts at (who initiates): read (it comes back), write (it goes to the target), read-write; none clears it.'
 				),
 			async: asyncArgument.optional(),
+			steps: stepsArgument.optional(),
+			shift_steps: shiftArgument.optional(),
 			label_position: labelPosition.nullable().optional(),
 			from: z.string().optional().describe('Component id or exact name it starts at.'),
 			to: z.string().optional().describe('Component id or exact name it reaches.'),
@@ -896,6 +931,8 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 			label,
 			flow,
 			async: isAsync,
+			steps,
+			shift_steps: shift,
 			label_position: position,
 			from,
 			to,
@@ -903,10 +940,21 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 		}) =>
 			access.write(project, (p) => {
 				const { from_anchor: fromAnchor, to_anchor: toAnchor } = anchors;
-				const given = [label, flow, isAsync, position, from, to, fromAnchor, toAnchor];
+				const given = [
+					label,
+					flow,
+					isAsync,
+					steps,
+					shift,
+					position,
+					from,
+					to,
+					fromAnchor,
+					toAnchor
+				];
 				if (given.every((v) => v === undefined)) {
 					throw new ToolError(
-						'Give a label, a flow, async, a label_position, from, to, from_anchor or to_anchor.'
+						'Give a label, a flow, async, steps, shift_steps, a label_position, from, to, from_anchor or to_anchor.'
 					);
 				}
 				const d = pickDiagram(p, diagram, 'system');
@@ -935,6 +983,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				if ((moves.source || moves.target) && ends.source === ends.target) {
 					throw new ToolError('A Component cannot connect to itself.');
 				}
+				if (shift) requireRoom(p, d.id, target.id, steps);
 				// On another Component, an end is automatic unless its anchor is given.
 				p.attachEnds(
 					d.id,
@@ -945,6 +994,8 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 				if (label !== undefined) p.setEdgeLabel(d.id, target.id, label);
 				if (flow) p.setConnectionFlow(d.id, target.id, orNull(flow));
 				if (isAsync !== undefined) p.setConnectionAsync(d.id, target.id, isAsync);
+				if (steps) p.setConnectionSteps(d.id, target.id, steps);
+				if (shift) p.shiftOtherSteps(d.id, target.id);
 				if (position !== undefined) p.setLabelPosition(d.id, target.id, position);
 				return { id: target.id };
 			})

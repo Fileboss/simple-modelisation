@@ -28,7 +28,13 @@ import {
 import { ConnectionEnds } from './ConnectionEnds';
 import { useEndDrag, type EndDrag } from './use-end-drag';
 import { inkOf } from '@simple-modelisation/model/ink.ts';
-import { ASYNC_DASH, asyncDashLength, FLOW_COLORS } from '@simple-modelisation/model/looks.ts';
+import {
+	ASYNC_DASH,
+	asyncDashLength,
+	FLOW_COLORS,
+	STEPS_COLOR
+} from '@simple-modelisation/model/looks.ts';
+import { stepsText } from '@simple-modelisation/model/steps.ts';
 import { useCoarsePointer } from '../ui/media';
 import { strings } from '../ui/strings';
 
@@ -65,7 +71,8 @@ function ConnectionLine(props: LineProps) {
 	const route = ends.drag ? draggedRoute(attached, props, connection, ends.drag) : attached;
 	const path = routedPath(route);
 	const pill = connectionPill(connection);
-	const size = pill ? pillInPage(pill) : null;
+	const steps = stepsText(connection.steps);
+	const size = pill || steps ? pillInPage(pill, steps) : null;
 	const over = ends.drag?.over;
 	const boxes = [
 		over && ends.drag?.end === 'source' ? over.box : sourceBox,
@@ -133,12 +140,13 @@ function ConnectionLine(props: LineProps) {
 					onStart={ends.start}
 				/>
 			)}
-			{pill && (
+			{size && (
 				<EdgeLabelRenderer>
 					<div
 						className={[
 							'edge-label',
 							lines.length > 1 && 'edge-label-wrapped',
+							steps && 'edge-label-stepped',
 							// A finger moves the label of a selected Connection, and pans otherwise.
 							selected && coarsePointer && 'edge-label-selected nopan',
 							drag.position !== null && 'edge-label-moving'
@@ -152,14 +160,26 @@ function ConnectionLine(props: LineProps) {
 							transform: `translate(-50%, -50%) translate(${at.x}px, ${at.y}px)`
 						}}
 					>
-						{lines.map((line, i) => (
-							<div key={i}>
-								{i === 0 && known && (
-									<span style={{ color: flowColor && inkOf(flowColor) }}>{flowName}</span>
-								)}
-								{i === 0 ? line.slice(flowName.length) : line}
+						{steps && (
+							<span
+								className="edge-steps"
+								style={{ width: size.stepsWidth, background: STEPS_COLOR }}
+							>
+								{steps}
+							</span>
+						)}
+						{lines.length > 0 && (
+							<div className="edge-label-text">
+								{lines.map((line, i) => (
+									<div key={i}>
+										{i === 0 && known && (
+											<span style={{ color: flowColor && inkOf(flowColor) }}>{flowName}</span>
+										)}
+										{i === 0 ? line.slice(flowName.length) : line}
+									</div>
+								))}
 							</div>
-						))}
+						)}
 					</div>
 				</EdgeLabelRenderer>
 			)}

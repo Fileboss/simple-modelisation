@@ -118,7 +118,7 @@ describe('MCP endpoint', () => {
 		);
 		const empty = await act('set_connection', { connection: kdp });
 		expect(empty.error).toBe(
-			'Give a label, a flow, async, a label_position, from, to, from_anchor or to_anchor.'
+			'Give a label, a flow, async, steps, shift_steps, a label_position, from, to, from_anchor or to_anchor.'
 		);
 	});
 
@@ -145,6 +145,39 @@ describe('MCP endpoint', () => {
 		expect((await read())[1]).toEqual(['read', true]);
 		await act('set_connection', { connection: reads, async: false });
 		expect((await read())[1]).toEqual(['read', false]);
+	});
+
+	it('numbers the Steps of a journey, inserts one, and clears them', async () => {
+		const { client, id } = await setup();
+		const act = on(client, { project: id, diagram: 'Architecture' });
+		for (const name of ['Web', 'API', 'Bank'])
+			await act('add_component', { type: 'service', name });
+		const { id: pay } = await act('connect_components', { from: 'Web', to: 'API', steps: [3, 1] });
+		await act('connect_components', { from: 'API', to: 'Bank', steps: [2] });
+		const read = async () =>
+			(await act('get_diagram')).connections.map((c: { steps?: number[] }) => c.steps ?? null);
+		expect(await read()).toEqual([[1, 3], [2]]);
+
+		await act('connect_components', { from: 'Bank', to: 'API', steps: [2], shift_steps: true });
+		expect(await read()).toEqual([[1, 4], [3], [2]]);
+		// Left out, they stay.
+		await act('set_connection', { connection: pay, label: 'Pay' });
+		expect((await read())[0]).toEqual([1, 4]);
+
+		await act('set_connection', { connection: pay, steps: [99] });
+		const full = await act('connect_components', {
+			from: 'Bank',
+			to: 'Web',
+			steps: [2],
+			shift_steps: true
+		});
+		expect(full.error).toBe('No room to shift the other steps: the last one is 99.');
+		expect(await read()).toEqual([[99], [3], [2]]);
+
+		await act('set_connection', { connection: pay, steps: [] });
+		expect((await read())[0]).toBeNull();
+		const none = await act('set_connection', { connection: pay, shift_steps: true });
+		expect(none.error).toBe('shift_steps inserts steps: give steps too.');
 	});
 
 	it('reads a Shared Project from its Share link', async () => {

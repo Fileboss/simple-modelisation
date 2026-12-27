@@ -16,6 +16,7 @@ export const strings = {
 		'component-name': 'Component name',
 		'zone-name': 'Zone name',
 		'connection-label': 'Connection label',
+		'connection-steps': 'Steps',
 		'entity-name': 'Entity name',
 		'association-name': 'Association name',
 		'attribute-name': 'Attribute name',
@@ -199,6 +200,19 @@ export const strings = {
 			left: 'Left',
 			'left-bottom': 'Left, bottom'
 		}
+	},
+	steps: {
+		title: 'Steps',
+		hint: 'The numbers at which a journey through the system goes over this connection: 1, or 1, 4 when it comes back. Connections with the same number happen at the same time.',
+		add: (step: number) => `Add Step ${step}`,
+		shift: 'Shift the Other Steps',
+		shiftHint: 'When another connection has the same number: insert this one before it',
+		noRoom: (last: number) =>
+			`No room to shift the other steps: the last one is ${last}. Close the gaps first.`,
+		closeGaps: 'Close the Gaps in Steps',
+		closeGapsHint: 'Number the steps of this diagram from 1 without a gap',
+		/** Read out with the connection's name. */
+		read: (steps: string, count: number) => `${count > 1 ? 'steps' : 'step'} ${steps}`
 	},
 	/** On the button showing what a heading's section is about. */
 	help: (title: string) => `Help: ${title}`,

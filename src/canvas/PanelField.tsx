@@ -12,6 +12,8 @@ type Props = {
 	placeholder?: string;
 	/** Whether an empty value is accepted (a Connection label) or reverted (a name). */
 	allowBlank?: boolean;
+	/** A text as it is saved and shown; null for one that cannot be, which is reverted. */
+	normalize?: (value: string) => string | null;
 };
 
 /** A text field of the properties panel, saved on Enter or when leaving it, only when changed. */
@@ -22,7 +24,8 @@ export function PanelField({
 	value,
 	onChange,
 	placeholder,
-	allowBlank = false
+	allowBlank = false,
+	normalize = (text) => text
 }: Props) {
 	const input = (
 		<input
@@ -32,9 +35,13 @@ export function PanelField({
 			defaultValue={value}
 			placeholder={placeholder}
 			onBlur={(e) => {
-				const next = e.currentTarget.value.trim();
-				if (!next && !allowBlank) e.currentTarget.value = value;
-				else if (next !== value) onChange(next);
+				const next = normalize(e.currentTarget.value.trim());
+				if (next === null || (!next && !allowBlank)) {
+					e.currentTarget.value = value;
+					return;
+				}
+				e.currentTarget.value = next;
+				if (next !== value) onChange(next);
 			}}
 			onKeyDown={(e) => {
 				if (e.key === 'Enter') e.currentTarget.blur();

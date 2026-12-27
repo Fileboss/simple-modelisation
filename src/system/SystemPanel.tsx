@@ -22,6 +22,7 @@ import type {
 } from '@simple-modelisation/model/project.ts';
 import { HelpHeading } from '../ui/HelpHeading';
 import { LineGlyph } from '../ui/LineGlyph';
+import { StepsField } from './StepsField';
 import { strings } from '../ui/strings';
 import {
 	COMMON_RUNTIMES,
@@ -260,6 +261,7 @@ export function SystemPanel({ selection }: { selection: Selection }) {
 						{strings.connection.automaticLabel}
 					</button>
 				)}
+				<StepsField connection={connection} />
 				<HelpHeading level={3} title={strings.connection.call}>
 					<p>{strings.connection.asynchronousHint}</p>
 				</HelpHeading>
