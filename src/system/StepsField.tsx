@@ -51,8 +51,9 @@ export function StepsField({ connection }: { connection: ConnectionEdge }) {
 				className="panel-action"
 				disabled={next === null || steps.length >= MAX_STEPS}
 				onPointerDown={() => (pressed.current = next)}
-				onClick={() => {
-					const added = pressed.current ?? next;
+				onClick={(event) => {
+					// A key gives no pointer down (its detail is 0): what an unfinished press left is not for it.
+					const added = event.detail === 0 ? next : (pressed.current ?? next);
 					pressed.current = null;
 					if (added === null) return;
 					change(() => project.setConnectionSteps(diagramId, connection.id, [...steps, added]));
