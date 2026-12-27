@@ -139,6 +139,22 @@ describe('deleting a Project', () => {
 		expect(recordedDeletions()).toEqual([]);
 	});
 
+	it('resumed, is finished too when another tab edits the Project meanwhile', async () => {
+		const { shop, load, listed, documents } = browser();
+		const dying = load({ dies: true });
+		void forgetProject(dying.registry, shop, dying.storage);
+		const other = load();
+		const { registry, storage } = load();
+		const resuming = resumeDeletions(registry, storage);
+		other.registry.touch(shop, 3000);
+		await resuming;
+		Y.applyUpdate(registry.doc, Y.encodeStateAsUpdate(other.registry.doc));
+		expect(listed()).not.toContain(shop);
+		await new Promise((r) => setTimeout(r, 30));
+		expect(documents).not.toContain(shop);
+		expect(recordedDeletions()).toEqual([]);
+	});
+
 	it('waits for a Project being joined again, and leaves it its document', async () => {
 		const { shop, load, documents } = browser();
 		const tab = load();

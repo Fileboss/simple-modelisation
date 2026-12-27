@@ -49,14 +49,23 @@ export async function forgetProject(
 ): Promise<void> {
 	const project = registry.get(id);
 	if (!project) return;
-	const finish = (entry: ProjectSummary) => {
-		recordDeletion(entry);
-		return finishDeletion(entry, storage, (listed) => isSameEntry(listed, entry));
-	};
-	// Edited in another tab meanwhile, it is still listed when first finished: the
-	// open list deletes it again as it learns of the edit.
-	registry.remove(id, (entry) => void finish(entry));
-	await finish(project);
+	remove(registry, id, storage);
+	await finishRemoved(project, storage);
+}
+
+/**
+ * Takes a Project off the list. Edited in another tab meanwhile, it is still
+ * listed when its deletion is first finished: the open list deletes it again as
+ * it learns of the edit, and its deletion is then finished again.
+ */
+function remove(registry: ProjectRegistry, id: string, storage: ProjectStorage) {
+	registry.remove(id, (entry) => void finishRemoved(entry, storage));
+}
+
+/** Records then finishes the deletion of an entry taken off the open list. */
+function finishRemoved(entry: ProjectSummary, storage: ProjectStorage): Promise<void> {
+	recordDeletion(entry);
+	return finishDeletion(entry, storage, (listed) => isSameEntry(listed, entry));
 }
 
 /**
@@ -70,7 +79,7 @@ export async function resumeDeletions(
 	const deletions = recordedDeletions();
 	for (const deletion of deletions) {
 		const project = registry.get(deletion.id);
-		if (project && isDeleted(project, deletion)) registry.remove(deletion.id);
+		if (project && isDeleted(project, deletion)) remove(registry, deletion.id, storage);
 	}
 	await Promise.all(deletions.map((deletion) => finishDeletion(deletion, storage)));
 }
