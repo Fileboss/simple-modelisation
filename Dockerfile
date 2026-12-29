@@ -34,6 +34,7 @@ COPY package.json ./
 COPY server/package.json server/
 COPY packages/model/package.json packages/model/
 COPY server/src server/src
+COPY server/fonts server/fonts
 COPY packages/model/src packages/model/src
 COPY --from=build /app/dist server/public
 ENV PORT=3000 DATA_DIR=/data STATIC_DIR=/app/server/public

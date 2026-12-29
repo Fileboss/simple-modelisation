@@ -75,7 +75,7 @@ describe('systemSvg', () => {
 		const project = new ProjectDocument();
 		const d = project.addDiagram('system');
 		project.addZone(d, 0, 0, 200, 120, 'Production VPS cluster in eu-west-3');
-		const a = project.addComponent(d, 'service', 'A\u0001B', 20, 40);
+		const a = project.addComponent(d, 'service', 'A\u0001\uFFFEB', 20, 40);
 		const b = project.addComponent(d, 'service', 'C', 400, 40);
 		const connection = project.addConnection(d, a, b)!;
 		// A route around the boxes, far below them.
@@ -96,7 +96,7 @@ describe('systemSvg', () => {
 		);
 		const svg = systemSvg(project.nodes(d), project.edges(d), { names: ENGLISH_NAMES });
 		// eslint-disable-next-line no-control-regex -- the characters XML forbids
-		expect(svg).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/);
+		expect(svg).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/);
 		expect(svg).toContain('>AB</text>');
 		expect(svg).toContain('…</text>');
 		expect(svg).not.toContain('Production VPS cluster in eu-west-3');

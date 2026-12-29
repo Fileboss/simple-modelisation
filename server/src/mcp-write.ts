@@ -1682,7 +1682,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 
 	tool(
 		'layout_diagram',
-		'Arranges a whole Diagram in layers from left to right along its Connections or Legs (an MCD may go from top to bottom). Call it after adding several elements, then check the result (get_diagram gives places and sizes, export_diagram the image) and fix what it got wrong with move_elements.',
+		'Arranges a whole Diagram in layers from left to right along its Connections or Legs (an MCD may go from top to bottom). Call it after adding several elements, then check the result (get_diagram gives places and sizes, export_diagram with format png shows it) and fix what it got wrong with move_elements.',
 		{
 			project: projectArgument,
 			diagram: diagramArgument,
@@ -1725,7 +1725,7 @@ export function registerWriteTools(tool: RegisterTool, access: ProjectAccess) {
 					return {
 						arranged: positions.size,
 						routed: routes.size,
-						next: 'Check the layout (get_diagram: x, y, width, height of each element; export_diagram: the image) and fix overlaps, detours or misplaced Notes with move_elements.'
+						next: 'Check the layout (get_diagram: x, y, width, height of each element; export_diagram with format png: the image) and fix overlaps, detours or misplaced Notes with move_elements.'
 					};
 				});
 				if (written) return written;
