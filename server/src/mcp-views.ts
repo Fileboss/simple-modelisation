@@ -209,6 +209,7 @@ export function describeDiagram(project: ProjectDocument, reference: string) {
 					label: c.label,
 					flow: c.flow ?? null,
 					async: c.async === true,
+					steps: c.steps ?? null,
 					label_position: c.labelPosition ?? null,
 					from_anchor: c.sourceAnchor ?? null,
 					to_anchor: c.targetAnchor ?? null

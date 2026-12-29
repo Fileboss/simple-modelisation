@@ -41,6 +41,27 @@ describe('systemSvg', () => {
 		expect(svg).toContain('<title>Hosting: Docker</title>');
 	});
 
+	it('draws the Steps of a Connection before its label, or alone', () => {
+		const { nodes, edges } = diagram();
+		const [labelled, bare] = edges;
+		const draw = (first: unknown, second: unknown) =>
+			systemSvg(
+				nodes,
+				[
+					{ ...labelled, steps: first },
+					{ ...bare, steps: second }
+				],
+				{ names: ENGLISH_NAMES }
+			);
+		const svg = draw([1, 4], [2]);
+		expect(svg).toMatch(/fill="#fff"[^>]*>1, 4<\/text>/);
+		expect(svg).toMatch(/fill="#fff"[^>]*>2<\/text>/);
+		expect(svg).toContain('>HTTP</text>');
+		expect(svg).not.toContain('NaN');
+		// What a newer peer wrote is drawn as none.
+		expect(draw('<b>', [0])).toBe(systemSvg(nodes, edges, { names: ENGLISH_NAMES }));
+	});
+
 	it('leaves out the white page alone when transparent', () => {
 		const { nodes, edges } = diagram();
 		const onWhite = systemSvg(nodes, edges, { names: ENGLISH_NAMES }).split('\n');

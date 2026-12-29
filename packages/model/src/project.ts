@@ -1,3 +1,4 @@
+import { closeGaps, readSteps, shiftOthers, stepsText, type StepsById } from './steps.ts';
 import { isAnchor, type Anchor, type Anchors } from './anchors.ts';
 import {
 	checkProblem,
@@ -152,6 +153,8 @@ export type ConnectionEdge = DiagramEdge &
 		flow?: Flow;
 		/** The caller does not wait for an answer (an event, a message on a queue); absent otherwise. */
 		async?: true;
+		/** When the Diagram's journey goes through it (`readSteps`); absent: never. */
+		steps?: number[];
 		/** How far along its line its label was put, from 0 to 1; absent: placed automatically. */
 		labelPosition?: number;
 		/** Where its ends are attached; absent: automatic. */
@@ -996,6 +999,47 @@ export class ProjectDocument {
 		if (connection?.get('type') !== 'connection') return;
 		if (!on) connection.delete('async');
 		else if (connection.get('async') !== true) connection.set('async', true);
+	}
+
+	/** The Steps of the Diagram's Connections that have some, by Connection id. */
+	connectionSteps(diagramId: string): Map<string, number[]> {
+		return new Map(
+			(this.edges(diagramId) as ConnectionEdge[]).flatMap((e) =>
+				e.type === 'connection' && e.steps ? [[e.id, e.steps] as const] : []
+			)
+		);
+	}
+
+	/** Sets a Connection's Steps, sorted, each once, or clears them with none; ignored on Legs. */
+	setConnectionSteps(diagramId: string, connectionId: string, steps: readonly number[]): void {
+		const connection = this.edgeMap(diagramId).get(connectionId);
+		if (connection?.get('type') !== 'connection') return;
+		const read = readSteps(steps);
+		if (!read) connection.delete('steps');
+		else if (stepsText(read) !== stepsText(readSteps(connection.get('steps')))) {
+			connection.set('steps', read);
+		}
+	}
+
+	/**
+	 * Inserts a Connection's Steps in the journey: the others' move up from each
+	 * number they share with it. False, and nothing done, when they have no room.
+	 */
+	shiftOtherSteps(diagramId: string, connectionId: string): boolean {
+		const moved = shiftOthers(this.connectionSteps(diagramId), connectionId);
+		if (moved) this.setAllSteps(diagramId, moved);
+		return moved !== null;
+	}
+
+	/** Numbers the Diagram's Steps from 1 without a gap; those in parallel stay so. */
+	closeStepGaps(diagramId: string): void {
+		this.setAllSteps(diagramId, closeGaps(this.connectionSteps(diagramId)));
+	}
+
+	private setAllSteps(diagramId: string, all: StepsById): void {
+		this.doc.transact(() => {
+			for (const [id, steps] of all) this.setConnectionSteps(diagramId, id, steps);
+		});
 	}
 
 	/**
@@ -2038,6 +2082,7 @@ const OPTIONAL_EDGE_FIELDS = [
 	'async',
 	'relative',
 	'fkName',
+	'steps',
 	'labelPosition',
 	'sourceAnchor',
 	'targetAnchor'
@@ -2051,6 +2096,9 @@ function readEdge(edge: Record<string, unknown>): DiagramEdge {
 	const read = { ...edge };
 	const at = read.labelPosition;
 	if (read.type !== 'connection' || !isNumber(at) || at < 0 || at > 1) delete read.labelPosition;
+	const steps = read.type === 'connection' ? readSteps(read.steps) : undefined;
+	if (steps) read.steps = steps;
+	else delete read.steps;
 	for (const key of ['sourceAnchor', 'targetAnchor']) {
 		if (read.type !== 'connection' || !isAnchor(read[key])) delete read[key];
 	}
@@ -2155,6 +2203,7 @@ const EDGE_FIELDS: Record<string, readonly string[]> = {
 		'label',
 		'flow',
 		'async',
+		'steps',
 		'labelPosition',
 		'sourceAnchor',
 		'targetAnchor',

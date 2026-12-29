@@ -332,6 +332,9 @@ export const FLOW_COLORS: Record<Flow, string> = {
 	'read-write': '#7c3aed'
 };
 
+/** The segment of a Connection's label its Steps are in, white on it. */
+export const STEPS_COLOR = '#1e293b';
+
 /** An asynchronous Connection's dashes: longer than a Zone's border (6 4), to tell them apart. */
 const DASH = { on: 8, off: 5 };
 export const ASYNC_DASH = `${DASH.on} ${DASH.off}`;

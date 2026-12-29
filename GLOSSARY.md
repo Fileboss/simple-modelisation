@@ -104,6 +104,10 @@ _Avoid_: Link, edge, flow (a Flow is what a Connection's data does)
 A Connection whose initiator does not wait for an answer (an event, a message on a queue), drawn dashed; whatever its Flow and its label.
 _Avoid_: Event, stream, dashed line
 
+**Step**:
+A number on a Connection telling when a journey through the system goes over it; a Connection may have several, and two Connections with the same one happen at the same time. A Diagram has one journey.
+_Avoid_: Order, sequence number, rank
+
 **Anchor**:
 One of twelve points on a Component's border, three per side, that an end of a Connection can be attached to; without one, the end goes where the sides face each other.
 _Avoid_: Port, handle

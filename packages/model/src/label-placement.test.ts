@@ -158,10 +158,38 @@ describe('pillLines', () => {
 	});
 
 	it('sizes the pill on its lines', () => {
-		expect(pillSize('GET')).toEqual({ lines: ['GET'], width: 3 * 6.5 + 14, height: 18 });
+		expect(pillSize('GET')).toMatchObject({ lines: ['GET'], width: 3 * 6.5 + 14, height: 18 });
 		const { lines, height } = pillSize('a fairly long label that takes two lines');
 		expect(lines).toHaveLength(2);
 		expect(height).toBe(33);
+	});
+});
+
+describe('Steps in a pill', () => {
+	it('add their segment to its width, and are a pill by themselves', () => {
+		const plain = pillSize('GET');
+		const stepped = pillSize('GET', undefined, '1, 4');
+		expect(stepped.width).toBe(plain.width + stepped.stepsWidth);
+		expect(stepped.height).toBe(plain.height);
+		const alone = pillSize('', undefined, '1');
+		expect(alone).toEqual({ lines: [], width: alone.stepsWidth + 2, height: 18, stepsWidth: 18 });
+	});
+
+	it('are placed without a label, and other labels keep off them', () => {
+		const ends = new Map([
+			['a', box(0, 0)],
+			['b', box(500, 0)]
+		]);
+		const steps = '1, 2, 3, 4, 5';
+		const placed = placeLabels(ends, [
+			{ id: '1', source: 'a', target: 'b', label: '', steps },
+			{ id: '2', source: 'a', target: 'b', label: 'GET' },
+			{ id: '3', source: 'a', target: 'b', label: '' }
+		]);
+		expect([...placed.keys()]).toEqual(['1', '2']);
+		const { width } = pillSize('', undefined, steps);
+		const apart = Math.abs(placed.get('1')!.x - placed.get('2')!.x);
+		expect(apart).toBeGreaterThanOrEqual((width + pillSize('GET').width) / 2);
 	});
 });
 

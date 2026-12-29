@@ -1094,6 +1094,39 @@ select {
 	text-align: center;
 }
 
+.edge-label-stepped {
+	display: flex;
+	padding: 0;
+	min-height: 18px;
+	box-sizing: border-box;
+}
+
+.edge-label-stepped .edge-label-text {
+	padding: 1px 6px;
+	line-height: 14px;
+}
+
+.edge-label-wrapped .edge-label-text {
+	line-height: 15px;
+}
+
+/* The Steps: a dark segment at the start of the label, as the images draw it. */
+.edge-steps {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	border-radius: 3px;
+	color: #fff;
+	font-weight: 700;
+	line-height: 1;
+}
+
+.edge-steps:not(:last-child) {
+	border-start-end-radius: 0;
+	border-end-end-radius: 0;
+}
+
 .edge-label-selected {
 	touch-action: none;
 }
@@ -1101,6 +1134,12 @@ select {
 .edge-label-moving {
 	border-color: var(--accent);
 	cursor: grabbing;
+}
+
+/* As wide as the fields with a label of their own. */
+[name='connection-steps'] {
+	box-sizing: border-box;
+	width: 100%;
 }
 
 .panel-action {

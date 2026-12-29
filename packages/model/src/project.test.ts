@@ -1474,6 +1474,67 @@ describe('A Connection label put along its line', () => {
 	});
 });
 
+describe('The Steps of a Connection', () => {
+	function setup() {
+		const project = new ProjectDocument();
+		project.rename('Shop');
+		const d = project.addDiagram('system');
+		const [a, b] = ['A', 'B'].map((n) => project.addComponent(d, 'service', n, 0, 0));
+		const ids = [1, 2, 3].map((step) => {
+			const id = project.addConnection(d, a, b)!;
+			project.setConnectionSteps(d, id, [step]);
+			return id;
+		});
+		const steps = () => {
+			const all = project.connectionSteps(d);
+			return ids.map((id) => all.get(id));
+		};
+		project.stopCapturing();
+		return { project, d, ids, steps };
+	}
+
+	it('are set in order, and cleared', () => {
+		const { project, d, ids, steps } = setup();
+		project.setConnectionSteps(d, ids[0], [4, 1, 4]);
+		expect(steps()).toEqual([[1, 4], [2], [3]]);
+		project.setConnectionSteps(d, ids[0], []);
+		expect(project.edges(d).find((e) => e.id === ids[0])).not.toHaveProperty('steps');
+	});
+
+	it('are inserted, and their gaps closed, each undone at once', () => {
+		const { project, d, ids, steps } = setup();
+		project.setConnectionSteps(d, ids[2], [1]);
+		project.stopCapturing();
+		expect(project.shiftOtherSteps(d, ids[2])).toBe(true);
+		expect(steps()).toEqual([[2], [3], [1]]);
+		project.undo();
+		expect(steps()).toEqual([[1], [2], [1]]);
+
+		project.setConnectionSteps(d, ids[1], [99]);
+		project.stopCapturing();
+		expect(project.shiftOtherSteps(d, ids[2])).toBe(false);
+		expect(steps()).toEqual([[1], [99], [1]]);
+		project.closeStepGaps(d);
+		expect(steps()).toEqual([[1], [2], [1]]);
+		project.undo();
+		expect(steps()).toEqual([[1], [99], [1]]);
+	});
+
+	it('are kept by a file and a copy, without what is no Step', () => {
+		const { project, d, ids } = setup();
+		project.setConnectionSteps(d, ids[0], [1, 4]);
+		const file = JSON.parse(JSON.stringify(project.toFile()));
+		expect(ProjectDocument.fromFile(file).toFile()).toEqual(project.toFile());
+		const all = (p: ProjectDocument, id: string) => [...p.connectionSteps(id).values()].sort();
+		expect(all(project, project.duplicateDiagram(d))).toEqual([[1, 4], [2], [3]]);
+
+		for (const bad of ['1', 1, {}, null, [], ['1'], [0]]) {
+			for (const edge of file.diagrams[0].edges) edge.steps = bad;
+			expect(all(ProjectDocument.fromFile(file), d)).toEqual([]);
+		}
+	});
+});
+
 describe('The ends of a Connection', () => {
 	function setup() {
 		const project = new ProjectDocument();

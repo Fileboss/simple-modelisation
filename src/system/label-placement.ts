@@ -8,6 +8,7 @@ import {
 	type PillSize
 } from '@simple-modelisation/model/label-placement.ts';
 import { anchorsOf, type ConnectionEdge } from '@simple-modelisation/model/project.ts';
+import { stepsText } from '@simple-modelisation/model/steps.ts';
 import { measureIn } from '../canvas/measure-text';
 import { strings } from '../ui/strings';
 import type { Box, Point } from '../canvas/geometry';
@@ -36,13 +37,14 @@ const KEPT = 2000;
 
 const measureOnce = measureIn(LABEL_FONT, roughWidth);
 
-/** A pill's lines and size in the page, worked out once per text. */
-export function pillInPage(text: string): PillSize {
-	const known = sizes.get(text);
+/** A pill's lines and size in the page, worked out once per text and Steps. */
+export function pillInPage(text: string, steps: string = ''): PillSize {
+	const key = `${steps}|${text}`;
+	const known = sizes.get(key);
 	if (known) return known;
-	const size = pillSize(text, measureOnce);
+	const size = pillSize(text, measureOnce, steps);
 	if (sizes.size >= KEPT) sizes.clear();
-	sizes.set(text, size);
+	sizes.set(key, size);
 	return size;
 }
 
@@ -80,6 +82,7 @@ export const placeConnectionLabels: Layout = (nodes, edges) => {
 			source: e.source,
 			target: e.target,
 			label: connectionPill(e.data as Partial<ConnectionEdge> | undefined),
+			steps: stepsText((e.data as Partial<ConnectionEdge> | undefined)?.steps),
 			points: (e.data as Partial<ConnectionEdge> | undefined)?.points,
 			anchors: anchorsOf((e.data ?? {}) as Partial<ConnectionEdge>),
 			labelPosition: (e.data as Partial<ConnectionEdge> | undefined)?.labelPosition

@@ -11,7 +11,6 @@ tags: [backlog]
 
 - Model cleanups: edges() without reading every node again, pasteable once per paste, one bounding-box helper
 - MCP bookkeeping: reads that store the document again, MCP loads outside the sync's document count, one shared size check for MCP writes and the sync
-- Numbered steps on Connections (1, 2, 3), to read a journey through the system
 - PNG from export_diagram, so agents can see the diagram they drew (a server-side rasterizer)
 - SQL generation options (ON DELETE / ON UPDATE) and other databases
 - Custom Skins
@@ -30,6 +29,7 @@ tags: [backlog]
 
 ## Done
 
+- [connection-steps](docs/specs/connection-steps/): numbered Steps on Connections, to read a journey through the system, with parallel Steps, insertion and closing of gaps, on the canvas, in the images and over MCP
 - [tab-sync-cost](docs/specs/tab-sync-cost/): each edit stored and sent at most twice however many tabs, a join answered by one tab, a deletion that wins over an edit in another tab
 - [mcp-usability](docs/specs/mcp-usability/): MCP arguments refused rather than ignored, compact reads whose values the tools take back, images as short-lived links, Notes placed beside their element, tool hints and server instructions
 - [visual-unity](docs/specs/visual-unity/): shared sizes, radii and shadows, two looks for a chosen option instead of five, SVG icons in place of characters, aligned palettes and Attributes, the app's name on the home page

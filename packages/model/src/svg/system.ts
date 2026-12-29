@@ -24,10 +24,12 @@ import {
 	PROVIDER_MARKS,
 	RUNTIME_LOOKS,
 	SKIN_LOOKS,
+	STEPS_COLOR,
 	TYPE_LOOKS,
 	type SkinLook
 } from '../looks.ts';
 import { inkOf } from '../ink.ts';
+import { readSteps, stepsText } from '../steps.ts';
 import { skinFits } from '../skins.ts';
 import {
 	anchorsOf,
@@ -119,12 +121,13 @@ export function systemSvg(
 	const zones = nodes.filter((n) => n.type === 'zone').sort((a, b) => depth(a.id) - depth(b.id));
 	const components = nodes.filter((n) => n.type === 'component');
 	const connections = edges.filter((e) => e.type === 'connection');
-	// Each Connection's Flow and pill text, once: a Flow a newer file or peer wrote that this
+	// Each Connection's Flow, Steps and pill text, once: a Flow a newer file or peer wrote that this
 	// version does not know is drawn as none.
 	const pills = new Map(
 		connections.map((e) => {
 			const flow = own(FLOW_COLORS, e.flow) ? (e.flow as Flow) : undefined;
-			return [e.id, { flow, text: pillText(String(e.label ?? ''), flow && names.flows[flow]) }];
+			const text = pillText(String(e.label ?? ''), flow && names.flows[flow]);
+			return [e.id, { flow, text, steps: stepsText(readSteps(e.steps)) }];
 		})
 	);
 
@@ -140,6 +143,7 @@ export function systemSvg(
 			source: e.source,
 			target: e.target,
 			label: pills.get(e.id)!.text,
+			steps: pills.get(e.id)!.steps,
 			points: e.points as Point[] | undefined,
 			anchors: anchorsOf(e as ConnectionEdge),
 			labelPosition: e.labelPosition as number | undefined
@@ -166,7 +170,7 @@ export function systemSvg(
 		);
 		// A route may run outside the boxes (around them): the frame holds it too.
 		for (const p of route) extent.push({ x: p.x - 6, y: p.y - 6, width: 12, height: 12 });
-		const { flow, text } = pills.get(edge.id)!;
+		const { flow, text, steps } = pills.get(edge.id)!;
 		const color = flow ? FLOW_COLORS[flow] : EDGE;
 		colors.add(color);
 		if (flow) shown.flows.add(flow);
@@ -179,13 +183,14 @@ export function systemSvg(
 			`<path d="${routedPath(route)}" fill="none" stroke="${color}" stroke-width="1.5"${dashes} marker-end="url(#${arrowId(color)})"/>`
 		);
 		const at = labels.get(edge.id);
-		if (at && text) {
-			const { lines, width, height } = pillSize(text, measure);
+		if (at && (text || steps)) {
+			const { lines, width, height, stepsWidth } = pillSize(text, measure, steps);
 			const box = { x: at.x - width / 2, y: at.y - height / 2, width, height };
 			extent.push(box);
 			pillShapes.push(
 				`<rect x="${box.x}" y="${box.y}" width="${width}" height="${height}" rx="4" fill="#fff" stroke="${BORDER}"/>`
 			);
+			if (steps) pillShapes.push(stepsShape(steps, box, stepsWidth, lines.length > 0));
 			// The Flow's name in its color, then the rest of the pill text, each line centred.
 			const name = flow ? names.flows[flow] : '';
 			lines.forEach((line, i) => {
@@ -195,7 +200,7 @@ export function systemSvg(
 						? `<tspan fill="${inkOf(color)}">${escape(name)}</tspan>${escape(line.slice(name.length))}`
 						: escape(line);
 				pillShapes.push(
-					`<text x="${at.x}" y="${y}" font-size="11.25" fill="${TEXT}" text-anchor="middle" dy="0.35em">${content}</text>`
+					`<text x="${at.x + stepsWidth / 2}" y="${y}" font-size="11.25" fill="${TEXT}" text-anchor="middle" dy="0.35em">${content}</text>`
 				);
 			});
 		}
@@ -246,6 +251,20 @@ export function systemSvg(
 		...parts,
 		'</svg>'
 	].join('\n');
+}
+
+/** The Steps' segment at the start of a pill: rounded with it, straight before a label. */
+function stepsShape(steps: string, pill: Box, width: number, hasLabel: boolean): string {
+	const { x, y, height } = pill;
+	const right = hasLabel ? x + width + 1 : x + pill.width;
+	const r = 4;
+	const end = hasLabel
+		? `H${right} V${y + height}`
+		: `H${right - r} a${r} ${r} 0 0 1 ${r} ${r} V${y + height - r} a${r} ${r} 0 0 1 ${-r} ${r}`;
+	return [
+		`<path d="M${x + r} ${y} ${end} H${x + r} a${r} ${r} 0 0 1 ${-r} ${-r} V${y + r} a${r} ${r} 0 0 1 ${r} ${-r} z" fill="${STEPS_COLOR}"/>`,
+		`<text x="${(x + right) / 2}" y="${y + height / 2}" font-size="11.25" font-weight="700" fill="#fff" text-anchor="middle" dy="0.35em">${escape(steps)}</text>`
+	].join('');
 }
 
 function zoneShape(zone: DiagramNode, box: Box, names: SvgNames, shown: Shown): string {
