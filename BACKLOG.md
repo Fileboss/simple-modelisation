@@ -9,7 +9,6 @@ tags: [backlog]
 
 ## To do
 
-- Tab sync cost with many tabs: each tab resends other tabs' edits to the server and stores them in IndexedDB again; the join handshake is quadratic; a touch racing a delete in another tab brings the Project back empty
 - Model cleanups: edges() without reading every node again, pasteable once per paste, one bounding-box helper
 - MCP bookkeeping: reads that store the document again, MCP loads outside the sync's document count, one shared size check for MCP writes and the sync
 - Numbered steps on Connections (1, 2, 3), to read a journey through the system
@@ -23,9 +22,15 @@ tags: [backlog]
 - Revoke a Share link for everyone (needs Project owners)
 - End-to-end tests in CI (Playwright), once the product settles; until then they are run by hand per item
 - Canvas performance on large Diagrams: keep unchanged node and edge objects between updates instead of rebuilding them all
+- More external services: Amazon SES, a search by kind ("email" finds SendGrid), kinds without a brand (Email, Payment, Auth, Monitoring, AI)
+- A Connection touching a Message queue asynchronous by default
+- A shorter Hosting choice (7 today), with a search past 5 as elsewhere
+- MCP layout: `add_note` with `near` can cover Connections; a Connection keeps its Anchors when its boxes are moved, which can draw odd lines
+- A new README screenshot: the current one shows the former look
 
 ## Done
 
+- [tab-sync-cost](docs/specs/tab-sync-cost/): each edit stored and sent at most twice however many tabs, a join answered by one tab, a deletion that wins over an edit in another tab
 - [mcp-usability](docs/specs/mcp-usability/): MCP arguments refused rather than ignored, compact reads whose values the tools take back, images as short-lived links, Notes placed beside their element, tool hints and server instructions
 - [visual-unity](docs/specs/visual-unity/): shared sizes, radii and shadows, two looks for a chosen option instead of five, SVG icons in place of characters, aligned palettes and Attributes, the app's name on the home page
 - [accessibility](docs/specs/accessibility/): drawing with the keyboard, arrow-key moves that are saved, names for screen readers, readable colors, bigger targets

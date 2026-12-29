@@ -1,4 +1,4 @@
-import type { ProjectRegistry, ProjectSummary } from '../document/registry';
+import { isSameEntry, type ProjectRegistry, type ProjectSummary } from '../document/registry';
 import {
 	clearDeletion,
 	isDeleted,
@@ -49,9 +49,23 @@ export async function forgetProject(
 ): Promise<void> {
 	const project = registry.get(id);
 	if (!project) return;
-	recordDeletion(project);
-	registry.remove(id);
-	await finishDeletion(project, storage);
+	remove(registry, id, storage);
+	await finishRemoved(project, storage);
+}
+
+/**
+ * Takes a Project off the list. Edited in another tab meanwhile, it is still
+ * listed when its deletion is first finished: the open list deletes it again as
+ * it learns of the edit, and its deletion is then finished again.
+ */
+function remove(registry: ProjectRegistry, id: string, storage: ProjectStorage) {
+	registry.remove(id, (entry) => void finishRemoved(entry, storage));
+}
+
+/** Records then finishes the deletion of an entry taken off the open list. */
+function finishRemoved(entry: ProjectSummary, storage: ProjectStorage): Promise<void> {
+	recordDeletion(entry);
+	return finishDeletion(entry, storage, (listed) => isSameEntry(listed, entry));
 }
 
 /**
@@ -65,7 +79,7 @@ export async function resumeDeletions(
 	const deletions = recordedDeletions();
 	for (const deletion of deletions) {
 		const project = registry.get(deletion.id);
-		if (project && isDeleted(project, deletion)) registry.remove(deletion.id);
+		if (project && isDeleted(project, deletion)) remove(registry, deletion.id, storage);
 	}
 	await Promise.all(deletions.map((deletion) => finishDeletion(deletion, storage)));
 }
@@ -74,12 +88,17 @@ export async function resumeDeletions(
  * Deletes the document of a Project removed from the list, once the stored list
  * no longer has it: a Project still listed must never lose its content.
  */
-async function finishDeletion(deletion: Deletion, storage: ProjectStorage): Promise<void> {
+async function finishDeletion(
+	deletion: Deletion,
+	storage: ProjectStorage,
+	isLeaving = (listed: ProjectSummary) => isDeleted(listed, deletion)
+): Promise<void> {
 	try {
 		await outsideDeletions(deletion.id, async () => {
 			const listed = await storage.listed(deletion.id);
-			// Its removal could not be stored (a full quota): left to the next load, record and document.
-			if (listed && isDeleted(listed, deletion)) return;
+			// Its removal is not stored (a full quota, an edit in another tab): left to
+			// the next load or removal, record and document.
+			if (listed && isLeaving(listed)) return;
 			// Another entry is the Project listed again since: it keeps its document.
 			if (!listed) await storage.remove(deletion.id);
 			clearDeletion(deletion);
