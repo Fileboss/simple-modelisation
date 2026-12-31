@@ -151,7 +151,7 @@ export function deriveMld(nodes: DiagramNode[], edges: DiagramEdge[]): Mld {
 		entityNames,
 		warnings
 	);
-	const { pushedDown, children } = applyInheritances(
+	const { pushedDown, pushedUp, children } = applyInheritances(
 		entities,
 		nodes,
 		edges,
@@ -243,7 +243,8 @@ export function deriveMld(nodes: DiagramNode[], edges: DiagramEdge[]): Mld {
 			const other = receiving === a ? b : a;
 			const table = target(receiving)!;
 			const referenced = target(other)!;
-			const optional = receiving.cardinality === '0,1';
+			// A child pushed up shares its parent's table, whose other rows lack this Association.
+			const optional = receiving.cardinality === '0,1' || pushedUp.has(receiving.target);
 			const both = maxIsOne(a.cardinality) && maxIsOne(b.cardinality);
 			const columns = addForeignKey(table, referenced, association.name, optional, warnings, {
 				name: receiving.fkName ?? other.fkName,
@@ -565,7 +566,8 @@ const CONSTRAINT_WORDS = { X: 'at most', T: 'at least', XT: 'exactly' } as const
  * reference, a child's table is keyed by a foreign key to its parent's; pushed
  * down, it copies its parent's table, which then goes; pushed up, the child's
  * Attributes join its parent's table, with a type column. A child's own
- * Identifier is ignored, with a warning when that loses something. Returns the Entities pushed down and the children.
+ * Identifier is ignored, with a warning when that loses something. Returns the Entities
+ * pushed down, those pushed up and the children.
  */
 function applyInheritances(
 	entities: EntityNode[],
@@ -574,7 +576,7 @@ function applyInheritances(
 	tables: Map<string, Table>,
 	warnings: string[],
 	notes: string[]
-): { pushedDown: Set<string>; children: Set<string> } {
+): { pushedDown: Set<string>; pushedUp: Set<string>; children: Set<string> } {
 	const byId = new Map(entities.map((e) => [e.id, e]));
 	// One Inheritance per parent, its first by id, should two peers have made two at once.
 	const canonical = new Map<string, InheritanceNode>();
@@ -648,7 +650,8 @@ function applyInheritances(
 				parentTable.columns.push({
 					name: uniqueName(parentTable, `${snakeCase(parent.name)}_type`),
 					type: { kind: 'varchar', length: 50 },
-					nullable: !total,
+					// A parent itself pushed up shares its table with rows that are not its own.
+					nullable: !total || pushedUp.has(parent.id),
 					check: children
 						.filter((c) => inheritanceOf.get(c) === inheritance)
 						.map((c) => byId.get(c)!.name)
@@ -735,7 +738,7 @@ function applyInheritances(
 			);
 		}
 	}
-	return { pushedDown, children: new Set(children) };
+	return { pushedDown, pushedUp, children: new Set(children) };
 }
 
 const noTable = (entity: string, into: string) =>

@@ -24,10 +24,12 @@ tags: [backlog]
 - A Connection touching a Message queue asynchronous by default
 - A shorter Hosting choice (7 today), with a search past 5 as elsewhere
 - MCP layout: `add_note` with `near` can cover Connections; a Connection keeps its Anchors when its boxes are moved, which can draw odd lines
+- UML images: the multiplicities sit across the edge of the classes and hide the first letters of Attributes (Merise is fine)
 - A new README screenshot: the current one shows the former look
 
 ## Done
 
+- push-up-nullable-foreign-key: an Inheritance pushed up no longer makes a child's 1,1 Association NOT NULL for the other children
 - [mcp-png-export](docs/specs/mcp-png-export/): `export_diagram` as PNG, in the answer for agents to see what they drew, with a link to a sharper one
 - [connection-steps](docs/specs/connection-steps/): numbered Steps on Connections, to read a journey through the system, with parallel Steps, insertion and closing of gaps, on the canvas, in the images and over MCP
 - [tab-sync-cost](docs/specs/tab-sync-cost/): each edit stored and sent at most twice however many tabs, a join answered by one tab, a deletion that wins over an edit in another tab
