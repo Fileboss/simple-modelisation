@@ -522,13 +522,76 @@ describe('MLD', () => {
 				{ name: 'person_type', nullable: false, check: ['Student', 'Teacher'] },
 				{ name: 'school', nullable: true },
 				{ name: 'subject', nullable: true },
-				{ name: 'school_id', foreign: true }
+				{ name: 'school_id', foreign: true, nullable: true }
 			]);
 			const script = postgresScript(m.mld(), 'People');
 			expect(script).toContain(
 				"   person_type VARCHAR(50) NOT NULL CHECK (person_type IN ('Student', 'Teacher')),"
 			);
 			void person;
+		});
+
+		it('push up: a child’s 1,1 Association is optional in the shared table, the parent’s is not', () => {
+			const { m, person, student, inheritance } = people();
+			m.project.setInheritanceTranslation(m.diagram, inheritance, 'up');
+			m.project.setInheritanceConstraint(m.diagram, inheritance, 'XT');
+			const school = m.entity('School');
+			const city = m.entity('City');
+			m.associate('enrolled', [student, '1,1'], [school, '0,n'], ['since']);
+			m.associate('lives in', [person, '1,1'], [city, '0,n'], ['moved']);
+			expect(mldText(m.mld())).toContain('#school_id*, since TEXT, #city_id, moved TEXT);');
+			const script = postgresScript(m.mld(), 'People');
+			expect(script).toContain('   school_id INTEGER,\n   since TEXT,\n');
+			expect(script).toContain('   city_id INTEGER NOT NULL,\n   moved TEXT NOT NULL,\n');
+			expect(m.mld().warnings).toEqual([]);
+		});
+
+		it('push up over several levels: a grandchild’s 1,1 Association and the type of its parent are optional', () => {
+			const { m, student, inheritance } = people();
+			m.project.setInheritanceTranslation(m.diagram, inheritance, 'up');
+			const phd = m.entity('Phd');
+			m.project.setParent(m.diagram, phd, student);
+			const below = m.project
+				.nodes(m.diagram)
+				.find((n) => n.type === 'inheritance' && n.parent === student)!.id;
+			const lab = m.entity('Lab');
+			m.associate('works in', [phd, '1,1'], [lab, '0,n']);
+			// By reference, the grandchild has its own table: every row has the Association.
+			expect(mldText(m.mld())).toContain('phd = (#person_id, #lab_id);');
+			m.project.setInheritanceTranslation(m.diagram, below, 'up');
+			m.project.setInheritanceConstraint(m.diagram, below, 'XT');
+			expect(mldText(m.mld())).toMatch(/^person = .*#lab_id\*\);$/m);
+			// A Teacher has no Student type either, whatever the constraint among Students.
+			const person = m.mld().tables.find((t) => t.name === 'person')!;
+			expect(person.columns).toContainEqual(
+				expect.objectContaining({ name: 'student_type', nullable: true })
+			);
+		});
+
+		it('push up: a child’s 1,1–1,1 Association stays unique', () => {
+			const { m, student, inheritance } = people();
+			m.project.setInheritanceTranslation(m.diagram, inheritance, 'up');
+			const badge = m.entity('Badge');
+			m.associate('holds', [badge, '1,1'], [student, '1,1']);
+			const person = m.mld().tables.find((t) => t.name === 'person')!;
+			expect(person.columns.at(-1)).toMatchObject({ name: 'badge_id', nullable: true });
+			expect(person.unique).toEqual([['badge_id']]);
+		});
+
+		it('push up: a child’s ignored relative identifier leaves an optional foreign key', () => {
+			const { m, student, inheritance } = people();
+			m.project.setInheritanceTranslation(m.diagram, inheritance, 'up');
+			const school = m.entity('School');
+			const enrolled = m.associate('enrolled', [student, '1,1'], [school, '0,n']);
+			const [leg] = m.project.edges(m.diagram).filter((e) => e.source === enrolled);
+			m.project.setRelative(m.diagram, leg.id, true);
+			const { tables, warnings } = m.mld();
+			const person = tables.find((t) => t.name === 'person')!;
+			expect(person.primaryKey).toEqual(['id']);
+			expect(person.columns.at(-1)).toMatchObject({ name: 'school_id', nullable: true });
+			expect(warnings).toEqual([
+				'The relative identifier of Student is ignored: an Inheritance child takes its key from its parent.'
+			]);
 		});
 
 		it('push down: notes the Persons it cannot store, and warns of a parent without key', () => {
